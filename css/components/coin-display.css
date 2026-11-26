@@ -1,0 +1,11 @@
+.coin-display {
+    --face: var(--panel-3);
+    --base: var(--base-dark);
+    min-width: 90px;
+    margin-bottom: var(--depth);
+    padding: var(--space-2) var(--space-4);
+    border-radius: 999px;
+    color: var(--accent);
+    font-weight: 800;
+    text-align: right;
+  }

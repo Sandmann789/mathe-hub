@@ -1,0 +1,36 @@
+.top-bar {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-4);
+    background: linear-gradient(180deg, var(--header-top), var(--header-bottom));
+    box-shadow: 0 calc(var(--depth) * 1.5) 0 var(--base-dark), 0 14px 20px rgba(0, 0, 0, 0.35);
+  }
+  
+  .top-bar-logo {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  
+  .top-bar-right {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  
+  .nav-tabs {
+    display: flex;
+    flex: 1;
+    gap: var(--space-2);
+    overflow-x: auto;
+    padding-bottom: var(--depth);
+    scrollbar-width: none;
+  }
+  
+  .nav-tabs::-webkit-scrollbar {
+    display: none;
+  }

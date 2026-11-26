@@ -1,0 +1,22 @@
+.nav-tab {
+    --face: var(--panel-2);
+    --base: var(--panel-3);
+    min-height: 44px;
+    padding: 0 var(--space-4);
+    border: 0;
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--muted);
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  
+  .nav-tab.layered {
+    background: var(--face);
+    color: var(--text);
+  }
+  
+  .nav-tab:active {
+    transform: translateY(2px);
+  }

@@ -1,0 +1,42 @@
+.profile-button {
+    --face: var(--panel-2);
+    --base: var(--panel-3);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 48px;
+    margin-bottom: var(--depth);
+    padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+    border-radius: var(--radius);
+  }
+  
+  .profile-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--muted);
+  }
+  
+  .profile-text {
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+    line-height: 1.15;
+  }
+  
+  .profile-name {
+    font-weight: 800;
+  }
+  
+  .profile-title {
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  
+  .profile-level {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--panel-3);
+    font-size: 0.75rem;
+    font-weight: 800;
+  }
