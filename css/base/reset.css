@@ -1,20 +1,20 @@
 * {
-    box-sizing: border-box;
-    margin: 0;
-  }
-  
-  html,
-  body {
-    height: 100%;
-    overflow: hidden;
-    background: var(--bg);
-    color: var(--text);
-    font-family: var(--font);
-    -webkit-tap-highlight-color: transparent;
-    touch-action: manipulation;
-  }
-  
-  button {
-    font: inherit;
-    color: inherit;
-  }
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}

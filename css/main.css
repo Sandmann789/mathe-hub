@@ -4,6 +4,10 @@
 @import "components/layered.css";
 @import "components/top-bar.css";
 @import "components/nav-tab.css";
-@import "components/coin-display.css";
+@import "components/currency-display.css";
 @import "components/profile-button.css";
+@import "components/sub-tabs.css";
+@import "components/progress-bar.css";
 @import "pages/page.css";
+@import "pages/profile.css";
+@import "backgrounds/casino.css";

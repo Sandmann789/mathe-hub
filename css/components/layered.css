@@ -1,15 +1,16 @@
 .layered {
-    background: var(--face);
-    box-shadow: 0 var(--depth) 0 var(--base);
-  }
-  
-  .layered-button {
-    border: 0;
-    cursor: pointer;
-    transition: transform 80ms, box-shadow 80ms;
-  }
-  
-  .layered-button:active {
-    transform: translateY(var(--depth));
-    box-shadow: 0 0 0 var(--base);
-  }
+  background: var(--face);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--face) 88%, white), var(--face));
+  box-shadow: 0 var(--depth) 0 var(--base);
+}
+
+.layered-button {
+  border: 0;
+  cursor: pointer;
+  transition: transform 80ms, box-shadow 80ms;
+}
+
+.layered-button:active {
+  transform: translateY(var(--depth));
+  box-shadow: 0 0 0 var(--base);
+}

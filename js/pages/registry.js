@@ -1,6 +1,11 @@
 import { createPlaceholderPage } from "./placeholder-page.js";
+import { createCasinoPage } from "./casino-page.js";
+import { createProfilePage } from "./profile-page.js";
 
-const PAGE_FACTORIES = {};
+const PAGE_FACTORIES = {
+  casino: createCasinoPage,
+  profile: createProfilePage,
+};
 
 const pageContainer = document.getElementById("page-container");
 

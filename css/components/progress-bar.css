@@ -1,0 +1,69 @@
+.progress-bar {
+    --bar-radius: 8px;
+    --bar-rim: 3px;
+    --bar-fill-top: #b79bff;
+    --bar-fill-bottom: #7048e0;
+    --stripes-color: rgba(0, 0, 0, 0.22);
+    --stripes-size: 512px;
+    --stripes-duration: 20s;
+    position: relative;
+    width: 100%;
+    height: 22px;
+    padding: var(--bar-rim);
+    border-radius: var(--bar-radius);
+    background: linear-gradient(180deg, var(--panel-2), var(--panel-3));
+    box-shadow: 0 3px 0 var(--base-dark);
+  }
+  
+  .progress-bar::before {
+    content: "";
+    position: absolute;
+    inset: var(--bar-rim);
+    border-radius: calc(var(--bar-radius) - var(--bar-rim));
+    background: var(--surface-dark);
+    box-shadow: inset 0 3px 5px rgba(0, 0, 0, 0.55);
+  }
+  
+  .progress-bar-fill {
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+    border-radius: calc(var(--bar-radius) - var(--bar-rim));
+    background: linear-gradient(180deg, var(--bar-fill-top), var(--bar-fill-bottom));
+  }
+  
+  .progress-bar-fill::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--stripes-color);
+    -webkit-mask-image: url("../../assets/ui/progress-stripes.png");
+    mask-image: url("../../assets/ui/progress-stripes.png");
+    -webkit-mask-size: var(--stripes-size) var(--stripes-size);
+    mask-size: var(--stripes-size) var(--stripes-size);
+    -webkit-mask-repeat: repeat;
+    mask-repeat: repeat;
+    animation: progress-stripes-move var(--stripes-duration) linear infinite;
+  }
+  
+  .progress-bar.is-complete {
+    --bar-fill-top: #ffd35c;
+    --bar-fill-bottom: #ff9d2e;
+  }
+  
+  @keyframes progress-stripes-move {
+    from {
+      -webkit-mask-position: 0 0;
+      mask-position: 0 0;
+    }
+    to {
+      -webkit-mask-position: var(--stripes-size) 0;
+      mask-position: var(--stripes-size) 0;
+    }
+  }
+  
+  @media (prefers-reduced-motion: reduce) {
+    .progress-bar-fill::after {
+      animation: none;
+    }
+  }
