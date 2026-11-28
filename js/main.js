@@ -4,10 +4,15 @@ import { renderCurrencyBar } from "./components/currency-bar.js";
 import { renderProfileButton } from "./components/profile-button.js";
 import { renderBackground } from "./backgrounds/registry.js";
 import { renderPage } from "./pages/registry.js";
-import { MOCK_PLAYER } from "./config/mock-player.js";
+import { getPlayer, subscribe } from "./state/player-store.js";
 
-renderCurrencyBar(MOCK_PLAYER.currencies);
-renderProfileButton(MOCK_PLAYER);
+function renderPlayerBar(player) {
+  renderCurrencyBar(player.currencies);
+  renderProfileButton(player);
+}
+
+renderPlayerBar(getPlayer());
+subscribe(renderPlayerBar);
 
 startRouter((route) => {
   renderNavTabs(route.id);

@@ -1,11 +1,20 @@
 export const MOCK_PLAYER = {
   name: "Spieler",
-  title: "Neuling",
   level: 7,
   xp: 340,
   xpForNextLevel: 500,
   currencies: {
     coins: 0,
+  },
+  equipped: {
+    avatar: null,
+    frame: null,
+    title: "neuling",
+  },
+  owned: {
+    avatar: [],
+    frame: [],
+    title: ["neuling", "pokerface", "goldrausch"],
   },
   stats: {
     roundsPlayed: 128,
