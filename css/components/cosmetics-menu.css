@@ -21,21 +21,35 @@
   .cosmetic-tile {
     --face: var(--panel-2);
     --base: var(--panel-3);
-    display: grid;
-    place-items: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
     min-height: 88px;
     padding: var(--space-3);
     border-radius: var(--radius);
   }
   
-  .cosmetic-tile.is-locked {
+  .cosmetic-tile.is-locked.lock-gray {
     filter: grayscale(1);
     opacity: 0.5;
+  }
+  
+  .cosmetic-tile.is-locked.lock-dim {
+    --face: var(--panel);
+    --base: var(--base-dark);
   }
   
   .cosmetic-tile.is-equipped {
     outline: 3px solid var(--accent);
     outline-offset: 2px;
+  }
+  
+  .cosmetic-lock-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--muted);
   }
   
   .cosmetic-title {

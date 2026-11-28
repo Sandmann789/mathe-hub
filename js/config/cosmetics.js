@@ -5,6 +5,7 @@ export const TITLES = [
     { id: "highroller", name: "Highroller", colors: ["#ff6b6b", "#ffb86b"], howToGet: "Gewinne in einer Casino-Runde 50.000 Coins." },
     { id: "nachteule", name: "Nachteule", colors: ["#b69cff", "#5ad7ff"], howToGet: "Spiele 7 Tage in Folge." },
     { id: "glueckspilz", name: "Glückspilz", colors: ["#7dffb0", "#4dd8ff"], howToGet: "Gewinne im Casino 5 Runden in Folge." },
+    { id: "jackpot", name: "Jackpot", colors: ["#ffd35c", "#5fe07a", "#ff9d2e", "#ff5a5a"], howToGet: "Gewinne den Titel-Jackpot im Glücksbrett." },
   ];
   
   export const COSMETICS = {
@@ -14,7 +15,7 @@ export const TITLES = [
   };
   
   export const COSMETIC_CATEGORIES = [
-    { id: "avatar", label: "Profilbild", emptyText: "Hier kommen bald Profilbilder hin." },
-    { id: "frame", label: "Rahmen", emptyText: "Hier kommen bald Rahmen hin." },
-    { id: "title", label: "Titel", emptyText: "Noch keine Titel vorhanden." },
+    { id: "avatar", label: "Profilbild", emptyText: "Hier kommen bald Profilbilder hin.", lockedStyle: "gray" },
+    { id: "frame", label: "Rahmen", emptyText: "Hier kommen bald Rahmen hin.", lockedStyle: "gray" },
+    { id: "title", label: "Titel", emptyText: "Noch keine Titel vorhanden.", lockedStyle: "dim" },
   ];

@@ -3,6 +3,11 @@ import { MOCK_PLAYER } from "../config/mock-player.js";
 let player = structuredClone(MOCK_PLAYER);
 const listeners = new Set();
 
+function updatePlayer(nextPlayer) {
+  player = nextPlayer;
+  for (const listener of listeners) listener(player);
+}
+
 export function getPlayer() {
   return player;
 }
@@ -14,7 +19,31 @@ export function subscribe(listener) {
 
 export function equipCosmetic(category, id) {
   if (!player.owned[category]?.includes(id)) return false;
-  player = { ...player, equipped: { ...player.equipped, [category]: id } };
-  for (const listener of listeners) listener(player);
+  updatePlayer({ ...player, equipped: { ...player.equipped, [category]: id } });
+  return true;
+}
+
+export function addCurrency(id, amount) {
+  updatePlayer({
+    ...player,
+    currencies: { ...player.currencies, [id]: (player.currencies[id] ?? 0) + amount },
+  });
+}
+
+export function spendCurrency(id, amount) {
+  if ((player.currencies[id] ?? 0) < amount) return false;
+  updatePlayer({
+    ...player,
+    currencies: { ...player.currencies, [id]: player.currencies[id] - amount },
+  });
+  return true;
+}
+
+export function grantCosmetic(category, id) {
+  if (player.owned[category]?.includes(id)) return false;
+  updatePlayer({
+    ...player,
+    owned: { ...player.owned, [category]: [...(player.owned[category] ?? []), id] },
+  });
   return true;
 }

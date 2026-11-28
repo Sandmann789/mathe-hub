@@ -5,11 +5,9 @@ import { createTitleText } from "../title-text.js";
 import { COSMETIC_CATEGORIES, COSMETICS } from "../../config/cosmetics.js";
 import { getPlayer, equipCosmetic } from "../../state/player-store.js";
 
-const HINT = "Graue Items hast du noch nicht. Tippe darauf, um zu sehen, wie du sie bekommst.";
-
 export function openCosmeticsMenu({ onChange }) {
   let activeCategoryId = COSMETIC_CATEGORIES[0].id;
-  let infoText = HINT;
+  let infoText = "";
   const content = createNode("div", "cosmetics-menu");
 
   function createPreview(categoryId, item) {
@@ -22,14 +20,14 @@ export function openCosmeticsMenu({ onChange }) {
 
   function switchCategory(categoryId) {
     activeCategoryId = categoryId;
-    infoText = HINT;
+    infoText = "";
     render();
   }
 
   function selectItem(categoryId, item, isOwned) {
     if (isOwned) {
       equipCosmetic(categoryId, item.id);
-      infoText = HINT;
+      infoText = "";
       onChange();
     } else {
       infoText = `${item.name}: ${item.howToGet}`;
@@ -51,18 +49,18 @@ export function openCosmeticsMenu({ onChange }) {
         const tile = createNode("button", "cosmetic-tile layered layered-button");
         tile.type = "button";
         tile.classList.toggle("is-locked", !isOwned);
+        tile.classList.toggle(`lock-${category.lockedStyle}`, !isOwned);
         tile.classList.toggle("is-equipped", player.equipped[category.id] === item.id);
         tile.append(createPreview(category.id, item));
+        if (!isOwned) tile.append(createNode("span", "cosmetic-lock-label", "Gesperrt"));
         tile.addEventListener("click", () => selectItem(category.id, item, isOwned));
         grid.append(tile);
       }
       body.append(grid);
     }
-    content.replaceChildren(
-      createTabs(COSMETIC_CATEGORIES, category.id, switchCategory),
-      body,
-      createNode("div", "cosmetics-info", infoText),
-    );
+    const parts = [createTabs(COSMETIC_CATEGORIES, category.id, switchCategory), body];
+    if (infoText) parts.push(createNode("div", "cosmetics-info", infoText));
+    content.replaceChildren(...parts);
   }
 
   render();

@@ -5,6 +5,7 @@ export const MOCK_PLAYER = {
   xpForNextLevel: 500,
   currencies: {
     coins: 0,
+    gems: 5,
   },
   equipped: {
     avatar: null,

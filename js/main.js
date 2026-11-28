@@ -15,7 +15,7 @@ renderPlayerBar(getPlayer());
 subscribe(renderPlayerBar);
 
 startRouter((route) => {
-  renderNavTabs(route.id);
+  renderNavTabs(route.parent ?? route.id);
   renderBackground(route);
   renderPage(route);
 });

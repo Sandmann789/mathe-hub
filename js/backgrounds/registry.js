@@ -7,7 +7,7 @@ const BACKGROUND_FACTORIES = {
 const backgroundHost = document.getElementById("page-background");
 
 export function renderBackground(route) {
-  const createBackground = BACKGROUND_FACTORIES[route.id];
+  const createBackground = BACKGROUND_FACTORIES[route.parent ?? route.id];
   if (!createBackground) {
     backgroundHost.replaceChildren();
     return;
