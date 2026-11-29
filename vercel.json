@@ -14,5 +14,11 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/((?!css/|js/|assets/|impressum|datenschutz|nutzungsbedingungen|jugendschutz|virtuelle-waehrung|schulnutzung|cookies|build-id.txt).*)",
+      "destination": "/index.html"
+    }
   ]
 }

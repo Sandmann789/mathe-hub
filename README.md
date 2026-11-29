@@ -4,7 +4,9 @@ Statisches Frontend.
 
 ## Live
 
-**https://mathe-hub-coral.vercel.app**
+**https://mathe-hub-coral.vercel.app** → öffnet direkt das **Casino** (`#casino`)
+
+Rechtstexte z. B. https://mathe-hub-coral.vercel.app/impressum
 
 (Alternativ: https://mathe-hub-nu.vercel.app)
 

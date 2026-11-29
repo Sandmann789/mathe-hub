@@ -16,4 +16,5 @@ export const GAME_ROUTES = CASINO_GAMES
 
 export const ALL_ROUTES = [...NAV_ROUTES, PROFILE_ROUTE, ...GAME_ROUTES];
 
-export const DEFAULT_ROUTE_ID = "games";
+/** Einstieg: Casino (nicht die leere Spiele-Startseite) */
+export const DEFAULT_ROUTE_ID = "casino";
