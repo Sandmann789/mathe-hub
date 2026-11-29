@@ -65,11 +65,10 @@
   padding: 6px 4px;
   overflow: hidden;
   border-radius: calc(var(--radius) * 0.7);
-  background: linear-gradient(180deg, var(--rarity-top), var(--rarity-bottom));
+  background: var(--rarity-gradient);
   box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.35), 0 4px 0 var(--rarity-outline);
   font-size: clamp(0.75rem, 2.5cqw, 1.4rem);
   font-weight: 800;
-  line-height: 1.05;
   text-align: center;
   transition: transform 70ms, filter 70ms;
 }
@@ -90,13 +89,33 @@
 .board-field-amount,
 .board-field-kind {
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  padding: 1px 6px;
+  line-height: 1.2;
   white-space: nowrap;
 }
 
 .board-field-kind {
   font-size: 0.8em;
+}
+
+.board-field.is-shimmer {
+  background-size: 260% 260%;
+  box-shadow:
+    inset 0 0 0 3px rgba(255, 255, 255, 0.75),
+    inset 0 3px 0 rgba(255, 255, 255, 0.35),
+    0 4px 0 var(--rarity-outline),
+    0 0 16px 2px rgba(255, 190, 255, 0.55);
+  animation: board-shimmer 7s ease-in-out infinite;
+}
+
+@keyframes board-shimmer {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
 }
 
 .board-field.is-active {
@@ -111,6 +130,10 @@
   animation: board-winner-pulse 700ms ease-in-out infinite alternate;
 }
 
+.board-field.is-shimmer.is-winner {
+  animation: board-shimmer 7s ease-in-out infinite, board-winner-pulse 700ms ease-in-out infinite alternate;
+}
+
 @keyframes board-winner-pulse {
   from {
     transform: scale(1.08);
@@ -122,26 +145,27 @@
 
 .board-sparkle {
   --sparkle-scale: 1;
-  --sparkle-delay: 0s;
   position: absolute;
   width: calc(3.4cqw * var(--sparkle-scale));
   height: auto;
   pointer-events: none;
   transform: translate(-50%, -50%) scale(0);
   animation: board-sparkle-twinkle 1.8s ease-in-out infinite;
-  animation-delay: var(--sparkle-delay);
   filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.9));
 }
 
 @keyframes board-sparkle-twinkle {
-  0%,
-  100% {
+  0% {
     transform: translate(-50%, -50%) scale(0) rotate(0deg);
     opacity: 0;
   }
   45% {
-    transform: translate(-50%, -50%) scale(1) rotate(45deg);
+    transform: translate(-50%, -50%) scale(1) rotate(90deg);
     opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(0) rotate(180deg);
+    opacity: 0;
   }
 }
 
@@ -157,13 +181,13 @@
 }
 
 .board-sunburst {
-  --burst-color: #ffffff;
+  --burst-background: #ffffff;
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 150%;
+  height: 125%;
   aspect-ratio: 1;
-  background: var(--burst-color);
+  background: var(--burst-background);
   -webkit-mask-image: url("../../assets/ui/sunburst.png");
   mask-image: url("../../assets/ui/sunburst.png");
   -webkit-mask-size: contain;
@@ -175,7 +199,7 @@
   opacity: 0;
   pointer-events: none;
   transform: translate(-50%, -50%);
-  transition: opacity 200ms, background-color 120ms;
+  transition: opacity 200ms;
   animation: board-burst-rotate 16s linear infinite;
 }
 
@@ -199,7 +223,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--space-2);
+  gap: 0;
   text-align: center;
 }
 
@@ -227,6 +251,7 @@
 
 .board-result-text {
   --outline-width: 3px;
+  margin-top: -0.35em;
   font-size: clamp(1.3rem, 4.2cqw, 2.8rem);
   font-weight: 800;
 }
@@ -279,7 +304,7 @@
   width: 28px;
   height: 18px;
   border-radius: 5px;
-  background: linear-gradient(180deg, var(--rarity-top), var(--rarity-bottom));
+  background: var(--rarity-gradient);
   box-shadow: 0 2px 0 var(--rarity-outline);
 }
 
@@ -343,7 +368,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .board-sunburst,
-  .board-sparkle {
+  .board-sparkle,
+  .board-field.is-shimmer {
     animation: none;
   }
 }

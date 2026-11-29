@@ -41,7 +41,8 @@ async function runParticle({ origin, index, count, createParticle, getTarget, on
     ],
     { duration: settings.burstDuration, easing: "cubic-bezier(0.15, 0.85, 0.3, 1)", fill: "forwards" },
   ).finished;
-  await sleep(index * settings.stagger);
+  const stagger = settings.staggerBudget ? Math.min(settings.stagger, settings.staggerBudget / count) : settings.stagger;
+  await sleep(index * stagger);
   const target = getTarget();
   if (target) {
     const point = getCenterPoint(target);

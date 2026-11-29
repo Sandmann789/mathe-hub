@@ -3,7 +3,7 @@ import { navigateTo } from "../../core/router.js";
 import { formatAmount } from "../../core/format.js";
 import { pickWeighted } from "../../core/random.js";
 import { findCosmetic } from "../../core/cosmetics.js";
-import { applyRarityStyle } from "../../core/rarity-style.js";
+import { applyRarityStyle, getRarityGradient } from "../../core/rarity-style.js";
 import { addCurrency, grantCosmetic, spendCurrency } from "../../state/player-store.js";
 import { setCasinoColors } from "../../backgrounds/casino-background.js";
 import { getCenterPoint } from "../../effects/particles.js";
@@ -43,6 +43,10 @@ function formatChance(fraction) {
   return `${(fraction * 100).toLocaleString("de-DE", { maximumFractionDigits: 1 })} %`;
 }
 
+function randomBetween(minimum, maximum) {
+  return minimum + Math.random() * (maximum - minimum);
+}
+
 function describeReward(reward) {
   if (reward.type === "coins") {
     return { text: formatAmount(reward.amount), image: getRewardImage(reward) };
@@ -65,15 +69,21 @@ function createRewardContent(reward) {
   ];
 }
 
-function createSparkles(rarity, fieldIndex) {
-  return SPARKLES.slots.slice(0, rarity.sparkles).map((slot, slotIndex) => {
+function placeSparkle(sparkle) {
+  sparkle.style.left = `${randomBetween(SPARKLES.margin, 100 - SPARKLES.margin).toFixed(1)}%`;
+  sparkle.style.top = `${randomBetween(SPARKLES.margin, 100 - SPARKLES.margin).toFixed(1)}%`;
+  sparkle.style.setProperty("--sparkle-scale", randomBetween(SPARKLES.minScale, SPARKLES.maxScale).toFixed(2));
+}
+
+function createSparkles(rarity) {
+  return Array.from({ length: rarity.sparkles }, () => {
     const sparkle = createNode("img", "board-sparkle");
     sparkle.src = SPARKLES.image;
     sparkle.alt = "";
-    sparkle.style.left = `${slot.x}%`;
-    sparkle.style.top = `${slot.y}%`;
-    sparkle.style.setProperty("--sparkle-scale", String(slot.scale));
-    sparkle.style.setProperty("--sparkle-delay", `${((slotIndex * 0.45 + fieldIndex * 0.3) % 1.8).toFixed(2)}s`);
+    placeSparkle(sparkle);
+    sparkle.style.animationDuration = `${randomBetween(1.4, 2.4).toFixed(2)}s`;
+    sparkle.style.animationDelay = `${randomBetween(0, 2).toFixed(2)}s`;
+    sparkle.addEventListener("animationiteration", () => placeSparkle(sparkle));
     return sparkle;
   });
 }
@@ -135,10 +145,11 @@ export function createLuckyBoardView() {
   const fieldNodes = FIELDS.map((entry, index) => {
     const rarity = rarityById.get(entry.rarity);
     const node = createNode("div", "board-field");
+    node.classList.toggle("is-shimmer", Boolean(rarity.shimmer));
     applyRarityStyle(node, rarity);
     node.style.gridRow = String(positions[index].row + 1);
     node.style.gridColumn = String(positions[index].col + 1);
-    node.append(...createRewardContent(entry.reward), ...createSparkles(rarity, index));
+    node.append(...createRewardContent(entry.reward), ...createSparkles(rarity));
     board.append(node);
     return node;
   });
@@ -181,7 +192,7 @@ export function createLuckyBoardView() {
 
   function previewField(index) {
     const entry = FIELDS[index];
-    burst.style.setProperty("--burst-color", rarityById.get(entry.rarity).top);
+    burst.style.setProperty("--burst-background", getRarityGradient(rarityById.get(entry.rarity)));
     burst.classList.add("is-visible");
     showReward(describeReward(entry.reward));
   }
