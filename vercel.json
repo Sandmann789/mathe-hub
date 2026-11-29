@@ -1,8 +1,8 @@
 {
   "framework": null,
-  "installCommand": null,
-  "buildCommand": null,
-  "outputDirectory": ".",
+  "installCommand": "npm install --omit=dev",
+  "buildCommand": "npm run build",
+  "outputDirectory": "public",
   "cleanUrls": true,
   "headers": [
     {

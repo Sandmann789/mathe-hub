@@ -2,6 +2,9 @@
 node_modules/
 mathe-hub/node_modules/
 
+# Vercel Build-Ausgabe (wird beim Deploy erzeugt)
+public/
+
 # Geheimnisse / lokale Env
 .env
 .env.local

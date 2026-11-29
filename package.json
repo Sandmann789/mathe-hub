@@ -1,8 +1,9 @@
 {
   "name": "mathe-hub-frontend",
   "private": true,
-  "description": "Statisches Frontend für Vercel. Kein Build nötig.",
+  "description": "Statisches Frontend für Vercel",
   "scripts": {
-    "build": "echo Static site - no build required"
+    "build": "node scripts/prepare-public.mjs",
+    "vercel-build": "node scripts/prepare-public.mjs"
   }
 }

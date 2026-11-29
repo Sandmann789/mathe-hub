@@ -1,7 +1,7 @@
-# Express-Backend gehört nicht ins Static-Frontend-Deploy
+# Express-Backend nicht deployen
 mathe-hub
 
-# Sonstiges
+# Lokal / Secrets
 .vercel
 .git
 node_modules
@@ -12,3 +12,4 @@ node_modules
 deploy.ps1
 docs
 agent-transcripts
+Datenbank
