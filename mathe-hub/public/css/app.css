@@ -1,15 +1,27 @@
 :root {
   color-scheme: dark;
-  --bg: #10131a;
-  --panel: #171b24;
-  --panel-2: #1d2330;
-  --text: #f4f6fb;
-  --muted: #aeb7c6;
-  --line: rgba(255, 255, 255, 0.08);
-  --accent: #5f87ff;
-  --accent-2: #7da0ff;
+  --bg: #231a50;
+  --panel: #30266b;
+  --panel-2: #7d5fea;
+  --panel-3: #4731a8;
+  --base-dark: #140d2d;
+  --surface-dark: #170e38;
+  --surface-border: #35277a;
+  --text: #f8f6ff;
+  --muted: #b8aeee;
+  --line: rgba(255, 255, 255, 0.12);
+  --accent: #ffc233;
+  --accent-2: #4dd8ff;
   --danger: #d7607b;
   --success: #59b989;
+  --header-top: #6141d0;
+  --header-bottom: #4529a8;
+  --header-base: #251668;
+  --casino-top: #b01a22;
+  --casino-bottom: #690b13;
+  --casino-stars-color: rgba(50, 0, 10, 0.35);
+  --radius: 14px;
+  --depth: 4px;
 }
 
 * {
@@ -19,15 +31,100 @@
 body {
   margin: 0;
   min-height: 100vh;
-  font-family: "Segoe UI", Arial, sans-serif;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   background: var(--bg);
   color: var(--text);
 }
 
+body.game-shell {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 100dvh;
+  background: var(--base-dark);
+}
+
+.auth-top-bar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.55rem 1.1rem;
+  background: linear-gradient(180deg, var(--header-top), var(--header-bottom));
+  box-shadow:
+    0 calc(var(--depth) * 1.5) 0 var(--header-base),
+    0 14px 20px rgba(20, 10, 60, 0.4);
+}
+
+.auth-brand {
+  color: var(--accent);
+  font-size: 1.25rem;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.auth-top-link,
+.auth-top-tag {
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: none;
+  font-size: 0.95rem;
+}
+
+.auth-top-link:hover {
+  color: var(--accent);
+}
+
+.page-background.casino-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(180deg, var(--casino-top), var(--casino-bottom));
+}
+
+.casino-stars {
+  position: absolute;
+  inset: -40vmax;
+  background: var(--casino-stars-color);
+  -webkit-mask-image: url("/assets/ui/casino-stars.png");
+  mask-image: url("/assets/ui/casino-stars.png");
+  -webkit-mask-size: 384px 384px;
+  mask-size: 384px 384px;
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
+  transform: rotate(12deg);
+  animation: casino-stars-drift 90s linear infinite;
+}
+
+@keyframes casino-stars-drift {
+  from {
+    transform: rotate(12deg) translate(0, 0);
+  }
+  to {
+    transform: rotate(12deg) translate(384px, 384px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .casino-stars {
+    animation: none;
+  }
+}
+
 .page {
+  position: relative;
+  z-index: 1;
   width: min(1120px, calc(100% - 2rem));
   margin: 0 auto;
   padding: 3rem 0 4.5rem;
+}
+
+.page-game {
+  padding-top: 2rem;
 }
 
 .page-admin {
@@ -38,6 +135,11 @@ body {
 .hero {
   max-width: 760px;
   margin-bottom: 2rem;
+}
+
+.hero-game h1 {
+  color: var(--text);
+  text-shadow: 0 2px 0 rgba(20, 10, 45, 0.45);
 }
 
 .hero-admin {
@@ -53,8 +155,9 @@ body {
   margin: 0 0 0.85rem;
   text-transform: uppercase;
   letter-spacing: 0.14em;
-  color: #8e97a8;
+  color: var(--accent);
   font-size: 0.74rem;
+  font-weight: 800;
 }
 
 h1,
@@ -85,15 +188,19 @@ span {
 }
 
 .card {
-  background: linear-gradient(180deg, var(--panel), var(--panel-2));
-  border: 1px solid var(--line);
-  border-radius: 18px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 88%, white), var(--panel));
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius);
   padding: 1.4rem;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 var(--depth) 0 var(--base-dark);
   transition:
     transform 0.14s ease,
     border-color 0.18s ease,
     box-shadow 0.18s ease;
+}
+
+.card.layered {
+  box-shadow: 0 var(--depth) 0 var(--base-dark);
 }
 
 .card:hover,
@@ -102,8 +209,8 @@ span {
 }
 
 .card:hover {
-  border-color: rgba(125, 160, 255, 0.22);
-  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.24);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--surface-border));
+  box-shadow: 0 8px 0 var(--base-dark);
 }
 
 .auth-card {
@@ -122,6 +229,24 @@ span {
   align-content: start;
 }
 
+.auth-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem 1.25rem;
+  margin: 1.25rem 0 0;
+}
+
+.auth-switch a {
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.auth-switch a:hover {
+  color: var(--accent);
+}
+
 .stack {
   display: grid;
   gap: 0.9rem;
@@ -136,8 +261,8 @@ label {
 input {
   width: 100%;
   border-radius: 12px;
-  border: 1px solid var(--line);
-  background: #0f131b;
+  border: 1px solid var(--surface-border);
+  background: var(--surface-dark);
   color: var(--text);
   padding: 0.9rem 1rem;
 }
@@ -146,8 +271,8 @@ textarea,
 select {
   width: 100%;
   border-radius: 12px;
-  border: 1px solid var(--line);
-  background: #0f131b;
+  border: 1px solid var(--surface-border);
+  background: var(--surface-dark);
   color: var(--text);
   padding: 0.9rem 1rem;
   font: inherit;
@@ -155,15 +280,15 @@ select {
 
 input:focus {
   outline: none;
-  border-color: rgba(125, 160, 255, 0.65);
-  box-shadow: 0 0 0 3px rgba(95, 135, 255, 0.12);
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--surface-border));
+  box-shadow: 0 0 0 3px rgba(255, 194, 51, 0.14);
 }
 
 textarea:focus,
 select:focus {
   outline: none;
-  border-color: rgba(125, 160, 255, 0.65);
-  box-shadow: 0 0 0 3px rgba(95, 135, 255, 0.12);
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--surface-border));
+  box-shadow: 0 0 0 3px rgba(255, 194, 51, 0.14);
 }
 
 .checkbox-row {
@@ -176,6 +301,36 @@ select:focus {
   width: auto;
 }
 
+.password-field {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.password-field-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.55rem;
+  align-items: stretch;
+}
+
+.password-field-control input {
+  width: 100%;
+}
+
+.password-toggle {
+  white-space: nowrap;
+  padding: 0.7rem 0.9rem;
+  border-radius: 12px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--panel-2) 70%, white), var(--panel-3));
+  box-shadow: 0 var(--depth) 0 var(--base-dark);
+  font-size: 0.9rem;
+}
+
+.password-toggle[aria-pressed="true"] {
+  background: linear-gradient(180deg, #ffd76a, var(--accent));
+  color: #2a1600;
+}
+
 .button,
 button {
   border: 0;
@@ -184,8 +339,9 @@ button {
   color: white;
   cursor: pointer;
   text-decoration: none;
-  font-weight: 600;
-  background: rgba(95, 135, 255, 0.14);
+  font-weight: 700;
+  background: rgba(125, 95, 234, 0.28);
+  box-shadow: 0 var(--depth) 0 var(--base-dark);
   transition:
     transform 0.14s ease,
     opacity 0.18s ease,
@@ -193,15 +349,16 @@ button {
 }
 
 .button.primary {
-  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #2a1600;
+  background: linear-gradient(180deg, #ffd76a, var(--accent));
 }
 
 .button.secondary {
-  background: rgba(95, 135, 255, 0.18);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--panel-2) 70%, white), var(--panel-3));
 }
 
 .button.danger {
-  background: rgba(215, 96, 123, 0.22);
+  background: rgba(215, 96, 123, 0.35);
 }
 
 .button-row {
@@ -471,6 +628,15 @@ body.admin-shell .hero-copy {
   margin-top: 2.5rem;
   padding-top: 1.25rem;
   border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+}
+
+body.game-shell .site-footer {
+  border-top-color: rgba(255, 255, 255, 0.18);
+}
+
+body.game-shell .footer-nav a {
+  color: rgba(255, 255, 255, 0.92);
+  font-weight: 600;
 }
 
 .footer-nav {

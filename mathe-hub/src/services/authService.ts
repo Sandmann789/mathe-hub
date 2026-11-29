@@ -48,28 +48,39 @@ const usernameSchema = z
   .max(20)
   .regex(/^[A-Za-z0-9_-]+$/);
 
-const registrationSchema = z.object({
-  registrationKey: z.string().trim().min(8).max(64),
-  username: usernameSchema,
-  password: z.string().min(12).max(128),
-  /** Pflicht: Nutzungsbedingungen akzeptiert */
-  acceptTerms: z.literal(true, {
-    message: "Nutzungsbedingungen muessen akzeptiert werden.",
-  }),
-  /** Pflicht: Datenschutz gelesen */
-  acceptPrivacy: z.literal(true, {
-    message: "Datenschutzerklaerung muss bestaetigt werden.",
-  }),
-  /** Altersgruppe bestätigt (kein Geburtsdatum) */
-  ageGroupConfirmed: z.literal(true, {
-    message: "Altersbestaetigung erforderlich.",
-  }),
-  /**
-   * true = Nutzer liegt unter der vorläufigen Altersgrenze → Elterneinwilligungs-Platzhalter.
-   * Ohne konfiguriertes LEGAL_MIN_AGE wird dies ignoriert, sofern ageGroupConfirmed gesetzt ist.
-   */
-  underMinAge: z.boolean().optional().default(false),
-});
+const registrationSchema = z
+  .object({
+    registrationKey: z.string().trim().min(8).max(64),
+    username: usernameSchema,
+    password: z.string().min(12).max(128),
+    passwordConfirm: z.string().min(12).max(128),
+    /** Pflicht: Nutzungsbedingungen akzeptiert */
+    acceptTerms: z.literal(true, {
+      message: "Nutzungsbedingungen muessen akzeptiert werden.",
+    }),
+    /** Pflicht: Datenschutz gelesen */
+    acceptPrivacy: z.literal(true, {
+      message: "Datenschutzerklaerung muss bestaetigt werden.",
+    }),
+    /** Altersgruppe bestätigt (kein Geburtsdatum) */
+    ageGroupConfirmed: z.literal(true, {
+      message: "Altersbestaetigung erforderlich.",
+    }),
+    /**
+     * true = Nutzer liegt unter der vorläufigen Altersgrenze → Elterneinwilligungs-Platzhalter.
+     * Ohne konfiguriertes LEGAL_MIN_AGE wird dies ignoriert, sofern ageGroupConfirmed gesetzt ist.
+     */
+    underMinAge: z.boolean().optional().default(false),
+  })
+  .superRefine((value, context) => {
+    if (value.password !== value.passwordConfirm) {
+      context.addIssue({
+        code: "custom",
+        path: ["passwordConfirm"],
+        message: "Passwoerter stimmen nicht ueberein.",
+      });
+    }
+  });
 
 const adminSetupSchema = z.object({
   setupToken: z.string().min(24),
@@ -260,13 +271,26 @@ export async function registerUser(input: {
   registrationKey: string;
   username: string;
   password: string;
+  passwordConfirm: string;
   acceptTerms: boolean;
   acceptPrivacy: boolean;
   ageGroupConfirmed: boolean;
   underMinAge?: boolean;
   ip: string;
 }) {
-  const parsed = registrationSchema.parse(input);
+  let parsed: z.infer<typeof registrationSchema>;
+  try {
+    parsed = registrationSchema.parse(input);
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      const mismatch = error.issues.find((issue) => issue.path.includes("passwordConfirm"));
+      if (mismatch) {
+        throw new Error("Passwoerter stimmen nicht ueberein.");
+      }
+      throw new Error(error.issues[0]?.message ?? "Ungueltige Registrierungsdaten.");
+    }
+    throw error;
+  }
   assertPasswordStrength(parsed.password, 12);
 
   if (isReservedUsername(parsed.username)) {

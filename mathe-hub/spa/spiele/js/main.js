@@ -1,0 +1,34 @@
+import { startRouter } from "./core/router.js";
+import { renderNavTabs } from "./components/nav-tabs.js";
+import { renderCurrencyBar } from "./components/currency-bar.js";
+import { renderProfileButton } from "./components/profile-button.js";
+import { renderBackground } from "./backgrounds/registry.js";
+import { renderPage } from "./pages/registry.js";
+import { getPlayer, subscribe, applySession } from "./state/player-store.js";
+import { fetchSession } from "./auth-session.js";
+
+function renderPlayerBar(player) {
+  renderCurrencyBar(player.currencies);
+  renderProfileButton(player);
+}
+
+renderPlayerBar(getPlayer());
+subscribe(renderPlayerBar);
+
+startRouter((route) => {
+  renderNavTabs(route.parent ?? route.id);
+  renderBackground(route);
+  renderPage(route);
+});
+
+fetchSession()
+  .then((session) => {
+    if (!session.user?.username) {
+      window.location.href = "/login";
+      return;
+    }
+    applySession(session);
+  })
+  .catch(() => {
+    window.location.href = "/login";
+  });

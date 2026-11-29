@@ -1,0 +1,27 @@
+.app-frame {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+.page-background,
+.page-container {
+  grid-area: 2 / 1;
+  position: relative;
+  z-index: 0;
+  min-height: 0;
+}
+
+.page-background {
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.page-container {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: var(--space-4);
+}

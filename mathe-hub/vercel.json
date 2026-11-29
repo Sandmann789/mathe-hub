@@ -1,0 +1,28 @@
+{
+  "framework": null,
+  "installCommand": "npm install",
+  "buildCommand": "node scripts/vercel-build.mjs",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api"
+    }
+  ],
+  "functions": {
+    "api/index.ts": {
+      "maxDuration": 60,
+      "includeFiles": "{public/**,spa/**,prisma/**,.env,build-id.txt}"
+    }
+  },
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    }
+  ]
+}

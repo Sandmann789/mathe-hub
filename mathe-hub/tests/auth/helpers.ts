@@ -96,10 +96,12 @@ export async function registerUserViaApi(
   input: { key: string; username: string; password?: string },
 ) {
   const csrf = await getCsrf(agent, "/register");
+  const password = input.password ?? "SicheresSpielerPasswort!42";
   return agent.post("/api/register").set("x-csrf-token", csrf).send({
     registrationKey: input.key,
     username: input.username,
-    password: input.password ?? "SicheresSpielerPasswort!42",
+    password,
+    passwordConfirm: password,
     acceptTerms: true,
     acceptPrivacy: true,
     ageBand: "ok",
