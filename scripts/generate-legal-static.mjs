@@ -25,7 +25,7 @@ function page(title, body) {
 ${body}
 <footer class="site-footer">
 <nav class="footer-nav">
-<a href="/">Zur App</a>
+<a href="/">Startseite</a>
 <a href="/impressum">Impressum</a>
 <a href="/datenschutz">Datenschutz</a>
 <a href="/nutzungsbedingungen">Nutzungsbedingungen</a>

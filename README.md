@@ -4,13 +4,17 @@ Statisches Frontend.
 
 ## Live
 
-**https://mathe-hub-coral.vercel.app** → öffnet direkt das **Casino** (`#casino`)
+**https://mathe-hub-nu.vercel.app** → **Startseite** (Registrieren / Anmelden / Admin)
 
-Rechtstexte z. B. https://mathe-hub-coral.vercel.app/impressum
+- Login: `/login` · Register: `/register`
+- Spiele-SPA: `/spiele`
+- Rechtstexte: `/impressum` usw.
 
-(Alternativ: https://mathe-hub-nu.vercel.app)
+(Alternativ: https://mathe-hub-coral.vercel.app)
 
 > Nicht `mathe-hub.vercel.app` öffnen – das ist ein anderes Projekt.
+
+> Login/Register brauchen das Node-Backend (`mathe-hub/`). Auf Vercel liegen die Seiten als Einstieg; die API läuft lokal mit `npm start` im Ordner `mathe-hub`.
 
 ## Deploy
 

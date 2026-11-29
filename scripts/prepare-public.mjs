@@ -5,9 +5,17 @@ import { spawnSync } from "node:child_process";
 const root = process.cwd();
 const out = join(root, "public");
 
-spawnSync(process.execPath, [join(root, "scripts", "generate-legal-static.mjs")], {
-  stdio: "inherit",
-});
+const run = (script) => {
+  const result = spawnSync(process.execPath, [join(root, "scripts", script)], {
+    stdio: "inherit",
+  });
+  if (result.status !== 0) {
+    process.exit(result.status ?? 1);
+  }
+};
+
+run("generate-legal-static.mjs");
+run("generate-auth-static.mjs");
 
 if (existsSync(out)) {
   rmSync(out, { recursive: true, force: true });
@@ -24,10 +32,26 @@ const copy = (from, to) => {
   console.log("copied", from, "->", to);
 };
 
-copy("index.html", "index.html");
-copy("css", "css");
-copy("js", "js");
-copy("assets", "assets");
+// Auth-Startseite + Login/Register als Root
+for (const name of ["index", "login", "register", "admin-login"]) {
+  const src = join(root, "auth-static", `${name}.html`);
+  writeFileSync(join(out, `${name}.html`), readFileSync(src, "utf8"));
+  console.log("auth", name);
+}
+
+mkdirSync(join(out, "css"), { recursive: true });
+mkdirSync(join(out, "js"), { recursive: true });
+copy("css/app.css", "css/app.css");
+copy("css/legal.css", "css/legal.css");
+copy("js/auth.js", "js/auth.js");
+copy("js/cookies.js", "js/cookies.js");
+
+// Spiele-SPA unter /spiele (ohne Auth-Root-Dateien vermischen)
+mkdirSync(join(out, "spiele"), { recursive: true });
+copy("index.html", "spiele/index.html");
+copy("css", "spiele/css");
+copy("js", "spiele/js");
+copy("assets", "spiele/assets");
 
 const legalDir = join(root, "legal-static");
 if (existsSync(legalDir)) {
@@ -53,4 +77,4 @@ writeFileSync(
   `built=${new Date().toISOString()}\ncommit=${process.env.VERCEL_GIT_COMMIT_SHA || "local"}\n`,
 );
 
-console.log("public/ ready");
+console.log("public/ ready (auth start + /spiele)");
