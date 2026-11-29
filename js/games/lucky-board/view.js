@@ -3,8 +3,11 @@ import { navigateTo } from "../../core/router.js";
 import { formatAmount } from "../../core/format.js";
 import { pickWeighted } from "../../core/random.js";
 import { findCosmetic } from "../../core/cosmetics.js";
+import { applyRarityStyle } from "../../core/rarity-style.js";
 import { addCurrency, grantCosmetic, spendCurrency } from "../../state/player-store.js";
 import { setCasinoColors } from "../../backgrounds/casino-background.js";
+import { getCenterPoint } from "../../effects/particles.js";
+import { playCosmeticReward, playCurrencyReward } from "../../effects/reward-effects.js";
 import { CASINO_GAMES } from "../../config/casino-games.js";
 import { COSMETIC_CATEGORIES } from "../../config/cosmetics.js";
 import { CURRENCIES } from "../../config/currencies.js";
@@ -16,15 +19,13 @@ import {
   CELL_RATIO,
   FIELDS,
   REWARD_IMAGES,
+  SPARKLES,
   SPIN_MODES,
 } from "./config.js";
 import { buildRingPositions, pickFieldIndex } from "./logic.js";
 
 const GAME_ID = "lucky-board";
-
-function sleep(milliseconds) {
-  return new Promise((resolve) => setTimeout(resolve, milliseconds));
-}
+const rarityById = new Map(RARITIES.map((rarity) => [rarity.id, rarity]));
 
 function findCurrency(id) {
   return CURRENCIES.find((currency) => currency.id === id);
@@ -42,34 +43,50 @@ function formatChance(fraction) {
   return `${(fraction * 100).toLocaleString("de-DE", { maximumFractionDigits: 1 })} %`;
 }
 
+function describeReward(reward) {
+  if (reward.type === "coins") {
+    return { text: formatAmount(reward.amount), image: getRewardImage(reward) };
+  }
+  const item = findCosmetic(reward.category, reward.id);
+  return { text: `${getCategoryLabel(reward.category)}: ${item.name}`, image: null };
+}
+
 function createRewardContent(reward) {
   if (reward.type === "coins") {
     const image = createNode("img", "board-field-image");
     image.src = getRewardImage(reward);
     image.alt = "";
-    return [image, createNode("span", "board-field-amount", formatAmount(reward.amount))];
+    return [image, createNode("span", "board-field-amount text-outline", formatAmount(reward.amount))];
   }
   const item = findCosmetic(reward.category, reward.id);
   return [
-    createNode("span", "board-field-kind", getCategoryLabel(reward.category)),
-    createNode("span", "board-field-amount", item.name),
+    createNode("span", "board-field-kind text-outline", getCategoryLabel(reward.category)),
+    createNode("span", "board-field-amount text-outline", item.name),
   ];
+}
+
+function createSparkles(rarity, fieldIndex) {
+  return SPARKLES.slots.slice(0, rarity.sparkles).map((slot, slotIndex) => {
+    const sparkle = createNode("img", "board-sparkle");
+    sparkle.src = SPARKLES.image;
+    sparkle.alt = "";
+    sparkle.style.left = `${slot.x}%`;
+    sparkle.style.top = `${slot.y}%`;
+    sparkle.style.setProperty("--sparkle-scale", String(slot.scale));
+    sparkle.style.setProperty("--sparkle-delay", `${((slotIndex * 0.45 + fieldIndex * 0.3) % 1.8).toFixed(2)}s`);
+    return sparkle;
+  });
 }
 
 function createSpinButton(mode, onClick) {
   const button = createNode("button", `board-spin-button layered layered-button mode-${mode.id}`);
   button.type = "button";
-  button.append(createNode("span", "board-spin-label", mode.label));
+  const icon = createNode("img", "board-spin-icon");
+  icon.src = findCurrency(mode.currency).icon;
+  icon.alt = "";
   const price = createNode("span", "board-spin-price");
-  if (mode.price === 0) {
-    price.append(createNode("span", "", "Gratis"));
-  } else {
-    const icon = createNode("img", "board-spin-icon");
-    icon.src = findCurrency(mode.currency).icon;
-    icon.alt = "";
-    price.append(icon, createNode("span", "", formatAmount(mode.price)));
-  }
-  button.append(price);
+  price.append(icon, createNode("span", "", formatAmount(mode.price)));
+  button.append(createNode("span", "board-spin-label", mode.label), price);
   button.addEventListener("click", onClick);
   return button;
 }
@@ -82,7 +99,7 @@ function createSpinPanel(mode, onSpin) {
   for (const rarity of [...RARITIES].reverse()) {
     const row = createNode("li", "rarity-row");
     const swatch = createNode("span", "rarity-swatch");
-    swatch.style.setProperty("--rarity-color", rarity.color);
+    applyRarityStyle(swatch, rarity);
     row.append(
       swatch,
       createNode("span", "rarity-name", rarity.name),
@@ -109,32 +126,33 @@ export function createLuckyBoardView() {
   backButton.type = "button";
   backButton.addEventListener("click", () => navigateTo("casino"));
   const header = createNode("div", "lucky-board-header");
-  header.append(backButton, createNode("h1", "lucky-board-title", game.name));
+  header.append(backButton, createNode("h1", "lucky-board-title text-outline", game.name));
 
   const board = createNode("div", "board");
   board.style.setProperty("--board-columns", String(BOARD_COLUMNS));
   board.style.setProperty("--board-rows", String(BOARD_ROWS));
   board.style.setProperty("--board-ratio", String((BOARD_COLUMNS * CELL_RATIO) / BOARD_ROWS));
   const fieldNodes = FIELDS.map((entry, index) => {
-    const rarity = RARITIES.find((item) => item.id === entry.rarity);
+    const rarity = rarityById.get(entry.rarity);
     const node = createNode("div", "board-field");
-    node.style.setProperty("--field-color", rarity.color);
+    applyRarityStyle(node, rarity);
     node.style.gridRow = String(positions[index].row + 1);
     node.style.gridColumn = String(positions[index].col + 1);
-    node.append(...createRewardContent(entry.reward));
+    node.append(...createRewardContent(entry.reward), ...createSparkles(rarity, index));
     board.append(node);
     return node;
   });
 
+  const burst = createNode("div", "board-sunburst");
   const resultImage = createNode("img", "board-result-image");
   resultImage.alt = "";
   resultImage.hidden = true;
-  const resultText = createNode("div", "board-result-text", "Drehe am Brett!");
+  const resultText = createNode("div", "board-result-text text-outline", "Drehe am Brett!");
   const result = createNode("div", "board-result");
   result.append(resultImage, resultText);
   const center = createNode("div", "board-center");
   center.style.gridArea = `2 / 2 / ${BOARD_ROWS} / ${BOARD_COLUMNS}`;
-  center.append(result);
+  center.append(burst, result);
   board.append(center);
 
   const stage = createNode("div", "lucky-board-stage");
@@ -149,62 +167,93 @@ export function createLuckyBoardView() {
   let activeIndex = 0;
   let isSpinning = false;
 
-  function setActive(index) {
-    fieldNodes[activeIndex].classList.remove("is-active", "is-winner");
-    activeIndex = index;
-    fieldNodes[activeIndex].classList.add("is-active");
+  function showReward({ text, image }) {
+    resultText.textContent = text;
+    resultImage.hidden = !image;
+    if (image) resultImage.src = image;
   }
 
-  function showResult(text, imageSource) {
-    resultText.textContent = text;
-    resultImage.hidden = !imageSource;
-    if (imageSource) resultImage.src = imageSource;
+  function popResult() {
     result.classList.remove("is-popping");
     void result.offsetWidth;
     result.classList.add("is-popping");
   }
 
-  function applyReward(reward) {
-    if (reward.type === "coins") {
-      addCurrency("coins", reward.amount);
-      return { text: `+${formatAmount(reward.amount)} Coins`, image: getRewardImage(reward) };
-    }
-    const item = findCosmetic(reward.category, reward.id);
-    const label = getCategoryLabel(reward.category);
-    const text = grantCosmetic(reward.category, reward.id)
-      ? `Neuer ${label}: ${item.name}!`
-      : `${label} ${item.name} hattest du schon`;
-    return { text, image: null };
+  function previewField(index) {
+    const entry = FIELDS[index];
+    burst.style.setProperty("--burst-color", rarityById.get(entry.rarity).top);
+    burst.classList.add("is-visible");
+    showReward(describeReward(entry.reward));
   }
 
-  async function runHighlight(targetIndex) {
+  function setActive(index) {
+    fieldNodes[activeIndex].classList.remove("is-active", "is-winner");
+    activeIndex = index;
+    fieldNodes[activeIndex].classList.add("is-active");
+    previewField(index);
+  }
+
+  function runHighlight(targetIndex) {
     const count = FIELDS.length;
     const startIndex = activeIndex;
     const steps = ANIMATION.loops * count + ((targetIndex - startIndex + count) % count);
-    for (let step = 1; step <= steps; step += 1) {
-      setActive((startIndex + step) % count);
-      const progress = step / steps;
-      await sleep(ANIMATION.minDelay + (ANIMATION.maxDelay - ANIMATION.minDelay) * progress ** 3);
+    return new Promise((resolve) => {
+      const startTime = performance.now();
+      let shownStep = 0;
+      function frame(now) {
+        const progress = Math.min((now - startTime) / ANIMATION.duration, 1);
+        const eased = 1 - (1 - progress) ** ANIMATION.easing;
+        const step = Math.floor(steps * eased);
+        while (shownStep < step) {
+          shownStep += 1;
+          setActive((startIndex + shownStep) % count);
+        }
+        if (progress < 1) requestAnimationFrame(frame);
+        else resolve();
+      }
+      requestAnimationFrame(frame);
+    });
+  }
+
+  function finishSpin(reward) {
+    const origin = getCenterPoint(center);
+    if (reward.type === "coins") {
+      showReward({ text: `+${formatAmount(reward.amount)} Coins`, image: getRewardImage(reward) });
+      popResult();
+      playCurrencyReward({
+        currencyId: "coins",
+        amount: reward.amount,
+        origin,
+        grant: () => addCurrency("coins", reward.amount),
+      });
+      return;
     }
+    const item = findCosmetic(reward.category, reward.id);
+    const label = getCategoryLabel(reward.category);
+    const isNew = grantCosmetic(reward.category, reward.id);
+    showReward({
+      text: isNew ? `Neuer ${label}: ${item.name}!` : `${label} ${item.name} hattest du schon`,
+      image: null,
+    });
+    popResult();
+    if (isNew) playCosmeticReward({ category: reward.category, id: reward.id, origin });
   }
 
   async function spin(mode) {
     if (isSpinning) return;
     if (mode.price > 0 && !spendCurrency(mode.currency, mode.price)) {
-      showResult(`Nicht genug ${findCurrency(mode.currency).label}`, null);
+      showReward({ text: `Nicht genug ${findCurrency(mode.currency).label}`, image: null });
+      popResult();
       return;
     }
     isSpinning = true;
     for (const button of buttons) button.disabled = true;
     result.classList.remove("is-popping");
-    resultImage.hidden = true;
-    resultText.textContent = "…";
     const rarity = pickWeighted(RARITIES, (entry) => mode.weights[entry.id] ?? 0);
     const targetIndex = pickFieldIndex(FIELDS, rarity.id);
     await runHighlight(targetIndex);
     fieldNodes[activeIndex].classList.add("is-winner");
-    const outcome = applyReward(FIELDS[targetIndex].reward);
-    showResult(outcome.text, outcome.image);
+    finishSpin(FIELDS[targetIndex].reward);
     for (const button of buttons) button.disabled = false;
     isSpinning = false;
   }

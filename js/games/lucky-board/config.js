@@ -4,16 +4,27 @@ export const CELL_RATIO = 1.4;
 
 export const ANIMATION = {
   loops: 2,
-  minDelay: 35,
-  maxDelay: 260,
+  duration: 3300,
+  easing: 2,
 };
 
 export const REWARD_IMAGES = {
   stack: "assets/games/lucky-board/coin-stack.png",
   pile: "assets/games/lucky-board/coin-pile.png",
   sack: "assets/games/lucky-board/coin-sack.png",
-  crate: null,
-  chest: null,
+  crate: "assets/games/lucky-board/coin-crate.png",
+  chest: "assets/games/lucky-board/coin-chest.png",
+};
+
+export const SPARKLES = {
+  image: "assets/ui/sparkle.png",
+  slots: [
+    { x: 16, y: 22, scale: 1 },
+    { x: 80, y: 18, scale: 0.7 },
+    { x: 72, y: 72, scale: 1.1 },
+    { x: 24, y: 76, scale: 0.6 },
+    { x: 50, y: 46, scale: 0.5 },
+  ],
 };
 
 export const SPIN_MODES = [
@@ -56,13 +67,13 @@ export const FIELDS = [
   field("rare", RARE),
   field("common", COMMON),
   field("legendary", LEGENDARY),
+  field("jackpot", JACKPOT_TITLE),
   field("common", COMMON),
   field("rare", RARE),
   field("common", COMMON),
   field("epic", EPIC),
   field("common", COMMON),
-  field("jackpot", JACKPOT_TITLE),
-  field("legendary", LEGENDARY),
-  field("common", COMMON),
   field("rare", RARE),
+  field("common", COMMON),
+  field("legendary", LEGENDARY),
 ];
