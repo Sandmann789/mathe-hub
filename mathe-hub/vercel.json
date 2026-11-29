@@ -1,0 +1,18 @@
+{
+  "framework": null,
+  "installCommand": "echo \"no npm dependencies for static auth\"",
+  "buildCommand": "node scripts/vercel-static.mjs",
+  "outputDirectory": "vercel-out",
+  "cleanUrls": true,
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    }
+  ]
+}

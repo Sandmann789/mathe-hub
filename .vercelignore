@@ -1,11 +1,11 @@
-# Express-Backend nicht deployen
-mathe-hub
-
-# Lokal / Secrets
+# Lokal / Secrets / Cache
 .vercel
 .git
 node_modules
+**/node_modules
 **/.env
+**/.env.*
+!**/.env.example
 **/*.db
 **/*.db-journal
 .github
@@ -13,3 +13,11 @@ deploy.ps1
 docs
 agent-transcripts
 Datenbank
+
+# Backend-Artefakte (Source für Static-Fallback bleibt)
+mathe-hub/node_modules
+mathe-hub/.env
+mathe-hub/**/*.db
+mathe-hub/**/*.db-journal
+mathe-hub/tests
+mathe-hub/docs
