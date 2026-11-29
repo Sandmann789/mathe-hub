@@ -1,0 +1,21 @@
+# Abhängigkeiten
+node_modules/
+mathe-hub/node_modules/
+
+# Geheimnisse / lokale Env
+.env
+.env.local
+mathe-hub/.env
+
+# Datenbanken / Prisma lokal
+*.db
+*.db-journal
+mathe-hub/prisma/*.db
+mathe-hub/prisma/*.db-journal
+
+# Logs / OS / Editor
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

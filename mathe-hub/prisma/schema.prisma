@@ -1,0 +1,417 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  admin
+  user
+}
+
+enum UserStatus {
+  active
+  blocked
+  deleted
+  banned
+}
+
+enum RegistrationKeyStatus {
+  open
+  used
+  revoked
+}
+
+enum SessionType {
+  admin
+  user
+}
+
+enum AuditAction {
+  admin_setup
+  admin_setup_failed
+  admin_login_success
+  admin_login_failed
+  user_login_success
+  user_login_failed
+  user_registered
+  registration_failed
+  registration_key_created
+  registration_key_revoked
+  user_blocked
+  user_deleted
+  session_revoked
+  session_revoked_by_admin
+  logout
+  warning_created
+  warning_acknowledged
+  mute_created
+  ban_created
+  ban_lifted
+  admin_note_created
+  economy_adjusted
+  economy_bulk_adjusted
+  item_created
+  item_updated
+  reauth_verified
+  terms_accepted
+  privacy_export
+  user_self_deleted
+  privacy_request_created
+  privacy_request_updated
+}
+
+enum PrivacyRequestType {
+  auskunft
+  loeschung
+  berichtigung
+  sonstiges
+}
+
+enum PrivacyRequestStatus {
+  offen
+  in_bearbeitung
+  erledigt
+  abgelehnt
+}
+
+enum WarningSeverity {
+  leicht
+  mittel
+  schwer
+}
+
+enum ModerationState {
+  active
+  expired
+  lifted
+}
+
+enum EconomyAssetType {
+  coins
+  gems
+  item
+}
+
+enum EconomySource {
+  admin
+  system
+  spiel
+}
+
+model User {
+  id                 String            @id @default(cuid())
+  username           String
+  usernameLower      String            @unique @map("username_lower")
+  passwordHash       String            @map("password_hash")
+  role               UserRole
+  status             UserStatus        @default(active)
+  createdAt          DateTime          @default(now()) @map("created_at")
+  lastLogin          DateTime?         @map("last_login")
+  lastSeenAt         DateTime?         @map("last_seen_at")
+  lastOnlineAt       DateTime?         @map("last_online_at")
+  currentArea        String?           @map("current_area")
+  currentGame        String?           @map("current_game")
+  currentTabState    String?           @map("current_tab_state")
+  lastInteractionAt  DateTime?         @map("last_interaction_at")
+  sessionStartedAt   DateTime?         @map("session_started_at")
+  totalPlaytimeMinutes Int            @default(0) @map("total_playtime_minutes")
+  forcePasswordReset Boolean           @default(false) @map("force_password_reset")
+  deletedAt          DateTime?         @map("deleted_at")
+  totpEnabled        Boolean           @default(false) @map("totp_enabled")
+  totpSecret         String?           @map("totp_secret")
+  totpBackupCodes    String?           @map("totp_backup_codes")
+  registrationKeyId  String?           @unique @map("registration_key_id")
+  /// Versionsstand der akzeptierten Nutzungsbedingungen
+  termsVersion       String?           @map("terms_version")
+  /// Versionsstand der akzeptierten Datenschutzerklärung
+  privacyVersion     String?           @map("privacy_version")
+  /// Zeitpunkt der letzten Zustimmungen
+  acceptedAt         DateTime?         @map("accepted_at")
+  /// Nur: Altersgruppe bestätigt (kein Geburtsdatum)
+  ageGroupConfirmed  Boolean           @default(false) @map("age_group_confirmed")
+  ageConfirmedAt     DateTime?         @map("age_confirmed_at")
+  registrationKey    RegistrationKey?  @relation("RegistrationKeyUsedByUser", fields: [registrationKeyId], references: [id], onDelete: SetNull)
+  createdKeys        RegistrationKey[] @relation("RegistrationKeyCreatedBy")
+  usedKeys           RegistrationKey[] @relation("RegistrationKeyUsedBy")
+  sessions           Session[]
+  loginAttempts      LoginAttempt[]
+  auditEntries       AuditLog[]        @relation("AuditActor")
+  activityEvents     ActivityEvent[]
+  warnings           Warning[]
+  warningActions     Warning[]         @relation("WarningAdmin")
+  mutes              Mute[]
+  muteActions        Mute[]            @relation("MuteAdmin")
+  bans               Ban[]
+  banActions         Ban[]             @relation("BanAdmin")
+  unbanActions       Ban[]             @relation("UnbanAdmin")
+  adminNotes         AdminNote[]       @relation("AdminNoteTarget")
+  authoredNotes      AdminNote[]       @relation("AdminNoteAuthor")
+  wallet             Wallet?
+  inventory          Inventory[]
+  economyTransactions EconomyTransaction[] @relation("EconomyUser")
+  economyAdminActions EconomyTransaction[] @relation("EconomyAdmin")
+  reauthTokens       ReAuthToken[]
+  privacyRequests    PrivacyRequest[]
+
+  @@index([role])
+  @@index([status])
+  @@index([lastSeenAt])
+  @@index([lastOnlineAt])
+  @@map("users")
+}
+
+/// DSGVO-Anfragen (Auskunft/Löschung) für Admin-Fristenverwaltung
+model PrivacyRequest {
+  id          String               @id @default(cuid())
+  userId      String?              @map("user_id")
+  user        User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
+  usernameHint String?             @map("username_hint")
+  type        PrivacyRequestType
+  status      PrivacyRequestStatus @default(offen)
+  message     String
+  adminNote   String?              @map("admin_note")
+  dueAt       DateTime             @map("due_at")
+  createdAt   DateTime             @default(now()) @map("created_at")
+  resolvedAt  DateTime?            @map("resolved_at")
+
+  @@index([status, dueAt])
+  @@map("privacy_requests")
+}
+
+model RegistrationKey {
+  id         String                @id @default(cuid())
+  keyHash    String                @unique @map("key_hash")
+  label      String
+  createdById String               @map("created_by")
+  createdBy  User                  @relation("RegistrationKeyCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt  DateTime              @default(now()) @map("created_at")
+  expiresAt  DateTime?             @map("expires_at")
+  status     RegistrationKeyStatus @default(open)
+  registeredUser User?             @relation("RegistrationKeyUsedByUser")
+  usedById   String?               @unique @map("used_by")
+  usedBy     User?                 @relation("RegistrationKeyUsedBy", fields: [usedById], references: [id], onDelete: SetNull)
+  usedAt     DateTime?             @map("used_at")
+
+  @@index([status])
+  @@index([expiresAt])
+  @@map("registration_keys")
+}
+
+model Session {
+  id                String      @id @default(cuid())
+  userId            String      @map("user_id")
+  user              User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessionHash       String      @unique @map("session_hash")
+  csrfToken         String      @map("csrf_token")
+  type              SessionType
+  persistent        Boolean     @default(false)
+  createdAt         DateTime    @default(now()) @map("created_at")
+  lastSeenAt        DateTime    @default(now()) @map("last_seen_at")
+  expiresAt         DateTime    @map("expires_at")
+  absoluteExpiresAt DateTime    @map("absolute_expires_at")
+  revokedAt         DateTime?   @map("revoked_at")
+  ipHash            String?     @map("ip_hash")
+  userAgent         String?     @map("user_agent")
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+  @@index([absoluteExpiresAt])
+  @@map("sessions")
+}
+
+model LoginAttempt {
+  id            String    @id @default(cuid())
+  usernameLower String?   @map("username_lower")
+  userId        String?   @map("user_id")
+  user          User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  ipHash        String    @map("ip_hash")
+  success       Boolean
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  @@index([usernameLower, createdAt])
+  @@index([ipHash, createdAt])
+  @@map("login_attempts")
+}
+
+model AuditLog {
+  id         String      @id @default(cuid())
+  actorId    String?     @map("actor_id")
+  actor      User?       @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  action     AuditAction
+  targetType String?     @map("target_type")
+  targetId   String?     @map("target_id")
+  detail     String?
+  ipHash     String?     @map("ip_hash")
+  createdAt  DateTime    @default(now()) @map("created_at")
+
+  @@index([action, createdAt])
+  @@index([actorId, createdAt])
+  @@map("audit_log")
+}
+
+model ActivityEvent {
+  id        String   @id @default(cuid())
+  userId     String   @map("user_id")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type       String
+  detail     String
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@index([type, createdAt])
+  @@map("activity_events")
+}
+
+model Warning {
+  id             String            @id @default(cuid())
+  userId         String            @map("user_id")
+  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  adminId        String            @map("admin_id")
+  admin          User              @relation("WarningAdmin", fields: [adminId], references: [id], onDelete: Restrict)
+  reason         String
+  severity       WarningSeverity
+  acknowledgedAt DateTime?         @map("acknowledged_at")
+  state          ModerationState   @default(active)
+  createdAt      DateTime          @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@index([state, createdAt])
+  @@map("warnings")
+}
+
+model Mute {
+  id         String          @id @default(cuid())
+  userId      String          @map("user_id")
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  adminId     String          @map("admin_id")
+  admin       User            @relation("MuteAdmin", fields: [adminId], references: [id], onDelete: Restrict)
+  reason      String
+  durationMs  Int             @map("duration_ms")
+  startsAt    DateTime        @default(now()) @map("starts_at")
+  endsAt      DateTime        @map("ends_at")
+  state       ModerationState @default(active)
+  createdAt   DateTime        @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@index([state, endsAt])
+  @@map("mutes")
+}
+
+model Ban {
+  id           String          @id @default(cuid())
+  userId        String          @map("user_id")
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  adminId       String          @map("admin_id")
+  admin         User            @relation("BanAdmin", fields: [adminId], references: [id], onDelete: Restrict)
+  liftedById    String?         @map("lifted_by_id")
+  liftedBy      User?           @relation("UnbanAdmin", fields: [liftedById], references: [id], onDelete: SetNull)
+  reason        String
+  category      String
+  permanent     Boolean         @default(false)
+  startsAt      DateTime        @default(now()) @map("starts_at")
+  endsAt        DateTime?       @map("ends_at")
+  state         ModerationState @default(active)
+  liftedAt      DateTime?       @map("lifted_at")
+  liftReason    String?         @map("lift_reason")
+  createdAt     DateTime        @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@index([state, endsAt])
+  @@map("bans")
+}
+
+model AdminNote {
+  id         String   @id @default(cuid())
+  userId      String   @map("user_id")
+  user        User     @relation("AdminNoteTarget", fields: [userId], references: [id], onDelete: Cascade)
+  authorId    String   @map("author_id")
+  author      User     @relation("AdminNoteAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  note        String
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@map("admin_notes")
+}
+
+model Wallet {
+  id        String   @id @default(cuid())
+  userId     String   @unique @map("user_id")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  coins      Int      @default(0)
+  gems       Int      @default(0)
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@map("wallets")
+}
+
+model Item {
+  id          String   @id @default(cuid())
+  name        String
+  description String   @map("beschreibung")
+  rarity      String   @map("seltenheit")
+  stackable   Boolean  @default(true) @map("stapelbar")
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  inventory   Inventory[]
+  transactions EconomyTransaction[]
+
+  @@index([active])
+  @@map("items")
+}
+
+model Inventory {
+  id        String   @id @default(cuid())
+  userId     String   @map("user_id")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  itemId     String   @map("item_id")
+  item       Item     @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  amount     Int      @default(0) @map("menge")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@unique([userId, itemId])
+  @@index([userId, updatedAt])
+  @@map("inventory")
+}
+
+model EconomyTransaction {
+  id             String           @id @default(cuid())
+  userId          String           @map("user_id")
+  user            User             @relation("EconomyUser", fields: [userId], references: [id], onDelete: Cascade)
+  adminId         String?          @map("admin_id")
+  admin           User?            @relation("EconomyAdmin", fields: [adminId], references: [id], onDelete: SetNull)
+  itemId          String?          @map("item_id")
+  item            Item?            @relation(fields: [itemId], references: [id], onDelete: SetNull)
+  assetType       EconomyAssetType @map("asset_type")
+  delta           Int
+  balanceAfter    Int              @map("balance_after")
+  reason          String
+  source          EconomySource
+  idempotencyKey  String?          @unique @map("idempotency_key")
+  itemQuantity    Int?             @map("item_quantity")
+  createdAt       DateTime         @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@index([assetType, createdAt])
+  @@index([adminId, createdAt])
+  @@map("economy_transactions")
+}
+
+model ReAuthToken {
+  id         String   @id @default(cuid())
+  userId      String   @map("user_id")
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash   String   @unique @map("token_hash")
+  method      String
+  expiresAt   DateTime @map("expires_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([userId, expiresAt])
+  @@map("reauth_tokens")
+}
