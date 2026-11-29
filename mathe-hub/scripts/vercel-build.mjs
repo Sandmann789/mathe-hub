@@ -18,27 +18,42 @@ function run(cmd) {
   execSync(cmd, { stdio: "inherit", cwd: root, env: process.env });
 }
 
-function ensureDatabaseUrl() {
-  if (process.env.DATABASE_URL?.startsWith("postgres")) {
-    console.log("using existing DATABASE_URL");
-    return process.env.DATABASE_URL;
+function requirePostgresUrl(name) {
+  const url = process.env[name]?.trim() ?? "";
+  if (!url) {
+    throw new Error(
+      `${name} fehlt. Setze in Vercel die Neon-Variable ${name} ` +
+        "(Production + Preview + Development/Build). Temporaere Datenbanken werden nicht erzeugt.",
+    );
   }
-  console.log("creating temporary Prisma Postgres...");
-  const output = execSync("npx --yes create-db create -r eu-central-1", {
-    cwd: root,
-    encoding: "utf8",
-    env: { ...process.env, npm_config_engine_strict: "false" },
-  });
-  console.log(output);
-  const match = output.match(/postgres:\/\/\S+/);
-  if (!match) throw new Error("create-db returned no connection string");
-  return match[0];
+  if (!url.startsWith("postgres://") && !url.startsWith("postgresql://")) {
+    throw new Error(
+      `${name} muss eine Postgres-URL sein (postgres:// oder postgresql://).`,
+    );
+  }
+  console.log(`using ${name} from environment (value not logged)`);
+  return url;
 }
 
 function secret(seed, databaseUrl) {
   return createHash("sha256")
     .update(`mathe-hub-${seed}-${databaseUrl.slice(0, 32)}`)
     .digest("hex");
+}
+
+function resolveSecret(name, seed, databaseUrl, minLength) {
+  const fromEnv = process.env[name]?.trim();
+  if (fromEnv && fromEnv.length >= minLength) {
+    console.log(`${name}: from environment`);
+    return fromEnv;
+  }
+  if (fromEnv) {
+    throw new Error(`${name} is set but shorter than ${minLength} characters`);
+  }
+  console.log(
+    `${name}: derived for this DATABASE_URL (set ${name} in Vercel for production)`,
+  );
+  return secret(seed, databaseUrl);
 }
 
 function copySpiele() {
@@ -76,34 +91,56 @@ function copySpiele() {
   console.log("copied spa/spiele from root SPA");
 }
 
-const databaseUrl = ensureDatabaseUrl();
+const databaseUrl = requirePostgresUrl("DATABASE_URL");
+const databaseUrlUnpooled = requirePostgresUrl("DATABASE_URL_UNPOOLED");
+
 const origin = process.env.VERCEL_PROJECT_PRODUCTION_URL
   ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
   : process.env.APP_ORIGIN ||
-    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "https://schoolmathehub-peach.vercel.app");
+    (process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
+      : "https://schoolmathehub.vercel.app");
 
-const envText = `NODE_ENV=production
+const sessionSecret = resolveSecret("SESSION_SECRET", "session", databaseUrl, 32);
+const passwordPepper = resolveSecret(
+  "PASSWORD_PEPPER",
+  "pepper",
+  databaseUrl,
+  32,
+);
+const setupToken = resolveSecret("SETUP_TOKEN", "setup", databaseUrl, 24);
+
+// Only write .env on Vercel so local builds never overwrite mathe-hub/.env
+if (process.env.VERCEL) {
+  const envText = `NODE_ENV=production
 PORT=3000
 APP_ORIGIN=${origin}
 DATABASE_PROVIDER=postgresql
 DATABASE_URL=${databaseUrl}
+DATABASE_URL_UNPOOLED=${databaseUrlUnpooled}
 SESSION_COOKIE_NAME=__Host-mathehub-session
-SESSION_SECRET=${process.env.SESSION_SECRET || secret("session", databaseUrl)}
-PASSWORD_PEPPER=${process.env.PASSWORD_PEPPER || secret("pepper", databaseUrl)}
-SETUP_TOKEN=${process.env.SETUP_TOKEN || secret("setup", databaseUrl).slice(0, 48)}
+SESSION_SECRET=${sessionSecret}
+PASSWORD_PEPPER=${passwordPepper}
+SETUP_TOKEN=${setupToken}
 TRUST_PROXY=true
 ENABLE_HSTS=true
 COOKIE_SECURE=true
 CASINO_ENABLED=true
 LEGAL_MIN_AGE=0
 `;
+  writeFileSync(join(root, ".env"), envText);
+  console.log("wrote Vercel runtime .env (secrets not logged)");
+}
 
-writeFileSync(join(root, ".env"), envText);
 Object.assign(process.env, {
   NODE_ENV: "production",
   DATABASE_URL: databaseUrl,
+  DATABASE_URL_UNPOOLED: databaseUrlUnpooled,
   DATABASE_PROVIDER: "postgresql",
   APP_ORIGIN: origin,
+  SESSION_SECRET: sessionSecret,
+  PASSWORD_PEPPER: passwordPepper,
+  SETUP_TOKEN: setupToken,
   TRUST_PROXY: "true",
   COOKIE_SECURE: "true",
   ENABLE_HSTS: "true",
@@ -112,8 +149,12 @@ Object.assign(process.env, {
 console.log("APP_ORIGIN=", origin);
 console.log("SETUP_TOKEN configured (open /setup?token=… while no admin exists)");
 
-run("npx prisma generate --schema prisma/schema.postgres.prisma");
-run("npx prisma db push --schema prisma/schema.postgres.prisma --accept-data-loss");
+// prisma generate runs once via package.json postinstall — do not run again here
+// migrate deploy uses directUrl (DATABASE_URL_UNPOOLED) from the schema
+run("npx prisma migrate deploy --schema prisma/schema.postgres.prisma");
 copySpiele();
-writeFileSync(join(root, "build-id.txt"), `built=${new Date().toISOString()}\napi=express\n`);
+writeFileSync(
+  join(root, "build-id.txt"),
+  `built=${new Date().toISOString()}\napi=express\n`,
+);
 console.log("vercel-build done");

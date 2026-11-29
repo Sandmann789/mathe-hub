@@ -5,7 +5,12 @@ mathe-hub/node_modules/
 # Geheimnisse / lokale Env
 .env
 .env.local
+.env*.local
 mathe-hub/.env
+mathe-hub/.env.local
+mathe-hub/.db-url.local
+mathe-hub/.db-claim-url.txt
+mathe-hub/claim-url.txt
 
 # Datenbanken / Prisma lokal
 *.db
