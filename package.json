@@ -2,6 +2,9 @@
   "name": "mathe-hub-frontend",
   "private": true,
   "description": "Statisches Frontend für Vercel",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "build": "node scripts/prepare-public.mjs",
     "vercel-build": "node scripts/prepare-public.mjs"

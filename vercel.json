@@ -1,6 +1,6 @@
 {
   "framework": null,
-  "installCommand": "npm install --omit=dev",
+  "installCommand": "echo \"no npm dependencies\"",
   "buildCommand": "npm run build",
   "outputDirectory": "public",
   "cleanUrls": true,
