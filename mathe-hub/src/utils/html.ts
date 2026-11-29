@@ -89,9 +89,7 @@ export function renderLayout(options: LayoutOptions): string {
           : `<span class="auth-top-tag">Willkommen</span>`
       }
     </header>
-    <div class="page-background casino-bg" aria-hidden="true">
-      <div class="casino-stars"></div>
-    </div>`;
+    <div class="page-background games-bg" aria-hidden="true"></div>`;
 
   return `<!DOCTYPE html>
 <html lang="de">

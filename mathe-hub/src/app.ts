@@ -89,7 +89,7 @@ const projectRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const publicDir = join(projectRoot, "public");
 /** Außerhalb von public/, damit Vercel die SPA nicht ohne Auth ausliefert. */
 const spieleDir = join(projectRoot, "spa", "spiele");
-const PLAYER_HOME = "/spiele/";
+const PLAYER_HOME = "/spiele/#games";
 
 function getClientIp(request: Request): string {
   return request.clientIp ?? request.ip ?? "0.0.0.0";
