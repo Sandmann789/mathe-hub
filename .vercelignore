@@ -1,0 +1,6 @@
+mathe-hub/node_modules
+mathe-hub/.env
+mathe-hub/prisma/*.db
+.vercel
+.git
+node_modules
