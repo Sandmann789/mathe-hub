@@ -1,6 +1,14 @@
-mathe-hub/node_modules
-mathe-hub/.env
-mathe-hub/prisma/*.db
+# Express-Backend gehört nicht ins Static-Frontend-Deploy
+mathe-hub
+
+# Sonstiges
 .vercel
 .git
 node_modules
+**/.env
+**/*.db
+**/*.db-journal
+.github
+deploy.ps1
+docs
+agent-transcripts
