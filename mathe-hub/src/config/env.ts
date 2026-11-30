@@ -8,7 +8,10 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   APP_ORIGIN: z.string().url().default("http://localhost:3000"),
   DATABASE_PROVIDER: z.enum(["sqlite", "postgresql"]).default("sqlite"),
+  /** Gepoolte URL (Neon/Vercel) – Prisma Client / Laufzeit */
   DATABASE_URL: z.string().min(1),
+  /** Direkte URL (ungepoolt) – nur Migrationen; optional lokal/SQLite */
+  DATABASE_URL_UNPOOLED: z.string().min(1).optional(),
   SESSION_COOKIE_NAME: z.string().min(1).default("__Host-mathehub-session"),
   SESSION_SECRET: z.string().min(32),
   PASSWORD_PEPPER: z.string().min(32),

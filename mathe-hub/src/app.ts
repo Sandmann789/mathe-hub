@@ -1,6 +1,8 @@
 import express, { type NextFunction, type Request, type Response } from "express";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { UserRole } from "@prisma/client";
 import { env } from "./config/env.js";
 import { prisma } from "./db/prisma.js";
@@ -83,6 +85,12 @@ import { casinoNoticeHtml } from "./legal/casino.js";
 import { LEGAL_MIN_AGE_PLACEHOLDER } from "./legal/versions.js";
 import { renderLayout, renderMessagePage } from "./utils/html.js";
 
+const projectRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
+const publicDir = join(projectRoot, "public");
+/** Außerhalb von public/, damit Vercel die SPA nicht ohne Auth ausliefert. */
+const spieleDir = join(projectRoot, "spa", "spiele");
+const PLAYER_HOME = "/spiele/#games";
+
 function getClientIp(request: Request): string {
   return request.clientIp ?? request.ip ?? "0.0.0.0";
 }
@@ -108,24 +116,49 @@ function buildPublicCard(id: string, title: string, action: string, extraFields:
   `;
 }
 
+function passwordField(options: {
+  label: string;
+  name: string;
+  minlength?: number;
+  maxlength?: number;
+  autocomplete?: string;
+  required?: boolean;
+}): string {
+  const minlength = options.minlength ? ` minlength="${options.minlength}"` : "";
+  const maxlength = options.maxlength ? ` maxlength="${options.maxlength}"` : ' maxlength="128"';
+  const autocomplete = options.autocomplete
+    ? ` autocomplete="${options.autocomplete}"`
+    : "";
+  const required = options.required === false ? "" : " required";
+  return `
+    <label class="password-field">
+      <span>${options.label}</span>
+      <span class="password-field-control">
+        <input name="${options.name}" type="password"${minlength}${maxlength}${autocomplete}${required} />
+        <button class="password-toggle" type="button" aria-pressed="false" aria-label="Passwort anzeigen">Anzeigen</button>
+      </span>
+    </label>`;
+}
+
 function homePage(): string {
   return renderLayout({
-    title: "Mathe Hub",
-    heading: "Willkommen bei Mathe Hub",
-    description: "",
+    title: "Zockerhöhle",
+    heading: "Willkommen in der Zockerhöhle",
+    description: "Registrieren, anmelden oder als Admin einsteigen.",
+    authNav: "home",
     body: `
       <section class="home-grid">
-        <section class="card feature-card">
+        <section class="card feature-card layered">
           <h2>Spieler registrieren</h2>
           <p>Mit Registrierungsschlüssel, Username und Passwort einen neuen Spieler anlegen.</p>
           <a class="button primary" href="/register">Zur Registrierung</a>
         </section>
-        <section class="card feature-card">
+        <section class="card feature-card layered">
           <h2>Spieler anmelden</h2>
-          <p>Direkter Login für normale Spieler. Danach geht es in die Spiele-Lobby.</p>
+          <p>Direkter Login für normale Spieler. Danach geht es zur Spiele-Startseite.</p>
           <a class="button secondary" href="/login">Zum Spieler-Login</a>
         </section>
-        <section class="card feature-card">
+        <section class="card feature-card layered">
           <h2>Admin anmelden</h2>
           <p>Getrennter Admin-Zugang mit Passwort und 2FA.</p>
           <a class="button secondary" href="/admin-login">Zum Admin-Login</a>
@@ -143,8 +176,17 @@ function setupPage(): string {
       "/api/setup",
       `
         <label>Username<input value="Admin" disabled /></label>
-        <label>Setup-Token<input name="setupToken" type="password" autocomplete="one-time-code" required /></label>
-        <label>Passwort<input name="password" type="password" minlength="14" maxlength="128" autocomplete="new-password" required /></label>
+        ${passwordField({
+          label: "Setup-Token",
+          name: "setupToken",
+          autocomplete: "one-time-code",
+        })}
+        ${passwordField({
+          label: "Passwort",
+          name: "password",
+          minlength: 14,
+          autocomplete: "new-password",
+        })}
       `,
     )}
     <section id="setup-result" class="card hidden"></section>
@@ -156,6 +198,7 @@ function setupPage(): string {
     description:
       "Diese Seite ist nur vor dem ersten Admin verfügbar. Danach verschwindet sie dauerhaft.",
     body,
+    authNav: "setup",
     script: "/js/auth.js",
   });
 }
@@ -166,6 +209,7 @@ function registerPage(): string {
     heading: "Spieler-Account erstellen",
     description:
       "Registrierung nur mit gültigem Schlüssel. Username und Passwort werden serverseitig geprüft.",
+    authNav: "register",
     body:
       buildPublicCard(
         "register",
@@ -174,7 +218,18 @@ function registerPage(): string {
         `
         <label>Registrierungsschlüssel<input name="registrationKey" maxlength="64" required /></label>
         <label>Username<input name="username" minlength="3" maxlength="20" required /></label>
-        <label>Passwort<input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required /></label>
+        ${passwordField({
+          label: "Passwort",
+          name: "password",
+          minlength: 12,
+          autocomplete: "new-password",
+        })}
+        ${passwordField({
+          label: "Passwort wiederholen",
+          name: "passwordConfirm",
+          minlength: 12,
+          autocomplete: "new-password",
+        })}
         <fieldset class="stack">
           <legend>Altersregelung</legend>
           <p>Zielgruppe: ${LEGAL_MIN_AGE_PLACEHOLDER}.</p>
@@ -226,14 +281,19 @@ function loginPage(admin: boolean): string {
     heading: admin ? "Admin sicher anmelden" : "Spieler anmelden",
     description: admin
       ? "Der Admin meldet sich getrennt vom Spielerbereich an und bestätigt zusätzlich die 2FA."
-      : "Normale Spieler landen nach dem Login direkt in der Spiele-Lobby.",
+      : "Normale Spieler landen nach dem Login direkt auf der Spiele-Startseite.",
+    authNav: admin ? "admin-login" : "login",
     body: buildPublicCard(
       admin ? "admin-login" : "login",
       admin ? "Admin-Login" : "Login",
       admin ? "/api/admin-login" : "/api/login",
       `
         <label>Username<input name="username" maxlength="20" autocomplete="username" required /></label>
-        <label>Passwort<input name="password" type="password" maxlength="128" autocomplete="current-password" required /></label>
+        ${passwordField({
+          label: "Passwort",
+          name: "password",
+          autocomplete: "current-password",
+        })}
         ${
           admin
             ? '<label>TOTP oder Backup-Code<input name="totpToken" inputmode="numeric" maxlength="32" autocomplete="one-time-code" required /></label>'
@@ -266,6 +326,7 @@ function lobbyPage(username: string): string {
         </div>
         <p>Dieser Bereich ist im Moment noch ein Platzhalter. Anmeldung und Sitzungsschutz funktionieren aber bereits vollständig.</p>
         <div class="button-row">
+          <a class="button primary" href="/spiele/">Zu den Spielen</a>
           <a class="button secondary" href="/datenschutz">Datenschutz</a>
           <button class="button danger" id="logout-button" type="button">Logout</button>
         </div>
@@ -290,7 +351,11 @@ function lobbyPage(username: string): string {
           <button class="button secondary" type="submit">Anfrage stellen</button>
         </form>
         <form id="delete-account-form" class="stack">
-          <label>Passwort zur Bestätigung der Löschung<input name="password" type="password" maxlength="128" required /></label>
+          ${passwordField({
+            label: "Passwort zur Bestätigung der Löschung",
+            name: "password",
+            autocomplete: "current-password",
+          })}
           <p class="status" id="delete-account-status"></p>
           <button class="button danger" type="submit">Account unwiderruflich löschen</button>
         </form>
@@ -601,7 +666,11 @@ function adminPage(username: string): string {
                   <button class="button secondary" type="submit">Notiz speichern</button>
                 </form>
                 <form id="reauth-form" class="stack">
-                  <label>Admin-Passwort für sensible Aktionen<input name="password" type="password" maxlength="128" required /></label>
+                  ${passwordField({
+                    label: "Admin-Passwort für sensible Aktionen",
+                    name: "password",
+                    autocomplete: "current-password",
+                  })}
                   <p class="status" id="reauth-form-status"></p>
                   <button class="button secondary" type="submit">Re-Auth bestätigen</button>
                 </form>
@@ -836,13 +905,26 @@ function adminPage(username: string): string {
                   </table>
                 </div>
                 <form id="settings-reauth-form" class="stack">
-                  <label>Admin-Passwort für sensible Aktionen<input name="password" type="password" maxlength="128" required /></label>
+                  ${passwordField({
+                    label: "Admin-Passwort für sensible Aktionen",
+                    name: "password",
+                    autocomplete: "current-password",
+                  })}
                   <p class="status" id="settings-reauth-status"></p>
                   <button class="button secondary" type="submit">Re-Auth bestätigen</button>
                 </form>
                 <form id="settings-password-form" class="stack">
-                  <label>Aktuelles Passwort<input name="currentPassword" type="password" maxlength="128" required /></label>
-                  <label>Neues Passwort<input name="newPassword" type="password" minlength="14" maxlength="128" required /></label>
+                  ${passwordField({
+                    label: "Aktuelles Passwort",
+                    name: "currentPassword",
+                    autocomplete: "current-password",
+                  })}
+                  ${passwordField({
+                    label: "Neues Passwort",
+                    name: "newPassword",
+                    minlength: 14,
+                    autocomplete: "new-password",
+                  })}
                   <p class="status" id="settings-password-status"></p>
                   <button class="button danger" type="submit">Passwort ändern</button>
                 </form>
@@ -972,7 +1054,30 @@ export function createApp() {
   app.use(attachClientIp);
   app.use(loadSession);
   app.use(ensureCsrfCookie);
-  app.use(express.static("public", { extensions: ["html"] }));
+  app.use("/spiele", requireUser, (request, response, next) => {
+    if (needsLegalReaccept(request.authUser!)) {
+      response.redirect("/consent");
+      return;
+    }
+    next();
+  }, express.static(spieleDir, { index: "index.html", extensions: ["html"] }));
+
+  app.get(["/spiele", "/spiele/"], requireUser, (request, response) => {
+    if (needsLegalReaccept(request.authUser!)) {
+      response.redirect("/consent");
+      return;
+    }
+    response.sendFile(join(spieleDir, "index.html"), (error) => {
+      if (error) {
+        response
+          .status(404)
+          .type("html")
+          .send(renderMessagePage("Spiele", "Spiele", "Spiele fehlen in diesem Deploy."));
+      }
+    });
+  });
+
+  app.use(express.static(publicDir, { extensions: ["html"] }));
   app.use(globalRateLimit);
 
   app.get("/", (request, response) => {
@@ -982,7 +1087,7 @@ export function createApp() {
     }
 
     if (request.authUser?.role === UserRole.user) {
-      response.redirect("/lobby");
+      response.redirect(PLAYER_HOME);
       return;
     }
 
@@ -1033,7 +1138,7 @@ export function createApp() {
 
   app.get("/consent", requireUser, (request, response) => {
     if (!needsLegalReaccept(request.authUser!)) {
-      response.redirect("/lobby");
+      response.redirect(PLAYER_HOME);
       return;
     }
 
@@ -1046,6 +1151,7 @@ export function createApp() {
       return;
     }
 
+    // Account-/Datenschutz-Tools bleiben unter /lobby; Spiele starten unter /spiele.
     response.type("html").send(lobbyPage(request.authUser!.username));
   });
 
@@ -1353,6 +1459,7 @@ export function createApp() {
       registrationKey: String(request.body.registrationKey ?? ""),
       username: String(request.body.username ?? ""),
       password: String(request.body.password ?? ""),
+      passwordConfirm: String(request.body.passwordConfirm ?? ""),
       acceptTerms: true,
       acceptPrivacy: true,
       ageGroupConfirmed: true,
@@ -1376,10 +1483,11 @@ export function createApp() {
       kind: "user",
     });
 
+    const remember = Boolean(request.body.remember);
     response.cookie(
       getSessionCookieName(),
       result.sessionToken,
-      cookieOptions(false),
+      cookieOptions(remember),
     );
     response.cookie("mathehub-csrf", result.csrfToken, {
       httpOnly: false,
@@ -1388,7 +1496,7 @@ export function createApp() {
       path: "/",
     });
     response.json({
-      redirectTo: needsLegalReaccept(result.user) ? "/consent" : "/lobby",
+      redirectTo: needsLegalReaccept(result.user) ? "/consent" : PLAYER_HOME,
     });
   }));
 
@@ -1407,7 +1515,7 @@ export function createApp() {
       userId: request.authUser!.id,
       ip: getClientIp(request),
     });
-    response.json({ redirectTo: "/lobby" });
+    response.json({ redirectTo: PLAYER_HOME });
   }));
 
   app.post("/api/me/export", requireUser, requireCsrf, asyncRoute(async (request, response) => {

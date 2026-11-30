@@ -1,0 +1,52 @@
+@property --casino-top {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #b01a22;
+}
+
+@property --casino-bottom {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #690b13;
+}
+
+.casino-background {
+  --stars-tile: 384px;
+  --stars-rotation: 12deg;
+  --stars-duration: 90s;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--casino-top), var(--casino-bottom));
+  transition: --casino-top 0.6s ease, --casino-bottom 0.6s ease;
+}
+
+.casino-stars {
+  position: absolute;
+  inset: calc(var(--stars-tile) * -2);
+  background: var(--casino-stars-color);
+  -webkit-mask-image: url("../../assets/ui/casino-stars.png");
+  mask-image: url("../../assets/ui/casino-stars.png");
+  -webkit-mask-size: var(--stars-tile) var(--stars-tile);
+  mask-size: var(--stars-tile) var(--stars-tile);
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
+  transform: rotate(var(--stars-rotation));
+  animation: casino-stars-drift var(--stars-duration) linear infinite;
+  will-change: transform;
+}
+
+@keyframes casino-stars-drift {
+  from {
+    transform: rotate(var(--stars-rotation)) translate(0, 0);
+  }
+  to {
+    transform: rotate(var(--stars-rotation)) translate(var(--stars-tile), var(--stars-tile));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .casino-stars {
+    animation: none;
+  }
+}

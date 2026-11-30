@@ -1,0 +1,216 @@
+.jackpot-overlay {
+    --jackpot-gradient: linear-gradient(135deg, #ff6ec7, #ffb36b, #fff08a, #7ff0b0, #6ac8ff, #c58bff);
+    --rainbow: linear-gradient(90deg, #ff6ec7, #ffb36b, #fff08a, #7ff0b0, #6ac8ff, #c58bff, #ff6ec7);
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 45%, rgba(60, 10, 70, 0.72), rgba(0, 0, 0, 0.9));
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 400ms ease;
+  }
+  
+  .jackpot-overlay.is-visible {
+    opacity: 1;
+  }
+  
+  .jackpot-rays {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    height: 150vmax;
+    aspect-ratio: 1;
+    background: var(--jackpot-gradient);
+    -webkit-mask-image: url("../../assets/ui/sunburst.png");
+    mask-image: url("../../assets/ui/sunburst.png");
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    opacity: 0;
+    transform: translate(-50%, -50%);
+    transition: opacity 500ms;
+    animation: jackpot-rays-rotate 18s linear infinite;
+  }
+  
+  .jackpot-overlay.is-revealed .jackpot-rays {
+    opacity: 0.55;
+  }
+  
+  @keyframes jackpot-rays-rotate {
+    from {
+      transform: translate(-50%, -50%) rotate(0deg);
+    }
+    to {
+      transform: translate(-50%, -50%) rotate(360deg);
+    }
+  }
+  
+  .jackpot-stage {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2vmin;
+    text-align: center;
+  }
+  
+  .jackpot-word {
+    display: flex;
+    font-size: 21vmin;
+    font-weight: 900;
+    line-height: 1;
+    filter: drop-shadow(0 1vmin 0 #3a0f4a) drop-shadow(0 0 3vmin rgba(255, 170, 235, 0.85));
+    animation: jackpot-word-pulse 700ms ease-in-out infinite alternate;
+  }
+  
+  .jackpot-letter {
+    display: inline-block;
+    background: var(--rainbow);
+    background-size: 400% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    animation:
+      jackpot-letter-in 800ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both,
+      jackpot-letter-wave 900ms ease-in-out infinite alternate,
+      jackpot-rainbow 1.4s linear infinite;
+    animation-delay:
+      calc(var(--letter-index) * 90ms),
+      calc(1400ms + var(--letter-index) * 90ms),
+      calc(var(--letter-index) * -200ms);
+  }
+  
+  .jackpot-word.is-leaving {
+    animation: jackpot-word-leave 350ms ease-in forwards;
+  }
+  
+  @keyframes jackpot-letter-in {
+    0% {
+      opacity: 0;
+      transform: translateY(-45vmin) scale(2.2) rotate(-25deg);
+    }
+    60% {
+      opacity: 1;
+      transform: translateY(2.5vmin) scale(0.9) rotate(5deg);
+    }
+    80% {
+      transform: translateY(-1vmin) scale(1.1) rotate(-2deg);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0) scale(1) rotate(0deg);
+    }
+  }
+  
+  @keyframes jackpot-letter-wave {
+    from {
+      transform: translateY(0) rotate(-2deg);
+    }
+    to {
+      transform: translateY(-1.8vmin) rotate(2deg);
+    }
+  }
+  
+  @keyframes jackpot-rainbow {
+    from {
+      background-position: 0% 0;
+    }
+    to {
+      background-position: 400% 0;
+    }
+  }
+  
+  @keyframes jackpot-word-pulse {
+    from {
+      transform: scale(1);
+    }
+    to {
+      transform: scale(1.05);
+    }
+  }
+  
+  @keyframes jackpot-word-leave {
+    to {
+      transform: scale(1.6);
+      opacity: 0;
+    }
+  }
+  
+  .jackpot-reward {
+    --reward-image-size: 36vmin;
+    --reward-kind-size: 5.5vmin;
+    --reward-text-size: 10vmin;
+    --reward-title-size: 16vmin;
+    animation: jackpot-reward-pop 600ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+  }
+  
+  .jackpot-reward .text-outline {
+    --outline-width: 0.45vmin;
+  }
+  
+  @keyframes jackpot-reward-pop {
+    from {
+      transform: scale(0.3);
+      opacity: 0;
+    }
+    to {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+  
+  .jackpot-counter {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    animation: jackpot-counter-pop 500ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+  }
+  
+  .jackpot-counter-value {
+    background: var(--rainbow);
+    background-size: 400% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    font-size: 17vmin;
+    font-variant-numeric: tabular-nums;
+    font-weight: 900;
+    line-height: 1;
+    filter: drop-shadow(0 0.8vmin 0 #3a0f4a) drop-shadow(0 0 2.5vmin rgba(255, 170, 235, 0.8));
+    animation: jackpot-rainbow 1.4s linear infinite;
+  }
+  
+  .jackpot-counter-unit {
+    --outline-width: 0.4vmin;
+    font-size: 5vmin;
+    font-weight: 800;
+  }
+  
+  @keyframes jackpot-counter-pop {
+    from {
+      transform: scale(0.3);
+      opacity: 0;
+    }
+    to {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+  
+  .jackpot-rain {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    overflow: hidden;
+    pointer-events: none;
+  }

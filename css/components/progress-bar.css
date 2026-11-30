@@ -3,9 +3,9 @@
     --bar-rim: 3px;
     --bar-fill-top: #b79bff;
     --bar-fill-bottom: #7048e0;
-    --stripes-color: rgba(0, 0, 0, 0.22);
-    --stripes-size: 512px;
-    --stripes-duration: 20s;
+    --stripes-color: #00000038;
+    --stripes-size: 750px;
+    --stripes-duration: 60s;
     position: relative;
     width: 100%;
     height: 22px;

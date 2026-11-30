@@ -1,0 +1,31 @@
+.currency-bar {
+    display: flex;
+    gap: var(--space-2);
+  }
+  
+  .currency-display {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 44px;
+    margin-bottom: var(--depth);
+    padding: 0 var(--space-3);
+    border: 1px solid var(--surface-border);
+    border-radius: var(--radius);
+    background: var(--surface-dark);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  
+  .currency-icon {
+    display: block;
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+  }
+  
+  .currency-amount {
+    display: block;
+    line-height: 1;
+  }

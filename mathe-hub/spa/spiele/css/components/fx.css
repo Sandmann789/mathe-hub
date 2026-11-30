@@ -1,0 +1,19 @@
+.fx-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  
+  .fx-particle {
+    position: fixed;
+    object-fit: contain;
+    filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.3));
+    will-change: transform;
+  }
+  
+  .fx-title {
+    font-size: 1.4rem;
+    white-space: nowrap;
+  }

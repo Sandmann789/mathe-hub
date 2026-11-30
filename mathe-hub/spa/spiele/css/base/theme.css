@@ -1,0 +1,26 @@
+:root {
+  --bg: #231a50;
+  --panel: #30266b;
+  --panel-2: #7d5fea;
+  --panel-3: #4731a8;
+  --base-dark: #140d2d;
+  --surface-dark: #170e38;
+  --surface-border: #35277a;
+  --accent: #ffc233;
+  --accent-2: #4dd8ff;
+  --text: #f8f6ff;
+  --muted: #b8aeee;
+  --header-top: #6141d0;
+  --header-bottom: #4529a8;
+  --header-base: #251668;
+  --casino-top: #b01a22;
+  --casino-bottom: #690b13;
+  --casino-stars-color: rgba(50, 0, 10, 0.35);
+  --radius: 14px;
+  --depth: 4px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}

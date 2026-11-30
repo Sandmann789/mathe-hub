@@ -1,0 +1,34 @@
+export function renderTitleImage(title, fontSizeVmin) {
+    const unit = Math.min(window.innerWidth, window.innerHeight) / 100;
+    const fontSize = fontSizeVmin * unit;
+    const ratio = window.devicePixelRatio || 1;
+    const family = getComputedStyle(document.body).fontFamily;
+    const font = `800 ${fontSize}px ${family}`;
+    const measure = document.createElement("canvas").getContext("2d");
+    measure.font = font;
+    const padding = fontSize * 0.3;
+    const width = Math.ceil(measure.measureText(title.name).width + padding * 2);
+    const height = Math.ceil(fontSize * 1.5 + padding);
+    const canvas = document.createElement("canvas");
+    canvas.width = width * ratio;
+    canvas.height = height * ratio;
+    const context = canvas.getContext("2d");
+    context.scale(ratio, ratio);
+    context.font = font;
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    const stops = title.colors.length === 1 ? [title.colors[0], title.colors[0]] : title.colors;
+    const gradient = context.createLinearGradient(padding, 0, width - padding, 0);
+    stops.forEach((color, index) => gradient.addColorStop(index / (stops.length - 1), color));
+    context.lineJoin = "round";
+    context.lineWidth = fontSize * 0.16;
+    context.strokeStyle = "#2b0b1a";
+    context.strokeText(title.name, width / 2, height / 2);
+    context.fillStyle = gradient;
+    context.fillText(title.name, width / 2, height / 2);
+    const image = document.createElement("img");
+    image.src = canvas.toDataURL();
+    image.alt = "";
+    image.style.width = `${width}px`;
+    return image;
+  }

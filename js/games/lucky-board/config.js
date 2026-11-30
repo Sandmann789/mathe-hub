@@ -5,15 +5,23 @@ export const CELL_RATIO = 1.4;
 export const ANIMATION = {
   loops: 2,
   duration: 4000,
-  easing: 3,
+  startDelay: 30,
+  endDelays: [140, 180, 230, 290, 360],
+  teaseDelay: 600,
+  teaseChance: 0.35,
 };
 
 export const REWARD_IMAGES = {
-  stack: "assets/games/lucky-board/coin-stack.png",
-  pile: "assets/games/lucky-board/coin-pile.png",
-  sack: "assets/games/lucky-board/coin-sack.png",
-  crate: "assets/games/lucky-board/coin-crate.png",
-  chest: "assets/games/lucky-board/coin-chest.png",
+  "coin-stack": "assets/games/lucky-board/coin-stack.png",
+  "coin-pile": "assets/games/lucky-board/coin-pile.png",
+  "coin-sack": "assets/games/lucky-board/coin-sack.png",
+  "coin-crate": "assets/games/lucky-board/coin-crate.png",
+  "coin-chest": "assets/games/lucky-board/coin-chest.png",
+  "gem-stack": "assets/games/lucky-board/gem-stack.png",
+  "gem-pile": "assets/games/lucky-board/gem-pile.png",
+  "gem-sack": "assets/games/lucky-board/gem-sack.png",
+  "gem-crate": "assets/games/lucky-board/gem-crate.png",
+  "gem-chest": "assets/games/lucky-board/gem-chest.png",
 };
 
 export const SPARKLES = {
@@ -38,38 +46,33 @@ export const SPIN_MODES = [
     label: "Premium-Dreh",
     currency: "gems",
     price: 0,
-    weights: { common: 30, rare: 35, epic: 22, legendary: 10, jackpot: 3 },
+    weights: { common: 0, rare: 0, epic: 0, legendary: 0, jackpot: 100 },
   },
 ];
 
-const coins = (amount, image) => ({ type: "coins", amount, image });
+const currency = (currencyId, amount, image) => ({ type: "currency", currency: currencyId, amount, image });
+const coins = (amount, image) => currency("coins", amount, image);
+const gems = (amount, image) => currency("gems", amount, image);
 const title = (id) => ({ type: "cosmetic", category: "title", id });
 const field = (rarity, reward) => ({ rarity, reward });
 
-const COMMON = coins(50, "stack");
-const RARE = coins(250, "pile");
-const EPIC = coins(1000, "sack");
-const LEGENDARY = coins(10000, "crate");
-const JACKPOT_COINS = coins(100000, "chest");
-const JACKPOT_TITLE = title("jackpot");
-
 export const FIELDS = [
-  field("jackpot", JACKPOT_COINS),
-  field("rare", RARE),
-  field("common", COMMON),
-  field("epic", EPIC),
-  field("rare", RARE),
-  field("legendary", LEGENDARY),
-  field("epic", EPIC),
-  field("common", COMMON),
-  field("rare", RARE),
-  field("jackpot", JACKPOT_TITLE),
-  field("common", COMMON),
-  field("rare", RARE),
-  field("epic", EPIC),
-  field("common", COMMON),
-  field("legendary", LEGENDARY),
-  field("common", COMMON),
-  field("rare", RARE),
-  field("common", COMMON),
+  field("jackpot", coins(100000, "coin-chest")),
+  field("rare", gems(2, "gem-stack")),
+  field("common", coins(50, "coin-stack")),
+  field("epic", coins(1000, "coin-sack")),
+  field("rare", coins(250, "coin-pile")),
+  field("legendary", coins(10000, "coin-crate")),
+  field("epic", gems(5, "gem-pile")),
+  field("common", coins(50, "coin-stack")),
+  field("rare", coins(250, "coin-pile")),
+  field("jackpot", title("jackpot")),
+  field("common", coins(50, "coin-stack")),
+  field("rare", gems(2, "gem-stack")),
+  field("epic", coins(1000, "coin-sack")),
+  field("common", coins(50, "coin-stack")),
+  field("legendary", gems(10, "gem-sack")),
+  field("common", coins(50, "coin-stack")),
+  field("rare", coins(250, "coin-pile")),
+  field("common", coins(50, "coin-stack")),
 ];

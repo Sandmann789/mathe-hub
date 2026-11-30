@@ -1,0 +1,115 @@
+.casino-page {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+  
+  .casino-carousel {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  
+  .casino-carousel::-webkit-scrollbar {
+    display: none;
+  }
+  
+  .casino-slide {
+    display: flex;
+    flex: 0 0 100%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: 0 72px;
+    scroll-snap-align: center;
+  }
+  
+  .casino-card {
+    display: grid;
+    flex: 1;
+    place-items: center;
+    width: 100%;
+    min-height: 0;
+    max-width: 1000px;
+    overflow: hidden;
+    border: 4px solid rgba(255, 255, 255, 0.28);
+    border-radius: calc(var(--radius) * 1.6);
+    background: linear-gradient(160deg, var(--card-top), var(--card-bottom));
+    box-shadow: 0 8px 0 rgba(0, 0, 0, 0.35), 0 18px 36px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+    transition: transform 120ms;
+  }
+  
+  .casino-card:not(:disabled):active {
+    transform: scale(0.985);
+  }
+  
+  .casino-card:disabled {
+    cursor: default;
+    filter: saturate(0.7) brightness(0.85);
+  }
+  
+  .casino-card-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  
+  .casino-card-placeholder {
+    font-size: clamp(2rem, 6vw, 4.5rem);
+    font-weight: 800;
+    text-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+  }
+  
+  .casino-slide-title {
+    margin-top: var(--space-2);
+    font-size: 1.6rem;
+    font-weight: 800;
+    text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+  }
+  
+  .casino-slide-hint {
+    color: rgba(255, 255, 255, 0.8);
+    font-weight: 700;
+  }
+  
+  .casino-arrow {
+    --face: var(--panel-2);
+    --base: var(--panel-3);
+    position: absolute;
+    top: 50%;
+    z-index: 1;
+    width: 52px;
+    height: 52px;
+    margin-top: -26px;
+    border-radius: var(--radius);
+    font-size: 2rem;
+    line-height: 1;
+  }
+  
+  .casino-arrow-previous {
+    left: 0;
+  }
+  
+  .casino-arrow-next {
+    right: 0;
+  }
+  
+  .casino-arrow:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  
+  .casino-arrow:disabled:active {
+    transform: none;
+    box-shadow: 0 var(--depth) 0 var(--base);
+  }

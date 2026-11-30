@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Registrieren</title>
+<link rel="stylesheet" href="/css/app.css" />
+</head>
+<body class="public-shell">
+<div class="background-glow"></div>
+<main class="page">
+  <header class="hero">
+    <p class="eyebrow">Mathe Hub</p>
+    <h1>Spieler-Account erstellen</h1>
+    <p class="hero-copy">Registrierung nur mit gültigem Schlüssel. Username und Passwort werden serverseitig geprüft.</p>
+  </header>
+  
+<section class="card auth-card">
+  <h2>Registrierung</h2>
+  <form data-form="register" data-endpoint="/api/register" class="stack">
+    
+    <label>Registrierungsschlüssel<input name="registrationKey" maxlength="64" required /></label>
+    <label>Username<input name="username" minlength="3" maxlength="20" required /></label>
+    <label>Passwort<input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required /></label>
+    <fieldset class="stack">
+      <legend>Altersregelung</legend>
+      <p>Zielgruppe: Kein festes Mindestalter; Erziehungsberechtigte sollen die Nutzung begleiten.</p>
+      <label class="checkbox-row"><input name="ageBand" type="checkbox" value="ok" required /> Ich habe zur Kenntnis genommen, dass kein Mindestalter gilt und Erziehungsberechtigte die Nutzung begleiten sollen.</label>
+    </fieldset>
+    <label class="checkbox-row"><input name="acceptTerms" type="checkbox" required /> Ich akzeptiere die <a href="/nutzungsbedingungen" target="_blank" rel="noopener">Nutzungsbedingungen</a></label>
+    <label class="checkbox-row"><input name="acceptPrivacy" type="checkbox" required /> Ich habe die <a href="/datenschutz" target="_blank" rel="noopener">Datenschutzerklärung</a> gelesen</label>
+  
+    <p class="status" data-status="register"></p>
+    <button type="submit" class="button primary">Absenden</button>
+  </form>
+</section>
+  
+<footer class="site-footer">
+  <nav class="footer-nav" aria-label="Rechtliches">
+    <a href="/impressum">Impressum</a>
+    <a href="/datenschutz">Datenschutz</a>
+    <a href="/nutzungsbedingungen">Nutzungsbedingungen</a>
+    <a href="/jugendschutz">Jugendschutz</a>
+    <a href="/virtuelle-waehrung">Virtuelle Währung</a>
+    <a href="/schulnutzung">Schulnutzung</a>
+    <a href="/cookies">Cookies</a>
+    <a href="#cookie-settings" data-open-cookie-settings>Cookie-Einstellungen</a>
+  </nav>
+</footer>
+</main>
+<script type="module" src="/js/auth.js"></script>
+<script type="module" src="/js/cookies.js"></script>
+</body>
+</html>

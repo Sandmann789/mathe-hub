@@ -1,3 +1,5 @@
+import { initPasswordToggles } from "./password-toggle.js";
+
 function getCsrfToken() {
   const csrfCookie = document.cookie
     .split("; ")
@@ -44,6 +46,14 @@ for (const form of document.querySelectorAll("[data-form]")) {
     values.ageBand = values.ageBand === "ok" || values.ageBand === "on" ? "ok" : values.ageBand;
     values.ageGroupConfirmed = values.ageBand === "ok";
     values.underMinAge = false;
+
+    if (
+      formId === "register" &&
+      String(values.password ?? "") !== String(values.passwordConfirm ?? "")
+    ) {
+      setStatus(status, "Passwörter stimmen nicht überein.", true);
+      return;
+    }
 
     try {
       setStatus(status, "Wird gesendet...");
@@ -96,3 +106,5 @@ for (const form of document.querySelectorAll("[data-form]")) {
     }
   });
 }
+
+initPasswordToggles();
