@@ -18,21 +18,30 @@ export function pickFieldIndex(fields, rarityId) {
   return candidates[Math.floor(Math.random() * candidates.length)];
 }
 
-export function buildDelays(stepCount, isTease, animation) {
-  const tail = [...animation.endDelays];
-  if (isTease) tail[tail.length - 1] = animation.teaseDelay;
-  const usedTail = tail.slice(Math.max(tail.length - stepCount, 0));
-  const earlyCount = stepCount - usedTail.length;
-  const tailTotal = usedTail.reduce((sum, delay) => sum + delay, 0);
-  const delays = [];
-  if (earlyCount > 0) {
-    const weights = Array.from({ length: earlyCount }, (_, index) => {
-      const progress = earlyCount === 1 ? 1 : index / (earlyCount - 1);
-      return animation.startDelay + (usedTail[0] - animation.startDelay) * progress ** 2;
-    });
-    const weightTotal = weights.reduce((sum, weight) => sum + weight, 0);
-    const scale = Math.max(animation.duration - tailTotal, 0) / weightTotal;
-    for (const weight of weights) delays.push(weight * scale);
+export function pickExtraCount(chances) {
+  const total = chances.reduce((sum, chance) => sum + chance, 0);
+  let roll = Math.random() * total;
+  for (let count = 0; count < chances.length; count += 1) {
+    roll -= chances[count];
+    if (roll < 0) return count;
   }
-  return [...delays, ...usedTail];
+  return 0;
+}
+
+export function buildDelays(stepCount, isTease, extraCount, animation) {
+  const extras = Math.min(extraCount, stepCount - 1);
+  const mainCount = stepCount - extras;
+  const delays = [];
+  for (let step = 0; step < mainCount; step += 1) {
+    const stepsFromEnd = mainCount - 1 - step;
+    delays.push(Math.max(animation.startDelay, animation.lastDelay * animation.ratio ** stepsFromEnd));
+  }
+  for (let extra = 1; extra <= extras; extra += 1) {
+    delays.push(animation.lastDelay * animation.extraGrowth ** extra);
+  }
+  if (isTease) {
+    const last = delays.length - 1;
+    delays[last] = Math.max(delays[last], animation.teaseDelay);
+  }
+  return delays;
 }

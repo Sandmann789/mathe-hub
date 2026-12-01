@@ -36,6 +36,10 @@
   will-change: transform;
 }
 
+.is-fx-heavy .casino-stars {
+  animation-play-state: paused;
+}
+
 @keyframes casino-stars-drift {
   from {
     transform: rotate(var(--stars-rotation)) translate(0, 0);

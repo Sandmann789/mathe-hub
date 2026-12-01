@@ -31,14 +31,25 @@ export const COSMETIC_BURST = {
   imageSize: 12,
 };
 
+export const SPRITE = {
+  maxSize: 160,
+  shadowOffset: 0.07,
+  shadowAlpha: 0.3,
+};
+
 export const JACKPOT = {
+  impactAt: 1400,
   wordDuration: 2600,
   wordLeave: 350,
-  countDuration: 2200,
+  countDuration: 3200,
   hold: 1300,
   fadeOut: 450,
   confettiBurst: 220,
-  confettiRain: 140,
+  confettiRate: 60,
   rainCount: 70,
   rainSize: 6,
+  sparkleCount: 36,
+  burstSparkleCount: 18,
+  countMilestones: [0.33, 0.66],
+  sparkleImage: "assets/ui/sparkle.png",
 };

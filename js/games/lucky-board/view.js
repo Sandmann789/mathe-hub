@@ -7,10 +7,13 @@ import { applyRarityStyle, getRarityGradient } from "../../core/rarity-style.js"
 import { addCurrency, grantCosmetic, spendCurrency } from "../../state/player-store.js";
 import { setCasinoColors } from "../../backgrounds/casino-background.js";
 import { createRewardDisplay } from "../../components/reward-display.js";
+import { createTitleText } from "../../components/title-text.js";
 import { fireConfetti } from "../../effects/confetti.js";
+import { beginHeavyEffects } from "../../effects/fx-mode.js";
 import { playJackpotOverlay } from "../../effects/jackpot-overlay.js";
 import { getCenterPoint } from "../../effects/particles.js";
 import { playCosmeticReward, playCurrencyReward } from "../../effects/reward-effects.js";
+import { preloadImages, preloadSprites } from "../../effects/sprite.js";
 import { CASINO_GAMES } from "../../config/casino-games.js";
 import { COSMETIC_CATEGORIES } from "../../config/cosmetics.js";
 import { CURRENCIES } from "../../config/currencies.js";
@@ -20,12 +23,13 @@ import {
   BOARD_COLUMNS,
   BOARD_ROWS,
   CELL_RATIO,
+  COSMETIC_HOLD,
   FIELDS,
   REWARD_IMAGES,
   SPARKLES,
   SPIN_MODES,
 } from "./config.js";
-import { buildDelays, buildRingPositions, pickFieldIndex } from "./logic.js";
+import { buildDelays, buildRingPositions, pickExtraCount, pickFieldIndex } from "./logic.js";
 
 const GAME_ID = "lucky-board";
 const rarityById = new Map(RARITIES.map((rarity) => [rarity.id, rarity]));
@@ -72,10 +76,9 @@ function createRewardContent(reward) {
     return [image, createNode("span", "board-field-amount text-outline", formatAmount(reward.amount))];
   }
   const item = findCosmetic(reward.category, reward.id);
-  return [
-    createNode("span", "board-field-kind text-outline", getCategoryLabel(reward.category)),
-    createNode("span", "board-field-amount text-outline", item.name),
-  ];
+  const kind = createNode("span", "board-field-kind text-outline", getCategoryLabel(reward.category));
+  if (reward.category === "title") return [kind, createTitleText(item, "board-field-title")];
+  return [kind, createNode("span", "board-field-amount text-outline", item.name)];
 }
 
 function placeSparkle(sparkle) {
@@ -158,6 +161,8 @@ function playJackpot(reward, rarity) {
 export function createLuckyBoardView() {
   const game = CASINO_GAMES.find((entry) => entry.id === GAME_ID);
   setCasinoColors(game.colors);
+  preloadSprites(CURRENCIES.map((currency) => currency.icon));
+  preloadImages(Object.values(REWARD_IMAGES));
 
   const positions = buildRingPositions(BOARD_COLUMNS, BOARD_ROWS);
   if (FIELDS.length !== positions.length) {
@@ -195,6 +200,19 @@ export function createLuckyBoardView() {
   center.append(burst, display.node);
   board.append(center);
 
+  const burstLayers = new Map();
+  let activeLayer = null;
+
+  function getBurstLayer(rarity) {
+    if (!burstLayers.has(rarity.id)) {
+      const layer = createNode("div", "board-sunburst-layer");
+      layer.style.setProperty("--burst-background", getRarityGradient(rarity));
+      burst.append(layer);
+      burstLayers.set(rarity.id, layer);
+    }
+    return burstLayers.get(rarity.id);
+  }
+
   const panels = SPIN_MODES.map((mode) => createSpinPanel(mode, () => spin(mode)));
   const buttons = panels.map((panel) => panel.button);
   const body = createNode("div", "lucky-board-body");
@@ -212,7 +230,12 @@ export function createLuckyBoardView() {
 
   function previewField(index) {
     const entry = FIELDS[index];
-    burst.style.setProperty("--burst-background", getRarityGradient(rarityById.get(entry.rarity)));
+    const next = getBurstLayer(rarityById.get(entry.rarity));
+    if (next !== activeLayer) {
+      if (activeLayer) activeLayer.classList.remove("is-visible");
+      next.classList.add("is-visible");
+      activeLayer = next;
+    }
     burst.classList.add("is-visible");
     display.show(describeReward(entry.reward));
   }
@@ -228,7 +251,12 @@ export function createLuckyBoardView() {
     const count = FIELDS.length;
     const startIndex = activeIndex;
     const steps = ANIMATION.loops * count + ((targetIndex - startIndex + count) % count);
-    const delays = buildDelays(steps, Math.random() < ANIMATION.teaseChance, ANIMATION);
+    const delays = buildDelays(
+      steps,
+      Math.random() < ANIMATION.teaseChance,
+      pickExtraCount(ANIMATION.extraChances),
+      ANIMATION,
+    );
     for (let step = 1; step <= steps; step += 1) {
       await sleep(delays[step - 1]);
       setActive((startIndex + step) % count);
@@ -240,6 +268,9 @@ export function createLuckyBoardView() {
     const reward = entry.reward;
     const origin = getCenterPoint(center);
     if (rarity.fullscreen) await playJackpot(reward, rarity);
+    if (!rarity.fullscreen && rarity.confetti > 0) {
+      fireConfetti({ x: origin.x, y: origin.y, count: rarity.confetti });
+    }
     if (reward.type === "currency") {
       const currency = findCurrency(reward.currency);
       display.show({
@@ -258,10 +289,10 @@ export function createLuckyBoardView() {
       const isNew = grantCosmetic(reward.category, reward.id);
       display.show(describeReward(reward, isNew ? `Neuer ${label}` : `${label} (schon vorhanden)`));
       popResult();
-      if (isNew) playCosmeticReward({ category: reward.category, id: reward.id, origin });
-    }
-    if (!rarity.fullscreen && rarity.confetti > 0) {
-      fireConfetti({ x: origin.x, y: origin.y, count: rarity.confetti });
+      if (isNew) {
+        await sleep(COSMETIC_HOLD);
+        playCosmeticReward({ category: reward.category, id: reward.id, origin });
+      }
     }
   }
 
@@ -275,13 +306,18 @@ export function createLuckyBoardView() {
     isSpinning = true;
     for (const button of buttons) button.disabled = true;
     display.node.classList.remove("is-popping");
-    const rarity = pickWeighted(RARITIES, (entry) => mode.weights[entry.id] ?? 0);
-    const targetIndex = pickFieldIndex(FIELDS, rarity.id);
-    await runHighlight(targetIndex);
-    fieldNodes[activeIndex].classList.add("is-winner");
-    await finishSpin(FIELDS[targetIndex]);
-    for (const button of buttons) button.disabled = false;
-    isSpinning = false;
+    const release = beginHeavyEffects();
+    try {
+      const rarity = pickWeighted(RARITIES, (entry) => mode.weights[entry.id] ?? 0);
+      const targetIndex = pickFieldIndex(FIELDS, rarity.id);
+      await runHighlight(targetIndex);
+      fieldNodes[activeIndex].classList.add("is-winner");
+      await finishSpin(FIELDS[targetIndex]);
+    } finally {
+      release();
+      for (const button of buttons) button.disabled = false;
+      isSpinning = false;
+    }
   }
 
   return view;

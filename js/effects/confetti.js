@@ -1,8 +1,12 @@
-const COLORS = ["#ff5fa8", "#ffb36b", "#fff08a", "#7ff0b0", "#6ac8ff", "#c58bff", "#ffffff"];
+const COLORS = ["#ff2b4f", "#ff8a00", "#ffd000", "#19d65c", "#1f8bff", "#ff2fa0", "#00d8ff"];
+const MAX_PARTICLES = 500;
+const MAX_RATIO = 1.5;
 
 let canvas = null;
 let context = null;
+let ratio = 1;
 let particles = [];
+let emitters = [];
 let lastTime = 0;
 let isRunning = false;
 
@@ -17,47 +21,64 @@ function ensureCanvas() {
     document.body.append(canvas);
     context = canvas.getContext("2d");
   }
-  const ratio = window.devicePixelRatio || 1;
+  ratio = Math.min(window.devicePixelRatio || 1, MAX_RATIO);
   const width = Math.round(window.innerWidth * ratio);
   const height = Math.round(window.innerHeight * ratio);
   if (canvas.width !== width || canvas.height !== height) {
     canvas.width = width;
     canvas.height = height;
   }
-  context.setTransform(ratio, 0, 0, ratio, 0, 0);
 }
 
-function createParticle({ x, y, angle, speed, delay = 0 }) {
+function createParticle({ x, y, angle, speed, size = 1, gravity = 1, lifetime = 3 + Math.random() * 1.5 }) {
   const unit = getUnit();
   return {
     x,
     y,
     vx: Math.cos(angle) * speed * unit,
     vy: Math.sin(angle) * speed * unit,
-    width: (0.9 + Math.random() * 1.1) * unit,
-    height: (0.5 + Math.random() * 0.6) * unit,
+    width: (0.9 + Math.random() * 1.1) * unit * size,
+    height: (0.5 + Math.random() * 0.6) * unit * size,
     rotation: Math.random() * Math.PI * 2,
     spin: (Math.random() - 0.5) * 12,
     tilt: Math.random() * Math.PI * 2,
     tiltSpeed: 4 + Math.random() * 6,
     color: COLORS[Math.floor(Math.random() * COLORS.length)],
-    delay,
+    gravity,
     age: 0,
-    lifetime: 3 + Math.random() * 1.5,
+    lifetime,
   };
+}
+
+function spawnRainParticle() {
+  if (particles.length >= MAX_PARTICLES) return;
+  particles.push(
+    createParticle({
+      x: Math.random() * window.innerWidth,
+      y: -2 * getUnit(),
+      angle: Math.PI / 2 + (Math.random() - 0.5) * 0.6,
+      speed: 6 + Math.random() * 10,
+      size: 1.1,
+      gravity: 0.35,
+      lifetime: 8,
+    }),
+  );
 }
 
 function update(deltaTime) {
   const gravity = 90 * getUnit();
   const horizontalDrag = 0.3 ** deltaTime;
   const verticalDrag = 0.55 ** deltaTime;
-  for (const particle of particles) {
-    if (particle.delay > 0) {
-      particle.delay -= deltaTime;
-      continue;
+  for (const emitter of emitters) {
+    emitter.carry += emitter.rate * deltaTime;
+    while (emitter.carry >= 1) {
+      emitter.carry -= 1;
+      spawnRainParticle();
     }
+  }
+  for (const particle of particles) {
     particle.age += deltaTime;
-    particle.vy = (particle.vy + gravity * deltaTime) * verticalDrag;
+    particle.vy = (particle.vy + gravity * particle.gravity * deltaTime) * verticalDrag;
     particle.vx *= horizontalDrag;
     particle.x += particle.vx * deltaTime;
     particle.y += particle.vy * deltaTime;
@@ -66,34 +87,39 @@ function update(deltaTime) {
   }
 }
 
+function clear() {
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  context.clearRect(0, 0, canvas.width, canvas.height);
+}
+
 function draw() {
-  context.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  clear();
   for (const particle of particles) {
-    if (particle.delay > 0) continue;
-    context.save();
+    const squash = Math.cos(particle.tilt);
+    const cos = Math.cos(particle.rotation) * ratio;
+    const sin = Math.sin(particle.rotation) * ratio;
+    context.setTransform(cos, sin, -sin * squash, cos * squash, particle.x * ratio, particle.y * ratio);
     context.globalAlpha = Math.max(Math.min((particle.lifetime - particle.age) * 2, 1), 0);
-    context.translate(particle.x, particle.y);
-    context.rotate(particle.rotation);
-    context.scale(1, Math.cos(particle.tilt));
     context.fillStyle = particle.color;
     context.fillRect(-particle.width / 2, -particle.height / 2, particle.width, particle.height);
-    context.restore();
   }
+  context.globalAlpha = 1;
 }
 
 function frame(now) {
   const deltaTime = Math.min((now - lastTime) / 1000, 0.05);
   lastTime = now;
+  emitters = emitters.filter((emitter) => !emitter.isStopped);
   update(deltaTime);
   draw();
   particles = particles.filter(
     (particle) => particle.age < particle.lifetime && particle.y < window.innerHeight + 40,
   );
-  if (particles.length > 0) {
+  if (particles.length > 0 || emitters.length > 0) {
     requestAnimationFrame(frame);
   } else {
     isRunning = false;
-    context.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    clear();
   }
 }
 
@@ -104,28 +130,23 @@ function start() {
   requestAnimationFrame(frame);
 }
 
-export function fireConfetti({ x, y, count = 80, power = 1 }) {
+export function fireConfetti({ x, y, count = 80, power = 1, size = 1.4 }) {
   ensureCanvas();
   for (let index = 0; index < count; index += 1) {
+    if (particles.length >= MAX_PARTICLES) break;
     const angle = Math.random() * Math.PI * 2;
-    const speed = (25 + Math.random() * 65) * power;
-    particles.push(createParticle({ x, y, angle, speed }));
+    const speed = (30 + Math.random() * 70) * power;
+    particles.push(createParticle({ x, y, angle, speed, size }));
   }
   start();
 }
 
-export function rainConfetti({ count = 120, duration = 2.5 }) {
+export function startConfettiRain({ rate = 60 }) {
   ensureCanvas();
-  for (let index = 0; index < count; index += 1) {
-    particles.push(
-      createParticle({
-        x: Math.random() * window.innerWidth,
-        y: -Math.random() * 60,
-        angle: Math.PI / 2 + (Math.random() - 0.5) * 0.6,
-        speed: 12 + Math.random() * 20,
-        delay: Math.random() * duration,
-      }),
-    );
-  }
+  const emitter = { rate, carry: 0, isStopped: false };
+  emitters.push(emitter);
   start();
+  return () => {
+    emitter.isStopped = true;
+  };
 }

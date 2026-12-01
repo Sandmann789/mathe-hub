@@ -4,12 +4,16 @@ export const CELL_RATIO = 1.4;
 
 export const ANIMATION = {
   loops: 2,
-  duration: 4000,
   startDelay: 30,
-  endDelays: [140, 180, 230, 290, 360],
-  teaseDelay: 600,
+  lastDelay: 500,
+  ratio: 0.87,
+  extraGrowth: 1.35,
+  extraChances: [0.3, 0.4, 0.3],
+  teaseDelay: 900,
   teaseChance: 0.35,
 };
+
+export const COSMETIC_HOLD = 1800;
 
 export const REWARD_IMAGES = {
   "coin-stack": "assets/games/lucky-board/coin-stack.png",
@@ -57,7 +61,7 @@ const title = (id) => ({ type: "cosmetic", category: "title", id });
 const field = (rarity, reward) => ({ rarity, reward });
 
 export const FIELDS = [
-  field("jackpot", coins(100000, "coin-chest")),
+  field("jackpot", coins(1000000, "coin-chest")),
   field("rare", gems(2, "gem-stack")),
   field("common", coins(50, "coin-stack")),
   field("epic", coins(1000, "coin-sack")),

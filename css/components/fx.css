@@ -9,7 +9,6 @@
 .fx-particle {
   position: fixed;
   object-fit: contain;
-  filter: drop-shadow(0 0.4vmin 0 rgba(0, 0, 0, 0.3));
   will-change: transform;
 }
 
@@ -26,6 +25,5 @@
   position: absolute;
   top: 0;
   object-fit: contain;
-  filter: drop-shadow(0 0.5vmin 0 rgba(0, 0, 0, 0.3));
   will-change: transform;
 }

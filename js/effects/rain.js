@@ -1,9 +1,11 @@
 import { createNode } from "../core/dom.js";
+import { getSprite } from "./sprite.js";
 
 export function rainIcons({ layer, icon, count, duration, size }) {
+  const source = getSprite(icon);
   for (let index = 0; index < count; index += 1) {
     const node = createNode("img", "rain-icon");
-    node.src = icon;
+    node.src = source;
     node.alt = "";
     node.style.width = `${size * (0.7 + Math.random() * 0.8)}vmin`;
     node.style.left = `${Math.random() * 100}%`;
