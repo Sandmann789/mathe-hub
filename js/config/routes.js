@@ -1,4 +1,5 @@
 import { CASINO_GAMES } from "./casino-games.js";
+import { GAMES } from "./games.js";
 
 export const NAV_ROUTES = [
   { id: "games", label: "Spiele" },
@@ -14,7 +15,8 @@ export const GAME_ROUTES = CASINO_GAMES
   .filter((game) => game.isAvailable)
   .map((game) => ({ id: game.id, label: game.name, parent: "casino" }));
 
-export const ALL_ROUTES = [...NAV_ROUTES, PROFILE_ROUTE, ...GAME_ROUTES];
+export const ARCADE_ROUTES = GAMES.map((game) => ({ id: game.id, label: game.name, parent: "games" }));
 
-/** SPA-Default unter /spiele */
+export const ALL_ROUTES = [...NAV_ROUTES, PROFILE_ROUTE, ...GAME_ROUTES, ...ARCADE_ROUTES];
+
 export const DEFAULT_ROUTE_ID = "casino";

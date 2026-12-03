@@ -1,12 +1,16 @@
 import { createPlaceholderPage } from "./placeholder-page.js";
 import { createCasinoPage } from "./casino-page.js";
+import { createGamesPage } from "./games-page.js";
 import { createProfilePage } from "./profile-page.js";
 import { createLuckyBoardView } from "../games/lucky-board/view.js";
+import { createGoldDiggerView } from "../games/gold-digger/view.js";
 
 const PAGE_FACTORIES = {
+  games: createGamesPage,
   casino: createCasinoPage,
   profile: createProfilePage,
   "lucky-board": createLuckyBoardView,
+  "gold-digger": createGoldDiggerView,
 };
 
 const pageContainer = document.getElementById("page-container");
