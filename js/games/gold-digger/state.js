@@ -8,13 +8,18 @@ import {
   getUpgradeCost,
 } from "./logic.js";
 
+function createSeed() {
+  return Math.floor(Math.random() * 1000000000);
+}
+
 export const gameState = {
-  cash: 10000000000000,
+  cash: 100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000,
   shards: 0,
   cores: 0,
   oreIndex: 0,
   blockNumber: 1,
   blockHp: getBlockHp(0, 1),
+  blockSeed: createSeed(),
   unlockedBiomes: 1,
   gate: null,
   boss: null,
@@ -62,6 +67,7 @@ function enterOre(oreIndex) {
   gameState.oreIndex = oreIndex;
   gameState.blockNumber = 1;
   gameState.blockHp = getBlockHp(oreIndex, 1);
+  gameState.blockSeed = createSeed();
 }
 
 function winBoss() {
@@ -93,6 +99,7 @@ export function hit() {
   gameState.cash += cash;
   if (gameState.blockNumber < BLOCKS_PER_ORE) gameState.blockNumber += 1;
   gameState.blockHp = getBlockHp(gameState.oreIndex, gameState.blockNumber);
+  gameState.blockSeed = createSeed();
   return { type: "block-broken", damage, cash };
 }
 
@@ -100,7 +107,7 @@ export function startBoss() {
   if (!isBossAvailable()) return false;
   const maxHp = getBossHp(gameState.oreIndex);
   const time = getStat("bossTime");
-  gameState.boss = { hp: maxHp, maxHp, timeLeft: time, maxTime: time };
+  gameState.boss = { hp: maxHp, maxHp, timeLeft: time, maxTime: time, seed: createSeed() };
   return true;
 }
 

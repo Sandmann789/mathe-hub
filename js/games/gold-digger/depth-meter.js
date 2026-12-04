@@ -1,4 +1,5 @@
 import { createNode } from "../../core/dom.js";
+import { createBar, setBarFill } from "./bar.js";
 import { BIOMES, BLOCKS_PER_ORE, ORE_ICON_GRID } from "./config.js";
 import { BIOME_OFFSETS, ORES } from "./logic.js";
 import { drawBlockTexture } from "./pixel-block.js";
@@ -12,41 +13,42 @@ function createOreIcon(ore, seed) {
   return canvas;
 }
 
-function createRow(icon, number, name, extraClass) {
-  const row = createNode("li", `gd-depth-row ${extraClass}`.trim());
-  const label = createNode("span", "gd-depth-label");
-  label.append(
-    createNode("span", "gd-depth-number text-outline", number),
-    createNode("span", "gd-depth-name text-outline", name),
-  );
-  row.append(icon, label);
-  return row;
-}
-
 export function createDepthMeter() {
   const node = createNode("section", "gd-card gd-depth-card");
   const title = createNode("h3", "gd-depth-title text-outline");
-  const list = createNode("ol", "gd-depth-list");
-  node.append(createNode("span", "gd-depth-caption text-outline", "BIOM"), title, list);
+  const depthValue = createNode("span", "gd-depth-value text-outline");
+  const head = createNode("div", "gd-depth-head");
+  head.append(title, depthValue);
 
-  let rows = [];
-  let gateRow = null;
+  const rail = createBar("gd-depth-rail");
+  const list = createNode("ol", "gd-depth-list");
+  const body = createNode("div", "gd-depth-body");
+  body.append(rail.node, list);
+
+  const gateName = createNode("span", "gd-depth-gate-name text-outline");
+  const gate = createNode("div", "gd-depth-gate");
+  gate.append(createNode("span", "gd-depth-gate-caption text-outline", "NÄCHSTES BIOM"), gateName);
+
+  node.append(head, body, gate);
+
+  let entries = [];
   let renderedBiome = -1;
 
   function build(biomeIndex) {
     const biome = BIOMES[biomeIndex];
     const nextBiome = BIOMES[biomeIndex + 1];
-    rows = biome.ores.map((ore, index) =>
-      createRow(createOreIcon(ore, 500 + index), String(index + 1), ore.name, ""),
-    );
-    gateRow = createRow(
-      createNode("span", "gd-depth-gate-mark"),
-      "Weiter",
-      nextBiome ? nextBiome.name : "Ende",
-      "gd-depth-gate",
-    );
-    list.replaceChildren(...rows, gateRow);
+    entries = biome.ores.map((ore, index) => {
+      const row = createNode("li", "gd-depth-row");
+      const icon = createOreIcon(ore, 500 + index);
+      const unknown = createNode("span", "gd-depth-unknown text-outline", "?");
+      const name = createNode("span", "gd-depth-name text-outline");
+      row.append(icon, unknown, name);
+      return { row, icon, unknown, name, ore };
+    });
+    list.replaceChildren(...entries.map((entry) => entry.row));
+    body.style.setProperty("--nodes", String(entries.length));
     title.textContent = biome.name;
+    gateName.textContent = nextBiome ? nextBiome.name : "Ende";
     renderedBiome = biomeIndex;
   }
 
@@ -55,14 +57,19 @@ export function createDepthMeter() {
     if (ore.biomeIndex !== renderedBiome) build(ore.biomeIndex);
     const localIndex = gameState.oreIndex - BIOME_OFFSETS[ore.biomeIndex];
     const gated = gameState.gate !== null;
-    const fraction = (gameState.blockNumber - 1) / BLOCKS_PER_ORE;
-    rows.forEach((row, index) => {
-      const isCurrent = index === localIndex && !gated;
-      row.classList.toggle("is-done", index < localIndex || (index === localIndex && gated));
-      row.classList.toggle("is-current", isCurrent);
-      if (isCurrent) row.style.setProperty("--fill", `${(50 + fraction * 50).toFixed(1)}%`);
+    entries.forEach((entry, index) => {
+      const revealed = index <= localIndex + 1;
+      entry.icon.hidden = !revealed;
+      entry.unknown.hidden = revealed;
+      entry.name.textContent = revealed ? entry.ore.name : "???";
+      entry.row.classList.toggle("is-done", index < localIndex || (index === localIndex && gated));
+      entry.row.classList.toggle("is-current", index === localIndex && !gated);
+      entry.row.classList.toggle("is-hidden", !revealed);
     });
-    gateRow.classList.toggle("is-current", gated);
+    depthValue.textContent = `Tiefe ${gameState.oreIndex * BLOCKS_PER_ORE + gameState.blockNumber} m`;
+    gate.classList.toggle("is-current", gated);
+    const fraction = gated ? 1 : (localIndex + (gameState.blockNumber - 1) / BLOCKS_PER_ORE) / entries.length;
+    setBarFill(rail, fraction, true);
   }
 
   return { node, render };

@@ -5,9 +5,24 @@ const FLECK_SHAPES = [
   [[0, 0], [1, 0], [0, 1], [1, 1]],
   [[0, 0], [1, 0], [2, 0], [1, 1]],
   [[0, 0], [0, 1], [1, 1], [1, 2]],
+  [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]],
+  [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [1, 2]],
+  [[0, 0], [1, 0], [1, 1], [2, 1], [2, 2]],
   [[0, 0], [1, 0]],
   [[0, 0]],
 ];
+
+function parseHex(hex) {
+  const value = parseInt(hex.slice(1), 16);
+  return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+}
+
+function mixHex(from, to, amount) {
+  const start = parseHex(from);
+  const end = parseHex(to);
+  const mixed = start.map((channel, index) => Math.round(channel + (end[index] - channel) * amount));
+  return `rgb(${mixed.join(",")})`;
+}
 
 function paint(context, x, y, color) {
   context.fillStyle = color;
@@ -85,12 +100,17 @@ function drawFrame(context, size) {
 
 export function drawBlockTexture(context, ore, seed, isBoss, size = GRID_SIZE) {
   const random = createRandom(seed);
+  const palette = {
+    base: mixHex(ore.base, ore.fleck, FLECKS.tint),
+    dark: mixHex(ore.dark, ore.fleck, FLECKS.tint),
+    light: mixHex(ore.light, ore.fleck, FLECKS.tint),
+  };
   for (let y = 0; y < size; y += 1) {
     for (let x = 0; x < size; x += 1) {
       const noise = random();
-      let color = ore.base;
-      if (noise < 0.16) color = ore.dark;
-      else if (noise > 0.88) color = ore.light;
+      let color = palette.base;
+      if (noise < 0.16) color = palette.dark;
+      else if (noise > 0.88) color = palette.light;
       paint(context, x, y, color);
     }
   }

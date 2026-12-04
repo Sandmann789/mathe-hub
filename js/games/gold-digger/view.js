@@ -9,7 +9,6 @@ import {
   BIOMES,
   BLOCKS_PER_ORE,
   BOSS,
-  CRACKS,
   DAMAGE_POPUP,
   GRID_SIZE,
   HIT,
@@ -20,8 +19,9 @@ import {
 } from "./config.js";
 import { createDepthMeter } from "./depth-meter.js";
 import { createIcon } from "./icon.js";
-import { BIOME_OFFSETS, ORES, getBlockHp, getBossShards, getCrackStage } from "./logic.js";
+import { ORES, getBlockHp, getBossShards, getCrackStage } from "./logic.js";
 import { createSidePanel } from "./panel.js";
+import { createParticleBurst } from "./particles.js";
 import { drawBlockTexture } from "./pixel-block.js";
 import { createUpgradesView } from "./upgrades-view.js";
 import {
@@ -40,6 +40,7 @@ const SHOCK_FRAMES = [
   { opacity: 0.9, transform: "scale(0.7)" },
   { opacity: 0, transform: "scale(1.5)" },
 ];
+const POP_FRAMES = [{ transform: "scale(1)" }, { transform: "scale(1.1)" }, { transform: "scale(1)" }];
 
 function randomBetween(minimum, maximum) {
   return minimum + Math.random() * (maximum - minimum);
@@ -58,6 +59,20 @@ function cancelAnimations(node) {
   for (const animation of node.getAnimations()) animation.cancel();
 }
 
+function shake(node) {
+  const amount = HIT.barShake;
+  node.animate(
+    [
+      { transform: "translateX(0)" },
+      { transform: `translateX(${-amount}cqmin)` },
+      { transform: `translateX(${amount}cqmin)` },
+      { transform: `translateX(${amount * 0.4}cqmin)` },
+      { transform: "translateX(0)" },
+    ],
+    { duration: 140 },
+  );
+}
+
 function createCanvas(className, size) {
   const canvas = createNode("canvas", className);
   canvas.width = size;
@@ -72,7 +87,7 @@ function createPlate(plate) {
   const text = createNode("div", "gd-plate-text");
   text.append(createNode("span", "gd-plate-label text-outline", plate.label), value);
   node.append(createIcon(plate.icon, "gd-icon gd-plate-icon"), text);
-  return { node, value, id: plate.id };
+  return { node, value, id: plate.id, last: 0 };
 }
 
 function createActionButton(className, iconName) {
@@ -89,9 +104,9 @@ function createActionButton(className, iconName) {
 
 export function createGoldDiggerView() {
   const view = createNode("section", "gold-digger");
-  view.style.setProperty("--particle-size", `calc(var(--u) * ${PARTICLES.size})`);
   view.style.setProperty("--stripe-height", `calc(var(--u) * ${STRIPES.height})`);
   view.style.setProperty("--stripe-speed", `${STRIPES.speed}s`);
+  view.style.setProperty("--stripe-opacity", String(STRIPES.opacity));
   view.style.setProperty("--dim-top", String(BACKDROP.dimTop));
   view.style.setProperty("--dim-bottom", String(BACKDROP.dimBottom));
 
@@ -116,30 +131,25 @@ export function createGoldDiggerView() {
   const hud = createNode("div", "gd-hud");
   hud.append(...plates.map((plate) => plate.node));
 
-  const caption = createNode("span", "gd-caption text-outline");
   const oreName = createNode("h2", "gd-ore-name text-outline");
-  const titleBox = createNode("div", "gd-title-box");
-  titleBox.append(caption, oreName);
 
   const textureCanvas = createCanvas("gd-canvas", GRID_SIZE);
-  const crackCanvas = createCanvas("gd-canvas", CRACKS.resolution);
+  const crackCanvas = createCanvas("gd-canvas", GRID_SIZE);
   const textureContext = textureCanvas.getContext("2d");
   const crackContext = crackCanvas.getContext("2d");
   const flash = createNode("div", "gd-flash");
-  const particles = Array.from({ length: PARTICLES.poolSize }, () => createNode("span", "gd-particle"));
-  const particleLayer = createNode("div", "gd-layer");
-  particleLayer.append(...particles);
+  const burst = createParticleBurst(PARTICLES.poolSize);
   const popups = Array.from({ length: DAMAGE_POPUP.poolSize }, () => createNode("span", "gd-popup"));
   const popupLayer = createNode("div", "gd-layer");
   popupLayer.append(...popups);
   const block = createNode("div", "gd-block");
-  block.append(textureCanvas, crackCanvas, flash, particleLayer, popupLayer);
+  block.append(textureCanvas, crackCanvas, flash, burst.layer, popupLayer);
   const glow = createNode("div", "gd-glow");
   const shock = createNode("div", "gd-shock");
   const blockWrap = createNode("div", "gd-block-wrap");
   blockWrap.append(glow, block, shock);
 
-  const hp = createBar("gd-hp");
+  const hp = createBar("gd-hp", true);
   const progress = createBar("gd-progress");
   const progressWrap = createNode("div", "gd-progress-wrap");
   progressWrap.append(progress.node);
@@ -149,6 +159,8 @@ export function createGoldDiggerView() {
   progressRow.append(progressWrap, bossBadge);
   const timer = createBar("gd-timer");
   timer.node.hidden = true;
+  const statusSlot = createNode("div", "gd-status-slot");
+  statusSlot.append(progressRow, timer.node);
 
   const bossButton = createActionButton("gd-boss", "boss");
   const biomeButton = createActionButton("gd-biome-buy", null);
@@ -157,7 +169,7 @@ export function createGoldDiggerView() {
   controls.append(bossButton.node, biomeButton.node, gateNote);
 
   const scene = createNode("section", "gd-scene");
-  scene.append(hud, titleBox, blockWrap, hp.node, progressRow, timer.node, controls);
+  scene.append(hud, oreName, blockWrap, hp.node, statusSlot, controls);
 
   const panel = createSidePanel();
   const upgradeViews = [];
@@ -178,7 +190,6 @@ export function createGoldDiggerView() {
   view.append(backdrop, root, banner);
 
   const nextPopup = createCycle(popups);
-  const nextParticle = createCycle(particles);
 
   let renderedBiome = -1;
   let textureSeed = -1;
@@ -215,26 +226,7 @@ export function createGoldDiggerView() {
 
   function spawnParticles(count, xPercent, yPercent) {
     const ore = ORES[gameState.oreIndex];
-    const colors = [ore.base, ore.dark, ore.light, ore.fleck];
-    for (let index = 0; index < count; index += 1) {
-      const node = nextParticle();
-      node.style.left = `${xPercent.toFixed(1)}%`;
-      node.style.top = `${yPercent.toFixed(1)}%`;
-      node.style.background = colors[Math.floor(Math.random() * colors.length)];
-      const dx = randomBetween(-PARTICLES.spread, PARTICLES.spread);
-      const rise = randomBetween(PARTICLES.rise * 0.4, PARTICLES.rise);
-      const fall = randomBetween(rise, PARTICLES.fall);
-      const spin = randomBetween(-240, 240);
-      cancelAnimations(node);
-      node.animate(
-        [
-          { opacity: 1, transform: "translate(0, 0) rotate(0deg)" },
-          { opacity: 1, transform: `translate(${dx * 0.6}cqmin, -${rise}cqmin) rotate(${spin / 2}deg)`, offset: 0.4 },
-          { opacity: 0, transform: `translate(${dx}cqmin, ${fall}cqmin) rotate(${spin}deg)` },
-        ],
-        { duration: PARTICLES.duration, easing: "ease-in" },
-      );
-    }
+    burst.spawn(PARTICLES, count, xPercent, yPercent, [ore.base, ore.dark, ore.light, ore.fleck]);
   }
 
   function showBanner(text) {
@@ -252,21 +244,20 @@ export function createGoldDiggerView() {
   }
 
   function renderHud() {
-    for (const plate of plates) plate.value.textContent = formatAmount(gameState[plate.id]);
+    for (const plate of plates) {
+      const value = gameState[plate.id];
+      plate.value.textContent = formatAmount(value);
+      if (value !== plate.last) plate.node.animate(POP_FRAMES, { duration: 220 });
+      plate.last = value;
+    }
   }
 
   function renderStatus() {
     const ore = ORES[gameState.oreIndex];
     if (ore.biomeIndex !== renderedBiome) applyBiome(ore.biomeIndex);
     depth.render();
-    const biome = BIOMES[ore.biomeIndex];
-    const localIndex = gameState.oreIndex - BIOME_OFFSETS[ore.biomeIndex];
     const boss = gameState.boss;
     const ready = isBossAvailable();
-    caption.textContent =
-      gameState.gate !== null
-        ? `${biome.name} · geschafft`
-        : `${biome.name} · Erz ${localIndex + 1} / ${biome.ores.length}`;
     oreName.textContent = boss ? `${ore.name}-Boss` : ore.name;
     blockWrap.classList.toggle("is-boss", Boolean(boss));
     progressWrap.classList.toggle("is-ready", ready);
@@ -278,7 +269,7 @@ export function createGoldDiggerView() {
   function renderBlock() {
     const boss = gameState.boss;
     const oreIndex = gameState.oreIndex;
-    const seed = oreIndex * 1000 + (boss ? 999 : gameState.blockNumber);
+    const seed = boss ? boss.seed : gameState.blockSeed;
     if (seed !== textureSeed) {
       drawBlockTexture(textureContext, ORES[oreIndex], seed, Boolean(boss));
       view.style.setProperty("--ore-glow", ORES[oreIndex].fleck);
@@ -313,12 +304,10 @@ export function createGoldDiggerView() {
   function renderControls() {
     const boss = gameState.boss;
     const gate = gameState.gate;
+    bossButton.node.hidden = gate !== null;
     bossButton.node.disabled = !isBossAvailable();
     if (boss) {
       bossButton.label.textContent = "Boss läuft";
-      bossButton.sub.textContent = "";
-    } else if (gate !== null) {
-      bossButton.label.textContent = "Boss besiegt";
       bossButton.sub.textContent = "";
     } else if (isBossAvailable()) {
       bossButton.label.textContent = "Boss starten";
@@ -381,6 +370,7 @@ export function createGoldDiggerView() {
     const result = hit();
     showPopup(formatAmount(result.damage), xPercent, yPercent, false);
     flash.animate([{ opacity: HIT.flashOpacity }, { opacity: 0 }], { duration: HIT.flashDuration });
+    shake(hp.node);
     if (result.type === "hit") {
       const tilt = randomBetween(-HIT.tilt, HIT.tilt).toFixed(2);
       block.style.transformOrigin = `${xPercent.toFixed(1)}% ${yPercent.toFixed(1)}%`;
