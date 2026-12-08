@@ -6,6 +6,8 @@ import { renderBackground } from "./backgrounds/registry.js";
 import { renderPage } from "./pages/registry.js";
 import { getPlayer, subscribe, applySession } from "./state/player-store.js";
 import { fetchSession } from "./auth-session.js";
+import { initNotificationBell } from "./social/notifications.js";
+import { startSocialHeartbeat } from "./social/heartbeat.js";
 
 function renderPlayerBar(player) {
   renderCurrencyBar(player.currencies);
@@ -14,6 +16,7 @@ function renderPlayerBar(player) {
 
 renderPlayerBar(getPlayer());
 subscribe(renderPlayerBar);
+initNotificationBell();
 
 startRouter((route) => {
   renderNavTabs(route.parent ?? route.id);
@@ -28,6 +31,7 @@ fetchSession()
       return;
     }
     applySession(session);
+    startSocialHeartbeat();
   })
   .catch(() => {
     window.location.href = "/login";
