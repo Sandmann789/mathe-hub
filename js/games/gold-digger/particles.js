@@ -1,4 +1,5 @@
 import { createNode } from "../../core/dom.js";
+import { toPixels } from "./scale.js";
 
 function randomBetween(minimum, maximum) {
   return minimum + Math.random() * (maximum - minimum);
@@ -26,11 +27,11 @@ export function createParticleBurst(poolSize) {
       for (let step = 0; step <= settings.samples; step += 1) {
         const progress = step / settings.samples;
         const time = seconds * progress;
-        const x = speedX * time;
-        const y = -speedUp * time + 0.5 * settings.gravity * time * time;
+        const x = toPixels(speedX * time);
+        const y = toPixels(-speedUp * time + 0.5 * settings.gravity * time * time);
         frames.push({
           opacity: progress < 0.7 ? 1 : 1 - (progress - 0.7) / 0.3,
-          transform: `translate(${x.toFixed(2)}cqmin, ${y.toFixed(2)}cqmin) rotate(${(spin * progress).toFixed(0)}deg)`,
+          transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${(spin * progress).toFixed(0)}deg)`,
         });
       }
       for (const animation of node.getAnimations()) animation.cancel();

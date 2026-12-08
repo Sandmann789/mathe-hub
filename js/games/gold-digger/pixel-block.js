@@ -1,74 +1,37 @@
 import { FLECKS, GRID_SIZE } from "./config.js";
+import { getOreStyle } from "./ore-styles.js";
+import { PATTERNS } from "./pixel-ores.js";
+import { css, mix, parseHex } from "./pixel-color.js";
+import { drawStone } from "./pixel-stone.js";
 import { createRandom } from "./random.js";
 
-const FLECK_SHAPES = [
-  [[0, 0], [1, 0], [0, 1], [1, 1]],
-  [[0, 0], [1, 0], [2, 0], [1, 1]],
-  [[0, 0], [0, 1], [1, 1], [1, 2]],
-  [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]],
-  [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [1, 2]],
-  [[0, 0], [1, 0], [1, 1], [2, 1], [2, 2]],
-  [[0, 0], [1, 0]],
-  [[0, 0]],
-];
-
-function parseHex(hex) {
-  const value = parseInt(hex.slice(1), 16);
-  return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
-}
-
-function mixHex(from, to, amount) {
-  const start = parseHex(from);
-  const end = parseHex(to);
-  const mixed = start.map((channel, index) => Math.round(channel + (end[index] - channel) * amount));
-  return `rgb(${mixed.join(",")})`;
-}
-
-function paint(context, x, y, color) {
-  context.fillStyle = color;
-  context.fillRect(x, y, 1, 1);
-}
-
-function drawGrass(context, grass, random, size) {
+function drawGrass(raw, grass, random, size) {
   for (let x = 0; x < size; x += 1) {
-    const depth = Math.max(1, Math.round((2 + Math.floor(random() * 3)) * (size / GRID_SIZE)));
+    const depth = Math.max(1, Math.round((2 + Math.floor(random() * 3)) * (size / 20)));
     for (let y = 0; y < depth; y += 1) {
       let color = grass.base;
       if (y === 0) color = grass.light;
       else if (y === depth - 1) color = grass.dark;
       else if (random() < 0.2) color = grass.light;
-      paint(context, x, y, color);
+      raw(x, y, color);
     }
   }
 }
 
-function drawFlecks(context, ore, random, count, size) {
-  const scale = size / GRID_SIZE;
-  const total = Math.max(2, Math.round(count * scale * scale));
-  const minY = ore.grass ? Math.max(2, Math.round(5 * scale)) : Math.max(1, Math.round(2 * scale));
-  for (let index = 0; index < total; index += 1) {
-    const shape = FLECK_SHAPES[Math.floor(random() * FLECK_SHAPES.length)];
-    const x = 1 + Math.floor(random() * (size - 4));
-    const y = minY + Math.floor(random() * Math.max(1, size - minY - 4));
-    for (const [offsetX, offsetY] of shape) paint(context, x + offsetX, y + offsetY, ore.fleck);
-    paint(context, x + shape[0][0], y + shape[0][1], "rgba(255, 255, 255, 0.35)");
-    const tail = shape[shape.length - 1];
-    paint(context, x + tail[0], y + tail[1], "rgba(0, 0, 0, 0.3)");
-  }
-}
-
-function drawBossFace(context) {
-  const scale = GRID_SIZE / 20;
+function drawBossFace(context, size) {
+  const unit = size / 20;
   const pixel = (x, y, color) => {
+    const left = Math.round(x * unit);
+    const top = Math.round(y * unit);
     context.fillStyle = color;
-    context.fillRect(x * scale, y * scale, scale, scale);
+    context.fillRect(left, top, Math.round((x + 1) * unit) - left, Math.round((y + 1) * unit) - top);
   };
   const both = (x, y, color) => {
     pixel(x, y, color);
     pixel(19 - x, y, color);
   };
   context.fillStyle = "rgba(90, 0, 0, 0.28)";
-  context.fillRect(0, 0, GRID_SIZE, GRID_SIZE);
+  context.fillRect(0, 0, size, size);
   for (const [x, y] of [[3, 7], [4, 7], [5, 8], [6, 8], [7, 8]]) both(x, y, "#1a0808");
   for (let x = 4; x <= 7; x += 1) {
     for (let y = 9; y <= 10; y += 1) both(x, y, "#ff3b30");
@@ -82,40 +45,51 @@ function drawBossFace(context) {
   for (const x of [7, 8, 11, 12]) pixel(x, 15, "#f4efe6");
 }
 
-function drawFrame(context, size) {
+function drawFrame(raw, size) {
   const last = size - 1;
   for (let index = 1; index < last; index += 1) {
-    paint(context, index, 1, "rgba(255, 255, 255, 0.22)");
-    paint(context, 1, index, "rgba(255, 255, 255, 0.22)");
-    paint(context, index, last - 1, "rgba(0, 0, 0, 0.28)");
-    paint(context, last - 1, index, "rgba(0, 0, 0, 0.28)");
+    raw(index, 1, "rgba(255, 255, 255, 0.22)");
+    raw(1, index, "rgba(255, 255, 255, 0.22)");
+    raw(index, last - 1, "rgba(0, 0, 0, 0.12)");
+    raw(last - 1, index, "rgba(0, 0, 0, 0.12)");
   }
   for (let index = 0; index <= last; index += 1) {
-    paint(context, index, 0, "rgba(0, 0, 0, 0.5)");
-    paint(context, index, last, "rgba(0, 0, 0, 0.5)");
-    paint(context, 0, index, "rgba(0, 0, 0, 0.5)");
-    paint(context, last, index, "rgba(0, 0, 0, 0.5)");
+    raw(index, 0, "rgba(0, 0, 0, 0.3)");
+    raw(index, last, "rgba(0, 0, 0, 0.3)");
+    raw(0, index, "rgba(0, 0, 0, 0.3)");
+    raw(last, index, "rgba(0, 0, 0, 0.3)");
   }
 }
 
 export function drawBlockTexture(context, ore, seed, isBoss, size = GRID_SIZE) {
   const random = createRandom(seed);
-  const palette = {
-    base: mixHex(ore.base, ore.fleck, FLECKS.tint),
-    dark: mixHex(ore.dark, ore.fleck, FLECKS.tint),
-    light: mixHex(ore.light, ore.fleck, FLECKS.tint),
+  const style = getOreStyle(ore);
+  const fleck = parseHex(ore.fleck);
+  const [base, dark, light] = style.stone.palette.map((hex) => mix(parseHex(hex), fleck, FLECKS.tint));
+  const scale = size / 32;
+
+  const raw = (x, y, color) => {
+    context.fillStyle = typeof color === "string" ? color : css(color);
+    context.fillRect(x, y, 1, 1);
   };
-  for (let y = 0; y < size; y += 1) {
-    for (let x = 0; x < size; x += 1) {
-      const noise = random();
-      let color = palette.base;
-      if (noise < 0.16) color = palette.dark;
-      else if (noise > 0.88) color = palette.light;
-      paint(context, x, y, color);
-    }
-  }
-  if (ore.grass) drawGrass(context, ore.grass, random, size);
-  drawFlecks(context, ore, random, isBoss ? FLECKS.boss : FLECKS.normal, size);
-  if (isBoss) drawBossFace(context);
-  drawFrame(context, size);
+  const put = (x, y, color) => {
+    const pixelX = Math.round(x);
+    const pixelY = Math.round(y);
+    if (pixelX >= 1 && pixelY >= 1 && pixelX <= size - 2 && pixelY <= size - 2) raw(pixelX, pixelY, color);
+  };
+
+  const tools = { raw, put, random, size, s: scale, base, dark, light };
+  drawStone(tools, style.stone);
+  if (ore.grass) drawGrass(raw, ore.grass, random, size);
+
+  const draw = PATTERNS[style.pattern] ?? PATTERNS.flecks;
+  draw({
+    ...tools,
+    color: fleck,
+    amount: isBoss ? FLECKS.bossFactor : 1,
+    minY: ore.grass ? Math.round(size * 0.25) : Math.max(1, Math.round(size * 0.07)),
+  });
+
+  if (isBoss) drawBossFace(context, size);
+  drawFrame(raw, size);
 }

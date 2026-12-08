@@ -1,7 +1,8 @@
 import { createNode } from "../../core/dom.js";
 import { navigateTo } from "../../core/router.js";
 import { formatAmount } from "../../core/format.js";
-import { createBar, setBarFill } from "./bar.js";
+import { createAmountNode } from "./amount.js";
+import { createBar, createStripeBack, setBarFill } from "./bar.js";
 import { drawBlockCracks } from "./block-cracks.js";
 import {
   BACKDROP,
@@ -9,30 +10,37 @@ import {
   BIOMES,
   BLOCKS_PER_ORE,
   BOSS,
+  CURRENCIES,
   DAMAGE_POPUP,
+  DESIGN,
   GRID_SIZE,
   HIT,
   HUD_PLATES,
   PANEL_TABS,
   PARTICLES,
   STRIPES,
+  WORKER_LOOP,
 } from "./config.js";
 import { createDepthMeter } from "./depth-meter.js";
 import { createIcon } from "./icon.js";
-import { ORES, getBlockHp, getBossShards, getCrackStage } from "./logic.js";
+import { ORES, getBlockHp, getBossCrystals, getCrackStage } from "./logic.js";
 import { createSidePanel } from "./panel.js";
 import { createParticleBurst } from "./particles.js";
 import { drawBlockTexture } from "./pixel-block.js";
+import { observeScale, toPixels } from "./scale.js";
 import { createUpgradesView } from "./upgrades-view.js";
+import { createWorkersView } from "./workers-view.js";
 import {
   buyBiome,
   cancelBoss,
   gameState,
   getNextBiomeCost,
+  getStat,
   hit,
   isBossAvailable,
   startBoss,
   tickBoss,
+  tickWorkers,
 } from "./state.js";
 
 const BREAK_FRAMES = [{ transform: "scale(1.14)" }, { transform: "scale(1)" }];
@@ -41,6 +49,22 @@ const SHOCK_FRAMES = [
   { opacity: 0, transform: "scale(1.5)" },
 ];
 const POP_FRAMES = [{ transform: "scale(1)" }, { transform: "scale(1.1)" }, { transform: "scale(1)" }];
+
+const backdropRatios = new Map();
+
+function loadBackdropRatio(url) {
+  if (backdropRatios.has(url)) return Promise.resolve(backdropRatios.get(url));
+  return new Promise((resolve) => {
+    const image = new Image();
+    image.addEventListener("load", () => {
+      const ratio = image.naturalWidth / image.naturalHeight;
+      backdropRatios.set(url, ratio);
+      resolve(ratio);
+    });
+    image.addEventListener("error", () => resolve(0));
+    image.src = url;
+  });
+}
 
 function randomBetween(minimum, maximum) {
   return minimum + Math.random() * (maximum - minimum);
@@ -60,13 +84,13 @@ function cancelAnimations(node) {
 }
 
 function shake(node) {
-  const amount = HIT.barShake;
+  const amount = toPixels(HIT.barShake);
   node.animate(
     [
       { transform: "translateX(0)" },
-      { transform: `translateX(${-amount}cqmin)` },
-      { transform: `translateX(${amount}cqmin)` },
-      { transform: `translateX(${amount * 0.4}cqmin)` },
+      { transform: `translateX(${-amount}px)` },
+      { transform: `translateX(${amount}px)` },
+      { transform: `translateX(${amount * 0.4}px)` },
       { transform: "translateX(0)" },
     ],
     { duration: 140 },
@@ -80,14 +104,15 @@ function createCanvas(className, size) {
   return canvas;
 }
 
-function createPlate(plate) {
+function createPlate(currencyId) {
+  const currency = CURRENCIES[currencyId];
   const node = createNode("div", "gd-card gd-plate");
-  node.style.setProperty("--accent", plate.accent);
+  node.style.setProperty("--accent", currency.accent);
   const value = createNode("span", "gd-plate-value text-outline", "0");
   const text = createNode("div", "gd-plate-text");
-  text.append(createNode("span", "gd-plate-label text-outline", plate.label), value);
-  node.append(createIcon(plate.icon, "gd-icon gd-plate-icon"), text);
-  return { node, value, id: plate.id, last: 0 };
+  text.append(createNode("span", "gd-plate-label text-outline", currency.name), value);
+  node.append(createIcon(currencyId, "gd-icon gd-plate-icon"), text);
+  return { node, value, id: currencyId, last: 0 };
 }
 
 function createActionButton(className, iconName) {
@@ -97,6 +122,7 @@ function createActionButton(className, iconName) {
   const sub = createNode("span", "gd-action-sub text-outline");
   const text = createNode("span", "gd-action-text");
   text.append(label, sub);
+  node.append(createStripeBack());
   if (iconName) node.append(createIcon(iconName, "gd-icon gd-action-icon"));
   node.append(text);
   return { node, label, sub };
@@ -104,6 +130,8 @@ function createActionButton(className, iconName) {
 
 export function createGoldDiggerView() {
   const view = createNode("section", "gold-digger");
+  view.style.setProperty("--design-width", String(DESIGN.width));
+  view.style.setProperty("--design-height", String(DESIGN.height));
   view.style.setProperty("--stripe-height", `calc(var(--u) * ${STRIPES.height})`);
   view.style.setProperty("--stripe-speed", `${STRIPES.speed}s`);
   view.style.setProperty("--stripe-opacity", String(STRIPES.opacity));
@@ -120,8 +148,9 @@ export function createGoldDiggerView() {
   const backdrop = createNode("div", "gd-backdrop");
   backdrop.append(backdropImage, createNode("div", "gd-backdrop-dim"));
 
-  const backButton = createNode("button", "gd-btn gd-back text-outline", "‹ Zurück");
+  const backButton = createNode("button", "gd-btn gd-back");
   backButton.type = "button";
+  backButton.append(createStripeBack(), createNode("span", "gd-back-label text-outline", "‹ Zurück"));
   backButton.addEventListener("click", () => navigateTo("games"));
   const depth = createDepthMeter();
   const side = createNode("div", "gd-side");
@@ -146,8 +175,9 @@ export function createGoldDiggerView() {
   block.append(textureCanvas, crackCanvas, flash, burst.layer, popupLayer);
   const glow = createNode("div", "gd-glow");
   const shock = createNode("div", "gd-shock");
+  const banner = createNode("div", "gd-banner text-outline");
   const blockWrap = createNode("div", "gd-block-wrap");
-  blockWrap.append(glow, block, shock);
+  blockWrap.append(glow, block, shock, banner);
 
   const hp = createBar("gd-hp", true);
   const progress = createBar("gd-progress");
@@ -172,13 +202,13 @@ export function createGoldDiggerView() {
   scene.append(hud, oreName, blockWrap, hp.node, statusSlot, controls);
 
   const panel = createSidePanel();
-  const upgradeViews = [];
+  const tabViews = [];
   for (const tab of PANEL_TABS) {
     const body = panel.getBody(tab.id);
-    const upgradesView = createUpgradesView(tab.id, () => renderAll());
-    if (upgradesView) {
-      body.append(upgradesView.node);
-      upgradeViews.push(upgradesView);
+    const tabView = tab.id === "workers" ? createWorkersView(() => renderAll()) : createUpgradesView(tab.id, () => renderAll());
+    if (tabView) {
+      body.append(tabView.node);
+      tabViews.push(tabView);
     } else {
       body.append(createNode("p", "gd-panel-note", tab.placeholder));
     }
@@ -186,16 +216,42 @@ export function createGoldDiggerView() {
 
   const root = createNode("div", "gd-root");
   root.append(side, scene, panel.node);
-  const banner = createNode("div", "gd-banner text-outline");
-  view.append(backdrop, root, banner);
+  const stage = createNode("div", "gd-stage");
+  stage.append(root);
+  view.append(backdrop, stage);
+  observeScale(stage);
 
   const nextPopup = createCycle(popups);
 
   let renderedBiome = -1;
   let textureSeed = -1;
   let crackStage = -1;
-  let frameId = null;
   let lastTime = 0;
+  let backdropRatio = 0;
+  let pendingCash = 0;
+  let renderDirty = false;
+  let sinceRender = 0;
+  let sinceEffect = 0;
+
+  function layoutBackdrop() {
+    const width = view.clientWidth;
+    const height = view.clientHeight;
+    if (!backdropRatio || !width || !height) {
+      backdropImage.style.backgroundSize = "cover";
+      return;
+    }
+    let coverWidth = height * backdropRatio;
+    let coverHeight = height;
+    if (width / height > backdropRatio) {
+      coverWidth = width;
+      coverHeight = width / backdropRatio;
+    }
+    const finalWidth = coverWidth + (width - coverWidth) * BACKDROP.stretch;
+    const finalHeight = coverHeight + (height - coverHeight) * BACKDROP.stretch;
+    backdropImage.style.backgroundSize = `${finalWidth.toFixed(1)}px ${finalHeight.toFixed(1)}px`;
+  }
+
+  new ResizeObserver(layoutBackdrop).observe(view);
 
   function applyBiome(biomeIndex) {
     const biome = BIOMES[biomeIndex];
@@ -203,22 +259,30 @@ export function createGoldDiggerView() {
     view.style.setProperty("--biome-bottom", biome.background.bottom);
     backdropImage.style.backgroundImage = biome.backdrop ? `url("${biome.backdrop}")` : "none";
     renderedBiome = biomeIndex;
+    backdropRatio = 0;
+    layoutBackdrop();
+    if (!biome.backdrop) return;
+    loadBackdropRatio(biome.backdrop).then((ratio) => {
+      if (renderedBiome !== biomeIndex) return;
+      backdropRatio = ratio;
+      layoutBackdrop();
+    });
   }
 
-  function showPopup(text, xPercent, yPercent, isCash) {
+  function showPopup(content, xPercent, yPercent, kind) {
     const node = nextPopup();
-    node.textContent = text;
-    node.className = isCash ? "gd-popup gd-popup-cash text-outline" : "gd-popup text-outline";
+    node.className = `gd-popup gd-popup-${kind} text-outline`;
+    node.replaceChildren(content);
     node.style.left = `${xPercent.toFixed(1)}%`;
     node.style.top = `${yPercent.toFixed(1)}%`;
-    const tilt = (isCash ? 0 : randomBetween(-10, 10)).toFixed(1);
-    const rise = DAMAGE_POPUP.rise;
+    const tilt = (kind === "cash" ? 0 : randomBetween(-10, 10)).toFixed(1);
+    const rise = toPixels(DAMAGE_POPUP.rise);
     cancelAnimations(node);
     node.animate(
       [
         { opacity: 1, transform: `translate(-50%, -50%) scale(0.6) rotate(${tilt}deg)` },
-        { opacity: 1, transform: `translate(-50%, -${rise * 0.4}cqmin) scale(1.25) rotate(${tilt}deg)`, offset: 0.25 },
-        { opacity: 0, transform: `translate(-50%, -${rise}cqmin) scale(1) rotate(${tilt}deg)` },
+        { opacity: 1, transform: `translate(-50%, ${-rise * 0.4}px) scale(1.25) rotate(${tilt}deg)`, offset: 0.25 },
+        { opacity: 0, transform: `translate(-50%, ${-rise}px) scale(1) rotate(${tilt}deg)` },
       ],
       { duration: DAMAGE_POPUP.duration, easing: "ease-out" },
     );
@@ -229,15 +293,15 @@ export function createGoldDiggerView() {
     burst.spawn(PARTICLES, count, xPercent, yPercent, [ore.base, ore.dark, ore.light, ore.fleck]);
   }
 
-  function showBanner(text) {
-    banner.textContent = text;
+  function showBanner(...parts) {
+    banner.replaceChildren(...parts);
     cancelAnimations(banner);
     banner.animate(
       [
-        { opacity: 0, transform: "translate(-50%, 0) scale(0.8)" },
-        { opacity: 1, transform: "translate(-50%, 0) scale(1)", offset: 0.15 },
-        { opacity: 1, transform: "translate(-50%, 0) scale(1)", offset: 0.8 },
-        { opacity: 0, transform: "translate(-50%, -2cqmin) scale(1)" },
+        { opacity: 0, transform: "translate(-50%, -50%) scale(0.8)" },
+        { opacity: 1, transform: "translate(-50%, -50%) scale(1)", offset: 0.15 },
+        { opacity: 1, transform: "translate(-50%, -50%) scale(1)", offset: 0.8 },
+        { opacity: 0, transform: `translate(-50%, calc(-50% - ${toPixels(2)}px)) scale(1)` },
       ],
       { duration: BANNER.duration },
     );
@@ -285,7 +349,7 @@ export function createGoldDiggerView() {
     }
     view.classList.toggle("is-boss-fight", Boolean(boss));
     setBarFill(hp, currentHp / maxHp);
-    hp.text.textContent = `${formatAmount(Math.max(0, currentHp))} / ${formatAmount(maxHp)}`;
+    hp.text.textContent = `${formatAmount(Math.ceil(Math.max(0, currentHp)))} / ${formatAmount(maxHp)}`;
     if (boss) return;
     const ready = gameState.blockNumber >= BLOCKS_PER_ORE;
     setBarFill(progress, ready ? 1 : (gameState.blockNumber - currentHp / maxHp) / BLOCKS_PER_ORE);
@@ -308,13 +372,14 @@ export function createGoldDiggerView() {
     bossButton.node.disabled = !isBossAvailable();
     if (boss) {
       bossButton.label.textContent = "Boss läuft";
-      bossButton.sub.textContent = "";
+      bossButton.sub.replaceChildren();
     } else if (isBossAvailable()) {
+      const reward = Math.max(1, Math.floor(getBossCrystals(gameState.oreIndex) * getStat("crystalGain")));
       bossButton.label.textContent = "Boss starten";
-      bossButton.sub.textContent = `+${formatAmount(getBossShards(gameState.oreIndex))} Splitter`;
+      bossButton.sub.replaceChildren(createAmountNode("crystals", reward, { sign: "+", plain: true }));
     } else {
       bossButton.label.textContent = `Boss ab Block ${BLOCKS_PER_ORE}`;
-      bossButton.sub.textContent = "";
+      bossButton.sub.replaceChildren();
     }
     progressRow.hidden = Boolean(boss);
     timer.node.hidden = !boss;
@@ -324,7 +389,7 @@ export function createGoldDiggerView() {
     if (gate === "biome") {
       const cost = getNextBiomeCost();
       biomeButton.label.textContent = `${BIOMES[gameState.unlockedBiomes].name} freischalten`;
-      biomeButton.sub.textContent = `${formatAmount(cost)} Cash`;
+      biomeButton.sub.replaceChildren(createAmountNode("cash", cost, { plain: true }));
       biomeButton.node.disabled = gameState.cash < cost;
     }
   }
@@ -334,42 +399,93 @@ export function createGoldDiggerView() {
     renderStatus();
     renderBlock();
     renderControls();
-    for (const upgradesView of upgradeViews) upgradesView.refresh();
+    for (const tabView of tabViews) tabView.refresh();
+  }
+
+  function playBreak(result, xPercent, yPercent) {
+    block.style.transformOrigin = "50% 50%";
+    block.animate(BREAK_FRAMES, { duration: 200 });
+    shock.animate(SHOCK_FRAMES, { duration: 380, easing: "ease-out" });
+    spawnParticles(PARTICLES.perBreak, xPercent, yPercent);
+    if (result.type === "block-broken") {
+      showPopup(createAmountNode("cash", result.cash, { sign: "+" }), 50, 8, "cash");
+    } else {
+      showBanner(createAmountNode("crystals", result.crystals, { sign: "+" }));
+    }
+  }
+
+  function playWorkerBreak() {
+    block.style.transformOrigin = "50% 50%";
+    block.animate(BREAK_FRAMES, { duration: 200 });
+    shock.animate(SHOCK_FRAMES, { duration: 380, easing: "ease-out" });
+    spawnParticles(PARTICLES.perBreak, randomBetween(25, 75), randomBetween(25, 75));
+    showPopup(createAmountNode("cash", pendingCash, { sign: "+" }), 50, 8, "cash");
+    pendingCash = 0;
+  }
+
+  function applyWork(result, seconds) {
+    if (result.type === "boss-won") {
+      playBreak(result, 50, 50);
+      pendingCash = 0;
+      renderDirty = false;
+      sinceRender = 0;
+      sinceEffect = 0;
+      renderAll();
+      return;
+    }
+    if (result.type === "block-broken") {
+      pendingCash += result.cash;
+      renderDirty = true;
+    }
+    sinceRender += seconds;
+    sinceEffect += seconds;
+    if (pendingCash > 0 && sinceEffect >= WORKER_LOOP.effectInterval) {
+      sinceEffect = 0;
+      playWorkerBreak();
+    }
+    if (sinceRender >= WORKER_LOOP.renderInterval) {
+      sinceRender = 0;
+      if (renderDirty) renderAll();
+      else renderBlock();
+      renderDirty = false;
+    }
   }
 
   function runLoop(time) {
     if (!view.isConnected) {
       cancelBoss();
-      frameId = null;
       return;
     }
-    const seconds = lastTime ? (time - lastTime) / 1000 : 0;
+    let seconds = lastTime ? (time - lastTime) / 1000 : 0;
     lastTime = time;
+    if (seconds > WORKER_LOOP.maxStep) seconds = 0;
     const outcome = tickBoss(seconds);
     if (outcome === "running") {
       renderTimer();
-      frameId = requestAnimationFrame(runLoop);
-      return;
-    }
-    frameId = null;
-    if (outcome === "failed") {
+    } else if (outcome === "failed") {
       showBanner("Zeit abgelaufen!");
       renderAll();
     }
+    const work = tickWorkers(seconds);
+    if (work) applyWork(work, seconds);
+    requestAnimationFrame(runLoop);
   }
 
-  function startLoop() {
-    if (frameId !== null) cancelAnimationFrame(frameId);
+  const attachObserver = new ResizeObserver(() => {
+    attachObserver.disconnect();
     lastTime = 0;
-    frameId = requestAnimationFrame(runLoop);
-  }
+    requestAnimationFrame(runLoop);
+  });
+  attachObserver.observe(view);
 
   block.addEventListener("pointerdown", (event) => {
     const xPercent = Math.min(100, Math.max(0, (event.offsetX / block.clientWidth) * 100));
     const yPercent = Math.min(100, Math.max(0, (event.offsetY / block.clientHeight) * 100));
     const result = hit();
-    showPopup(formatAmount(result.damage), xPercent, yPercent, false);
-    flash.animate([{ opacity: HIT.flashOpacity }, { opacity: 0 }], { duration: HIT.flashDuration });
+    showPopup(formatAmount(Math.round(result.damage)), xPercent, yPercent, result.crit ? "crit" : "damage");
+    flash.animate([{ opacity: result.crit ? HIT.critFlashOpacity : HIT.flashOpacity }, { opacity: 0 }], {
+      duration: HIT.flashDuration,
+    });
     shake(hp.node);
     if (result.type === "hit") {
       const tilt = randomBetween(-HIT.tilt, HIT.tilt).toFixed(2);
@@ -386,22 +502,13 @@ export function createGoldDiggerView() {
       renderBlock();
       return;
     }
-    block.style.transformOrigin = "50% 50%";
-    block.animate(BREAK_FRAMES, { duration: 200 });
-    shock.animate(SHOCK_FRAMES, { duration: 380, easing: "ease-out" });
-    spawnParticles(PARTICLES.perBreak, xPercent, yPercent);
-    if (result.type === "block-broken") {
-      showPopup(`+${formatAmount(result.cash)}`, 50, 8, true);
-    } else {
-      showBanner(`Boss besiegt! +${formatAmount(result.shards)} Splitter`);
-    }
+    playBreak(result, xPercent, yPercent);
     renderAll();
   });
 
   bossButton.node.addEventListener("click", () => {
     if (!startBoss()) return;
     renderAll();
-    startLoop();
   });
 
   biomeButton.node.addEventListener("click", () => {

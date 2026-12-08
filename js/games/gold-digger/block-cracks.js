@@ -27,19 +27,17 @@ function walk(pixels, random, startX, startY, startHeading, length, startOrder) 
 function buildPixels(random) {
   const center = Math.floor(GRID_SIZE / 2);
   const firstHeading = between(random, 0, 7);
-  const spacing = Math.floor(8 / CRACKS.mainCount);
   const pixels = [];
   for (let index = 0; index < CRACKS.mainCount; index += 1) {
-    const heading = (firstHeading + index * spacing + between(random, 0, 1)) % 8;
+    const heading = (firstHeading + Math.round((index * 8) / CRACKS.mainCount) + between(random, 0, 1)) % 8;
     const length = between(random, CRACKS.minLength, CRACKS.maxLength);
-    const main = [];
-    walk(main, random, center + between(random, -1, 1), center + between(random, -1, 1), heading, length, 0);
-    pixels.push(...main);
-    for (let branch = 0; branch < CRACKS.branchesPerMain; branch += 1) {
-      const origin = main[between(random, 2, main.length - 3)];
-      const branchHeading = turn(origin.heading, random);
+    const arm = [];
+    walk(arm, random, center, center, heading, length, 0);
+    pixels.push(...arm);
+    if (random() < CRACKS.branchChance && arm.length > 3) {
+      const origin = arm[between(random, 1, arm.length - 3)];
       const branchLength = between(random, CRACKS.branchMin, CRACKS.branchMax);
-      walk(pixels, random, origin.x, origin.y, branchHeading, branchLength, origin.order);
+      walk(pixels, random, origin.x, origin.y, turn(origin.heading, random), branchLength, origin.order);
     }
   }
   return pixels;

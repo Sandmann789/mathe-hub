@@ -1,0 +1,107 @@
+@font-face {
+    font-family: "Lilita One";
+    src: url("../../../assets/fonts/lilita-one.ttf") format("truetype");
+    font-display: swap;
+  }
+  
+  .gold-digger {
+    --gd-scale: 1;
+    --u: calc(min(100cqw / var(--design-width, 200), 100cqh / var(--design-height, 100)) * var(--gd-scale));
+    --gd-font: "Lilita One", ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
+    --hot: #f0982a;
+    --hot-dark: #a85d0a;
+    --panel: rgba(104, 84, 68, 0.78);
+    --panel-line: rgba(255, 232, 204, 0.22);
+    --track: #3a271a;
+    --frame: #52341f;
+    --frame-deep: #2f1c0e;
+    --tab-face: #94785f;
+    --tab-base: #5c4332;
+    --soft-dark: rgba(58, 38, 24, 0.6);
+    --tile-h: var(--stripe-height, calc(var(--u) * 4.6));
+    --tile-w: calc(var(--tile-h) * var(--stripe-ratio, 1));
+    --biome-top: #4b3526;
+    --biome-bottom: #1a110b;
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 100%;
+    min-height: 0;
+    container-type: size;
+    overflow: hidden;
+    border-radius: 18px;
+    color: #fff;
+    font-family: var(--gd-font);
+    font-synthesis: none;
+    background: linear-gradient(var(--biome-top), var(--biome-bottom));
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  
+  .gd-stage {
+    position: relative;
+    z-index: 1;
+    width: calc(var(--u) * var(--design-width, 200));
+    height: calc(var(--u) * var(--design-height, 100));
+  }
+  
+  .gold-digger [hidden] {
+    display: none !important;
+  }
+  
+  .gold-digger .text-outline {
+    --outline-color: #140c06;
+    --outline-width: calc(var(--u) * 0.32);
+    paint-order: stroke fill;
+  }
+  
+  .gd-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+  }
+  
+  .gd-backdrop-image {
+    position: absolute;
+    inset: 0;
+    background-repeat: no-repeat;
+    background-size: cover;
+    background-position: center;
+  }
+  
+  .gd-backdrop-dim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(rgba(0, 0, 0, var(--dim-top, 0.2)), rgba(0, 0, 0, var(--dim-bottom, 0.5)));
+  }
+  
+  .gold-digger.is-boss-fight .gd-backdrop-dim {
+    background: linear-gradient(rgba(70, 0, 0, 0.4), rgba(30, 0, 0, 0.7));
+  }
+  
+  .gd-root {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    box-sizing: border-box;
+    width: 100cqw;
+    height: 100cqh;
+    display: grid;
+    grid-template-columns: calc(var(--u) * 30) minmax(0, 1fr) calc(var(--u) * 62);
+    grid-template-rows: minmax(0, 1fr);
+    gap: calc(var(--u) * 2);
+    padding: calc(var(--u) * 2);
+  }
+  
+  .gd-icon {
+    display: block;
+    object-fit: contain;
+  }
+  
+  .gd-card {
+    background: var(--panel);
+    border-radius: calc(var(--u) * 2);
+    box-shadow: inset 0 0 0 calc(var(--u) * 0.3) var(--panel-line);
+  }

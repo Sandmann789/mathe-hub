@@ -1,11 +1,14 @@
-import { BIOMES, BLOCKS_PER_ORE, STAT_BASE, UPGRADES } from "./config.js";
+import { BIOMES, BLOCKS_PER_ORE, UPGRADES, WORKERS, WORKER_SETTINGS } from "./config.js";
 import {
   ORES,
+  computeStat,
   getBlockCash,
   getBlockHp,
+  getBossCrystals,
   getBossHp,
-  getBossShards,
   getUpgradeCost,
+  getWorkerCost,
+  getWorkerDps,
 } from "./logic.js";
 
 function createSeed() {
@@ -13,9 +16,9 @@ function createSeed() {
 }
 
 export const gameState = {
-  cash: 100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000,
-  shards: 0,
-  cores: 0,
+  cash: 1e245,
+  crystals: 0,
+  stars: 0,
   oreIndex: 0,
   blockNumber: 1,
   blockHp: getBlockHp(0, 1),
@@ -24,17 +27,29 @@ export const gameState = {
   gate: null,
   boss: null,
   upgradeLevels: {},
+  workers: {},
 };
 
 export function getUpgradeLevel(id) {
   return gameState.upgradeLevels[id] ?? 0;
 }
 
+function collectModifiers(stat, levelOf) {
+  const modifiers = [];
+  for (const upgrade of UPGRADES) {
+    if (upgrade.stat !== stat) continue;
+    modifiers.push({ kind: upgrade.kind, amount: levelOf(upgrade.id) * upgrade.perLevel });
+  }
+  return modifiers;
+}
+
 export function getStat(stat) {
-  return UPGRADES.filter((upgrade) => upgrade.stat === stat).reduce(
-    (sum, upgrade) => sum + getUpgradeLevel(upgrade.id) * upgrade.perLevel,
-    STAT_BASE[stat],
-  );
+  return computeStat(stat, collectModifiers(stat, getUpgradeLevel));
+}
+
+export function getStatAfterBuy(upgrade) {
+  const levelOf = (id) => getUpgradeLevel(id) + (id === upgrade.id ? 1 : 0);
+  return computeStat(upgrade.stat, collectModifiers(upgrade.stat, levelOf));
 }
 
 export function isUpgradeMaxed(upgrade) {
@@ -55,6 +70,36 @@ export function buyUpgrade(id) {
   return true;
 }
 
+export function getWorkerCount(id) {
+  return gameState.workers[id] ?? 0;
+}
+
+export function getWorkerCurrentCost(worker) {
+  return getWorkerCost(worker, getWorkerCount(worker.id));
+}
+
+export function getWorkerOutput(worker, count = getWorkerCount(worker.id)) {
+  return getWorkerDps(worker, count) * getStat("workerPower");
+}
+
+export function getWorkerOutputAfterBuy(worker) {
+  return getWorkerOutput(worker, getWorkerCount(worker.id) + 1);
+}
+
+export function getTotalDps() {
+  return WORKERS.reduce((sum, worker) => sum + getWorkerOutput(worker), 0);
+}
+
+export function buyWorker(id) {
+  const worker = WORKERS.find((entry) => entry.id === id);
+  if (!worker) return false;
+  const cost = getWorkerCurrentCost(worker);
+  if (gameState[WORKER_SETTINGS.currency] < cost) return false;
+  gameState[WORKER_SETTINGS.currency] -= cost;
+  gameState.workers[id] = getWorkerCount(id) + 1;
+  return true;
+}
+
 export function isBossAvailable() {
   return gameState.blockNumber >= BLOCKS_PER_ORE && gameState.gate === null && gameState.boss === null;
 }
@@ -71,8 +116,9 @@ function enterOre(oreIndex) {
 }
 
 function winBoss() {
-  const shards = getBossShards(gameState.oreIndex);
-  gameState.shards += shards;
+  const base = getBossCrystals(gameState.oreIndex);
+  const crystals = Math.max(1, Math.floor(base * getStat("crystalGain")));
+  gameState.crystals += crystals;
   gameState.boss = null;
   const nextOre = gameState.oreIndex + 1;
   if (nextOre >= ORES.length) {
@@ -82,25 +128,37 @@ function winBoss() {
   } else {
     enterOre(nextOre);
   }
-  return shards;
+  return crystals;
 }
 
-export function hit() {
-  const damage = getStat("clickDamage");
+function dealDamage(damage) {
   if (gameState.boss) {
     gameState.boss.hp -= damage;
-    if (gameState.boss.hp <= 0) return { type: "boss-won", damage, shards: winBoss() };
-    return { type: "hit", damage };
+    if (gameState.boss.hp <= 0) return { type: "boss-won", crystals: winBoss() };
+    return { type: "hit" };
   }
   gameState.blockHp -= damage;
-  if (gameState.blockHp > 0) return { type: "hit", damage };
+  if (gameState.blockHp > 0) return { type: "hit" };
   const base = getBlockCash(gameState.oreIndex, gameState.blockNumber);
-  const cash = Math.max(1, Math.floor(base * (1 + getStat("cashBonus"))));
+  const cash = Math.max(1, Math.floor(base * getStat("cashGain")));
   gameState.cash += cash;
   if (gameState.blockNumber < BLOCKS_PER_ORE) gameState.blockNumber += 1;
   gameState.blockHp = getBlockHp(gameState.oreIndex, gameState.blockNumber);
   gameState.blockSeed = createSeed();
-  return { type: "block-broken", damage, cash };
+  return { type: "block-broken", cash };
+}
+
+export function hit() {
+  const crit = Math.random() < getStat("critChance");
+  const damage = getStat("clickDamage") * (crit ? getStat("critMultiplier") : 1);
+  return { ...dealDamage(damage), damage, crit };
+}
+
+export function tickWorkers(seconds) {
+  if (seconds <= 0) return null;
+  const dps = getTotalDps();
+  if (dps <= 0) return null;
+  return dealDamage(dps * seconds);
 }
 
 export function startBoss() {

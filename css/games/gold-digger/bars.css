@@ -1,0 +1,178 @@
+.gd-bar {
+    --bar-h: calc(var(--u) * 4.6);
+    position: relative;
+    box-sizing: border-box;
+    width: calc(var(--u) * 58);
+    height: var(--bar-h);
+    border: calc(var(--u) * 0.5) solid var(--frame);
+    border-radius: calc(var(--u) * 1.6);
+    background: var(--track);
+    box-shadow:
+      inset 0 calc(var(--u) * 0.5) 0 rgba(0, 0, 0, 0.55),
+      0 calc(var(--u) * 0.7) 0 var(--frame-deep);
+    overflow: hidden;
+  }
+  
+  .gd-bar-fill {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(#ffd23f, #f0982a);
+    transition: clip-path 0.1s linear;
+  }
+  
+  .gd-bar-fill::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 42%;
+    background: linear-gradient(rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0));
+  }
+  
+  .gd-bar-trail {
+    position: absolute;
+    inset: 0;
+    background: #ffe9b0;
+  }
+  
+  .gd-bar-stripes {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--tile-w) * -1);
+    width: calc(100% + var(--tile-w));
+    background: #fff;
+    opacity: var(--stripe-opacity, 0.2);
+    -webkit-mask-image: url("../../../assets/ui/progress-stripes.png");
+    mask-image: url("../../../assets/ui/progress-stripes.png");
+    -webkit-mask-size: var(--tile-w) var(--tile-h);
+    mask-size: var(--tile-w) var(--tile-h);
+    -webkit-mask-repeat: repeat;
+    mask-repeat: repeat;
+    animation: gd-stripes var(--stripe-speed, 48s) linear infinite;
+  }
+  
+  .gd-bar-shine {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 35%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+    animation: gd-shine 2.6s linear infinite;
+  }
+  
+  .gd-bar-text {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: calc(var(--u) * 2.4);
+  }
+  
+  .gd-hp {
+    --bar-h: calc(var(--u) * 5.4);
+    width: var(--col);
+  }
+  
+  .gd-hp .gd-bar-fill {
+    background: linear-gradient(#ff7a45, #e03a2f);
+  }
+  
+  .gold-digger.is-boss-fight .gd-hp .gd-bar-fill {
+    background: linear-gradient(#ff5d73, #b3122e);
+  }
+  
+  .gd-status-slot {
+    width: var(--col);
+    height: calc(var(--u) * 5.4);
+  }
+  
+  .gd-status-slot .gd-bar {
+    width: 100%;
+    height: 100%;
+  }
+  
+  .gd-timer .gd-bar-fill {
+    background: linear-gradient(#5ecbff, #1b8fd6);
+    transition: none;
+  }
+  
+  .gd-timer.is-urgent .gd-bar-fill {
+    background: linear-gradient(#ff7b7f, #d93f4c);
+  }
+  
+  .gd-progress::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      90deg,
+      transparent 0,
+      transparent calc(10% - var(--u) * 0.25),
+      rgba(0, 0, 0, 0.4) calc(10% - var(--u) * 0.25),
+      rgba(0, 0, 0, 0.4) 10%
+    );
+  }
+  
+  .gd-progress-row {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 1.2);
+  }
+  
+  .gd-progress-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+  }
+  
+  .gd-progress-wrap.is-ready::before {
+    content: "";
+    position: absolute;
+    inset: calc(var(--u) * -0.6);
+    border-radius: calc(var(--u) * 2);
+    box-shadow: 0 0 calc(var(--u) * 2.4) rgba(240, 152, 42, 0.9);
+    pointer-events: none;
+    animation: gd-glow 0.9s ease-in-out infinite alternate;
+  }
+  
+  .gd-boss-badge {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--u) * 0.8);
+    width: calc(var(--u) * 14);
+    height: 100%;
+    border-radius: calc(var(--u) * 1.6);
+    background: var(--track);
+    box-shadow:
+      inset 0 0 0 calc(var(--u) * 0.5) var(--frame),
+      0 calc(var(--u) * 0.7) 0 var(--frame-deep);
+  }
+  
+  .gd-boss-badge.is-ready,
+  .gd-boss-badge.is-active {
+    background: #c93a2c;
+  }
+  
+  .gd-boss-badge.is-done {
+    background: #3f8f3a;
+  }
+  
+  .gd-boss-icon {
+    width: calc(var(--u) * 3.6);
+    height: calc(var(--u) * 3.6);
+  }
+  
+  .gd-boss-badge-text {
+    font-size: calc(var(--u) * 2.4);
+  }

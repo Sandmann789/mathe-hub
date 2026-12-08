@@ -1,0 +1,108 @@
+.gd-btn,
+.gd-upgrade {
+  isolation: isolate;
+}
+
+.gd-btn {
+  --face: var(--hot);
+  --base: var(--hot-dark);
+  position: relative;
+  border: 0;
+  cursor: pointer;
+  color: #fff;
+  font: inherit;
+  border-radius: calc(var(--u) * 1.6);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--face) 80%, white), var(--face));
+  box-shadow:
+    inset 0 calc(var(--u) * 0.3) 0 rgba(255, 255, 255, 0.3),
+    0 calc(var(--u) * 0.6) 0 var(--base);
+}
+
+.gd-btn:active:not(:disabled) {
+  transform: translateY(calc(var(--u) * 0.4));
+  box-shadow:
+    inset 0 calc(var(--u) * 0.3) 0 rgba(255, 255, 255, 0.3),
+    0 calc(var(--u) * 0.2) 0 var(--base);
+}
+
+.gd-btn:disabled {
+  --face: #6d625a;
+  --base: #40372f;
+  cursor: not-allowed;
+}
+
+.gd-btn-back {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.gd-btn:disabled .gd-bar-stripes {
+  opacity: 0.08;
+  animation-play-state: paused;
+}
+
+.gd-btn:disabled .gd-bar-shine {
+  display: none;
+}
+
+.gd-side {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 2);
+}
+
+.gd-back {
+  --face: #7a5af0;
+  --base: #432a9e;
+  align-self: flex-start;
+  padding: calc(var(--u) * 1.1) calc(var(--u) * 2.6);
+  font-size: calc(var(--u) * 2.6);
+}
+
+.gd-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 1.4);
+  padding: calc(var(--u) * 0.6) calc(var(--u) * 2);
+}
+
+.gd-action-icon {
+  width: calc(var(--u) * 4.8);
+  height: calc(var(--u) * 4.8);
+}
+
+.gd-action-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.gd-action-label {
+  font-size: calc(var(--u) * 3.2);
+  line-height: 1.1;
+}
+
+.gd-action-sub {
+  font-size: calc(var(--u) * 2);
+  line-height: 1.1;
+}
+
+.gd-boss {
+  --face: #d9473a;
+  --base: #8a2218;
+}
+
+.gd-boss:not(:disabled) {
+  animation: gd-pulse 1.1s ease-in-out infinite;
+}
+
+.gd-biome-buy {
+  --face: #f0982a;
+  --base: #a85d0a;
+}

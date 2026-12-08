@@ -6,6 +6,12 @@ function clipFor(fraction, vertical) {
   return vertical ? `inset(0 0 ${hidden}% 0)` : `inset(0 ${hidden}% 0 0)`;
 }
 
+export function createStripeBack(className = "") {
+  const back = createNode("div", `gd-btn-back ${className}`.trim());
+  back.append(createNode("div", "gd-bar-stripes"), createNode("div", "gd-bar-shine"));
+  return back;
+}
+
 export function createBar(className, withTrail = false) {
   const node = createNode("div", `gd-bar ${className}`);
   const trail = withTrail ? createNode("div", "gd-bar-trail") : null;

@@ -1,0 +1,23 @@
+.gd-amount {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25em;
+    vertical-align: middle;
+  }
+  
+  .gd-amount-icon {
+    flex: none;
+    width: 1.15em;
+    height: 1.15em;
+  }
+  
+  .gd-upgrade-label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.1;
+  }
+  
+  .gd-upgrade-label .gd-amount {
+    font-size: 0.75em;
+  }
