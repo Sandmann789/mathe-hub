@@ -132,6 +132,8 @@ export async function exportOwnData(userId: string) {
     },
   });
 
+  const social = await exportSocialData(userId);
+
   await writeAuditLog({
     actorId: userId,
     action: AuditAction.privacy_export,
@@ -144,7 +146,103 @@ export async function exportOwnData(userId: string) {
   return {
     exportedAt: new Date().toISOString(),
     notice: "Passwort-Hashes und TOTP-Geheimnisse sind nicht enthalten.",
-    data: user,
+    data: { ...user, social },
+  };
+}
+
+/** Freunde, Blockierungen, eigene Meldungen, Benachrichtigungen, Bestenlisten und Duelle. */
+async function exportSocialData(userId: string) {
+  const [settings, friendships, blocks, reports, notifications, scores, invites, matches] = await Promise.all([
+    prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: {
+        friendSearchVisible: true,
+        friendHideOnline: true,
+        profileShowWallet: true,
+        leaderboardGlobalOptIn: true,
+        leaderboardHidden: true,
+      },
+    }),
+    prisma.friendship.findMany({
+      where: { OR: [{ userLowId: userId }, { userHighId: userId }] },
+      select: {
+        status: true,
+        requesterId: true,
+        requestedAt: true,
+        respondedAt: true,
+        acceptedAt: true,
+        cooldownUntil: true,
+        userLow: { select: { id: true, username: true } },
+        userHigh: { select: { id: true, username: true } },
+      },
+    }),
+    prisma.userBlock.findMany({
+      where: { blockerId: userId },
+      select: { createdAt: true, blocked: { select: { username: true } } },
+    }),
+    prisma.userReport.findMany({
+      where: { reporterId: userId },
+      select: { reason: true, message: true, status: true, createdAt: true, reported: { select: { username: true } } },
+    }),
+    prisma.notification.findMany({
+      where: { userId },
+      select: { type: true, payload: true, readAt: true, createdAt: true },
+    }),
+    prisma.leaderboardScore.findMany({
+      where: { userId },
+      select: { gameId: true, metric: true, periodKey: true, value: true, updatedAt: true },
+    }),
+    prisma.duelInvite.findMany({
+      where: { OR: [{ fromUserId: userId }, { toUserId: userId }] },
+      select: {
+        gameId: true,
+        status: true,
+        createdAt: true,
+        fromUser: { select: { username: true } },
+        toUser: { select: { username: true } },
+      },
+    }),
+    prisma.matchPlayer.findMany({
+      where: { userId },
+      select: {
+        role: true,
+        outcome: true,
+        score: true,
+        rewardCoins: true,
+        match: { select: { gameId: true, status: true, createdAt: true, durationMs: true } },
+      },
+    }),
+  ]);
+
+  return {
+    settings,
+    friendships: friendships.map((row) => ({
+      with: row.userLow.id === userId ? row.userHigh.username : row.userLow.username,
+      status: row.status,
+      sentByMe: row.requesterId === userId,
+      requestedAt: row.requestedAt,
+      respondedAt: row.respondedAt,
+      acceptedAt: row.acceptedAt,
+      cooldownUntil: row.cooldownUntil,
+    })),
+    blocked: blocks.map((row) => ({ username: row.blocked.username, since: row.createdAt })),
+    reportsFiled: reports.map((row) => ({
+      reported: row.reported.username,
+      reason: row.reason,
+      message: row.message,
+      status: row.status,
+      createdAt: row.createdAt,
+    })),
+    notifications,
+    leaderboard: scores,
+    duelInvites: invites.map((row) => ({
+      from: row.fromUser.username,
+      to: row.toUser.username,
+      gameId: row.gameId,
+      status: row.status,
+      createdAt: row.createdAt,
+    })),
+    matches,
   };
 }
 
@@ -189,6 +287,19 @@ export async function deleteOwnAccount(input: {
 
     await tx.activityEvent.deleteMany({ where: { userId: user.id } });
 
+    // Freunde, Blockierungen, Benachrichtigungen (eigene und solche über mich), Bestenlisten, Einladungen
+    await tx.friendship.deleteMany({
+      where: { OR: [{ userLowId: user.id }, { userHighId: user.id }, { requesterId: user.id }] },
+    });
+    await tx.userBlock.deleteMany({ where: { OR: [{ blockerId: user.id }, { blockedId: user.id }] } });
+    await tx.notification.deleteMany({
+      where: { OR: [{ userId: user.id }, { payload: { contains: `"fromUserId":"${user.id}"` } }] },
+    });
+    await tx.leaderboardScore.deleteMany({ where: { userId: user.id } });
+    await tx.duelInvite.deleteMany({ where: { OR: [{ fromUserId: user.id }, { toUserId: user.id }] } });
+    // Eigene Meldungen bleiben für die Moderation, aber ohne Bezug zu mir
+    await tx.userReport.updateMany({ where: { reporterId: user.id }, data: { reporterId: null } });
+
     await tx.user.update({
       where: { id: user.id },
       data: {
@@ -209,6 +320,10 @@ export async function deleteOwnAccount(input: {
         privacyVersion: null,
         acceptedAt: null,
         forcePasswordReset: true,
+        friendSearchVisible: false,
+        friendHideOnline: true,
+        profileShowWallet: false,
+        leaderboardGlobalOptIn: false,
       },
     });
   });

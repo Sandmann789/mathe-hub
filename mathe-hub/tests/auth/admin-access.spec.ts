@@ -31,7 +31,7 @@ describe("Admin-Zugriffsschutz", () => {
     const pageResponse = await playerAgent.get("/admin");
     expect([403, 404]).toContain(pageResponse.status);
 
-    const csrf = await getCsrf(playerAgent, "/lobby");
+    const csrf = await getCsrf(playerAgent, "/konto");
     const apiResponse = await playerAgent
       .post("/api/admin/keys")
       .set("x-csrf-token", csrf)

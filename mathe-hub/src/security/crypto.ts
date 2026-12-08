@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
-import { Algorithm, hash, hashSync, verify } from "@node-rs/argon2";
+import { Algorithm, hash, verify } from "@node-rs/argon2";
 import { env } from "../config/env.js";
+import { span } from "../perf/timing.js";
 
 const ARGON_OPTIONS = {
   algorithm: Algorithm.Argon2id,
@@ -10,14 +11,16 @@ const ARGON_OPTIONS = {
   outputLen: 32,
 } as const;
 
-const DUMMY_PASSWORD = "dummy-password-for-timing-check";
-const DUMMY_HASH = hashSync(
-  crypto
-    .createHmac("sha256", env.PASSWORD_PEPPER)
-    .update(DUMMY_PASSWORD, "utf8")
-    .digest("hex"),
-  ARGON_OPTIONS,
-);
+/**
+ * Fester Argon2id-Hash eines zufälligen, verworfenen Werts mit exakt den
+ * ARGON_OPTIONS-Parametern. Die Prüfung dagegen kostet genauso lange wie gegen
+ * einen echten Hash (Timing-Schutz für unbekannte Benutzernamen), ohne beim
+ * Kaltstart synchron einen Hash berechnen zu müssen. Bei Änderung der
+ * Parameter neu erzeugen – der Test in tests/auth/performance.spec.ts prüft das.
+ */
+export const DUMMY_HASH =
+  "$argon2id$v=19$m=19456,t=2,p=1$iyc4rfbV5p/BJXIyTfs4jw$wjxRhxUYLz0OehD8faHLVLfYwMGZy+En3V4wrKwlyX4";
+export const ARGON_PARAMS_TAG = `m=${ARGON_OPTIONS.memoryCost},t=${ARGON_OPTIONS.timeCost},p=${ARGON_OPTIONS.parallelism}`;
 
 const REGISTRATION_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const RESERVED_USERNAMES = new Set([
@@ -51,22 +54,22 @@ function pepperPassword(password: string): string {
 }
 
 export async function hashPassword(password: string): Promise<string> {
-  return hash(pepperPassword(password), ARGON_OPTIONS);
+  return span("argonHash", () => hash(pepperPassword(password), ARGON_OPTIONS));
 }
 
 export async function verifyPassword(
   passwordHash: string,
   password: string,
 ): Promise<boolean> {
-  return verify(passwordHash, pepperPassword(password), ARGON_OPTIONS);
+  return span("argonVerify", () => verify(passwordHash, pepperPassword(password), ARGON_OPTIONS));
 }
 
 export async function verifyPasswordWithDummyHash(password: string): Promise<void> {
-  await verify(DUMMY_HASH, pepperPassword(password), ARGON_OPTIONS);
+  await span("argonVerify", () => verify(DUMMY_HASH, pepperPassword(password), ARGON_OPTIONS));
 }
 
 export function passwordNeedsRehash(passwordHash: string): boolean {
-  return !passwordHash.includes("m=19456,t=2,p=1");
+  return !passwordHash.includes(`$${ARGON_PARAMS_TAG}$`);
 }
 
 export function generateSessionToken(): string {

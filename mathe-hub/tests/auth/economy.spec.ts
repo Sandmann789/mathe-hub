@@ -239,7 +239,7 @@ describe("Economy – zentrale Buchung", () => {
     const { app, playerAgent, user } = await registerPlayer("KeinAdminEco");
     await loginUser(playerAgent, { username: "KeinAdminEco" });
 
-    const csrf = await getCsrf(playerAgent, "/lobby");
+    const csrf = await getCsrf(playerAgent, "/konto");
 
     const adjust = await playerAgent
       .post("/api/admin/economy/adjust")

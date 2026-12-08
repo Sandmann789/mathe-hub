@@ -4,9 +4,31 @@ import { env } from "../config/env.js";
 
 const CSRF_COOKIE_NAME = "mathehub-csrf";
 
+/** Dateien hinter /app, bei denen kein neues CSRF-Cookie nötig ist. */
+function isCacheableAppAsset(path: string): boolean {
+  return (
+    path.startsWith("/app/dist/") ||
+    path.startsWith("/app/assets/") ||
+    path.startsWith("/app/css/") ||
+    path.startsWith("/app/js/")
+  );
+}
+
 export function ensureCsrfCookie(request: Request, response: Response, next: NextFunction) {
-  const value = request.authSession?.csrfToken ?? randomBytes(24).toString("base64url");
-  response.cookie(CSRF_COOKIE_NAME, value, {
+  const existing =
+    typeof request.cookies?.[CSRF_COOKIE_NAME] === "string"
+      ? request.cookies[CSRF_COOKIE_NAME]
+      : null;
+  const desired = request.authSession?.csrfToken ?? existing ?? randomBytes(24).toString("base64url");
+
+  // Gehashte App-Dateien: Cookie nur setzen, wenn es fehlt – sonst verhindert
+  // Set-Cookie das Browser-Caching (private, immutable).
+  if (isCacheableAppAsset(request.path) && existing === desired) {
+    next();
+    return;
+  }
+
+  response.cookie(CSRF_COOKIE_NAME, desired, {
     httpOnly: false,
     sameSite: "strict",
     secure: env.COOKIE_SECURE,

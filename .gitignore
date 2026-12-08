@@ -4,6 +4,7 @@ mathe-hub/node_modules/
 
 # Vercel Build-Ausgabe (wird beim Deploy erzeugt)
 public/
+!mathe-hub/public/
 
 # Geheimnisse / lokale Env
 .env
@@ -30,4 +31,6 @@ Thumbs.db
 .vercel
 
 mathe-hub/vercel-out/
+# Gebündelter App-Bereich (wird beim Deploy von scripts/build-spa.mjs erzeugt)
+mathe-hub/spa/spiele/dist/
 

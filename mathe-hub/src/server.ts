@@ -3,15 +3,24 @@ import { env } from "./config/env.js";
 import { createApp } from "./app.js";
 import { prisma } from "./db/prisma.js";
 import { runRetentionCleanup } from "./services/cleanupService.js";
+import { runSocialCleanup } from "./services/socialCleanup.js";
+import { cleanupDuels } from "./services/duelService.js";
 
 const app = createApp();
 const server = createServer(app);
 
+/** Lokal läuft der Cleanup im Prozess; auf Vercel übernimmt das der Cron-Job. */
+async function runAllCleanup() {
+  await runRetentionCleanup();
+  await runSocialCleanup();
+  await cleanupDuels();
+}
+
 async function start() {
   await prisma.$connect();
-  await runRetentionCleanup();
+  await runAllCleanup();
   setInterval(() => {
-    void runRetentionCleanup().catch((error) => console.error(error));
+    void runAllCleanup().catch((error) => console.error(error));
   }, 24 * 60 * 60_000);
 
   server.listen(env.PORT, () => {

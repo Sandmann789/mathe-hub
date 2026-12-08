@@ -111,7 +111,7 @@ if (consentForm) {
           acceptPrivacy: values.acceptPrivacy === "on",
         }),
       });
-      window.location.href = result.redirectTo || "/lobby";
+      window.location.href = result.redirectTo || "/konto";
     } catch (error) {
       status.textContent = error.message;
     }
@@ -193,7 +193,12 @@ if (consentForm) {
     });
   }
 
-  sendHeartbeat().catch(() => {});
-  loadWallet().catch(() => {});
-  loadAlerts().catch(() => {});
+  // Wallet und Hinweise zuerst; Heartbeat erst danach, damit er den ersten Aufbau nicht blockiert.
+  Promise.all([loadWallet(), loadAlerts()])
+    .catch(() => {})
+    .finally(() => {
+      window.setTimeout(() => {
+        sendHeartbeat().catch(() => {});
+      }, 0);
+    });
 }

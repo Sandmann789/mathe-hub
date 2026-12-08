@@ -24,42 +24,48 @@ Produktionsreifes Registrierungs- und Anmeldesystem fuer `mathe-hub` mit:
 |   `-- migrations
 |       `-- 0001_init
 |           `-- migration.sql
-|-- public
+|-- public                  (ohne Login abrufbar)
 |   |-- css
-|   |   `-- app.css
-|   `-- js
+|   |   |-- app.css           (Konto-Seite und Admin-Dashboard)
+|   |   `-- site.css          (öffentliche Seiten und Rechtstexte)
+|   |-- img
+|   |   |-- formeln.svg
+|   |   `-- koordinatensystem.svg
+|   |-- js
+|   |   |-- auth.js
+|   |   |-- cookies.js
+|   |   |-- hintergrund.js
+|   |   `-- password-toggle.js
+|   |-- favicon.svg
+|   |-- apple-touch-icon.png
+|   `-- robots.txt
+|-- private
+|   `-- js                    (nur mit Login: /js/konto.js, /js/admin.js)
 |       |-- admin.js
-|       |-- auth.js
-|       `-- lobby.js
+|       `-- konto.js
 |-- src
 |   |-- app.ts
 |   |-- server.ts
-|   |-- config
-|   |   `-- env.ts
-|   |-- db
-|   |   `-- prisma.ts
 |   |-- middleware
 |   |   |-- auth.ts
+|   |   |-- sessionCache.ts
 |   |   `-- rateLimit.ts
-|   |-- security
-|   |   |-- crypto.ts
-|   |   |-- csrf.ts
-|   |   `-- totp.ts
 |   |-- services
-|   |   |-- adminService.ts
-|   |   |-- auditService.ts
-|   |   `-- authService.ts
-|   `-- utils
-|       `-- html.ts
+|   |   |-- authService.ts
+|   |   |-- backgroundTasks.ts
+|   |   `-- ...
+|   `-- perf
+|       `-- timing.ts          (abschaltbar: PERF_TIMING=true)
+|-- scripts
+|   |-- build-spa.mjs
+|   `-- perf-measure.ts
+|-- docs
+|   `-- PERFORMANCE.md
 `-- tests
     |-- setup.ts
     `-- auth
-        |-- admin-access.spec.ts
-        |-- admin-setup.spec.ts
-        |-- bruteforce.spec.ts
-        |-- helpers.ts
-        |-- register-race.spec.ts
-        `-- register.spec.ts
+        |-- performance.spec.ts
+        `-- ...
 ```
 
 ## Schnellstart lokal
@@ -123,19 +129,50 @@ npm run db:migrate
 
 4. Anwendung hinter HTTPS-Reverse-Proxy betreiben und `TRUST_PROXY=true` setzen, falls z. B. Nginx oder Caddy davor steht.
 
+## Performance (Vercel + Neon)
+
+Kurzfassung der Optimierungen (Details und Vorher/Nachher: `docs/PERFORMANCE.md`):
+
+- Function-Region **`fra1`** (Frankfurt) in `vercel.json` – gleiche Region wie Neon.
+- Session-Prüfung nicht für öffentliche Dateien; kurzlebiger Session-Cache für GET (TTL 10 s).
+- Audit/Activity/`lastLogin` nach der Antwort (`waitUntil`), Fehlversuche und Session-Erstellung bleiben synchron.
+- App nach dem Login als Bundle mit Content-Hash (`npm run build:spa`, läuft im Vercel-Build).
+- Argon2id bleibt beim OWASP-Minimum (`m=19 MiB, t=2, p=1`), nativ via `@node-rs/argon2`.
+- Kein Keepalive gegen Neon; bei kaltem Start zeigt das Frontend „Verbinde …“.
+
+Im Vercel-Dashboard prüfen: Function-Region `fra1`, `DATABASE_URL` = gepoolte Neon-URL (Frankfurt),
+`DATABASE_URL_UNPOOLED` gesetzt. Messung lokal: `npm run perf:measure`. Server-Timing nur mit `PERF_TIMING=true`.
+
 ## Wichtige Routen
 
 - `/setup?token=...` einmaliges Admin-Setup
-- `/register` Spieler-Registrierung
-- `/login` Spieler-Login
-- `/admin-login` Admin-Login
-- `/lobby` geschuetzte Spieler-Startseite
+- `/register` Konto erstellen (mit Zugangscode)
+- `/login` Anmelden
+- `/admin-login` Admin-Anmeldung
+- `/app/` geschuetzter Bereich nach dem Login (alte Adresse `/spiele/...` leitet per 301 weiter)
+- `/konto` Konto- und Datenschutz-Seite (alte Adresse `/lobby` leitet per 301 weiter)
 - `/admin` Admin-Dashboard
 - `/impressum`, `/datenschutz`, `/nutzungsbedingungen`, `/jugendschutz`, `/virtuelle-waehrung`, `/schulnutzung`, `/cookies` Rechtstexte (Entwuerfe, oeffentlich)
 - `/privacy` Redirect auf `/datenschutz`
 - Spieler: Datenexport, Selbstloeschung, Betroffenenanfrage (`/api/me/*`)
 - Admin: Bereich „Recht & Datenschutz“ (`/api/admin/legal`)
 - Uebergabe: `docs/FAKTENBLATT.md`, `docs/RECHTS-TODO.md`
+
+## Oeffentliche Seiten
+
+Startseite, Anmelden, Konto erstellen, Admin-Anmeldung, Setup und Fehlerseiten erscheinen
+neutral als „Mathe Hub“ (`renderPublicPage` in `src/utils/html.ts`, Stil in `public/css/site.css`).
+
+- Hintergrund: Millimeterpapier per CSS, Koordinatensystem mit Funktionsgraphen und
+  Formeln als eigene SVG-Dateien (`public/img/`), als CSS-Maske eingefaerbt. Hell/Dunkel ueber
+  `prefers-color-scheme`. Die Formeln driften langsam; ohne Bewegung bei
+  `prefers-reduced-motion`, pausiert im Hintergrund-Tab und bei Datensparmodus (`public/js/hintergrund.js`).
+- Keine externen Dienste, Schriften oder Bilder; CSP unveraendert.
+- `robots.txt` sperrt alles, jede Seite traegt `noindex, nofollow`.
+- TOTP-Anzeigename in Authenticator-Apps: „Mathe Hub“ (nur bei neuen Einrichtungen sichtbar,
+  bestehende Codes bleiben gueltig).
+- `tests/auth/public-pages.spec.ts` prueft die Ausgabe auf verbotene Begriffe (Liste im Test).
+- Die statischen Fallback-Seiten (`scripts/static-pages.mjs`) nutzen dasselbe Markup.
 
 ## Neue Admin-API-Uebersicht
 
@@ -194,6 +231,7 @@ Abgedeckt sind:
 - Brute-Force-Sperre
 - Bann sperrt sofort und beendet Sessions
 - Economy-Ledger mit Idempotency und Negativschutz
+- neutrale oeffentliche Seiten (keine verbotenen Begriffe, noindex, kein Inline-JS, Weiterleitungen)
 
 ## Security-Checkliste
 

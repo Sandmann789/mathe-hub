@@ -1,6 +1,7 @@
 import { cpSync, mkdirSync, rmSync, existsSync, writeFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
+import { STATIC_ASSETS } from "../mathe-hub/scripts/static-pages.mjs";
 
 const root = process.cwd();
 const out = join(root, "public");
@@ -45,6 +46,14 @@ copy("css/app.css", "css/app.css");
 copy("css/legal.css", "css/legal.css");
 copy("js/auth.js", "js/auth.js");
 copy("js/cookies.js", "js/cookies.js");
+
+// Neutrales Design der Auth-Seiten aus dem Backend übernehmen
+for (const asset of STATIC_ASSETS) {
+  const target = join(out, asset);
+  if (!existsSync(target)) {
+    copy(join("mathe-hub", "public", asset), asset);
+  }
+}
 
 // Spiele-SPA unter /spiele (ohne Auth-Root-Dateien vermischen)
 mkdirSync(join(out, "spiele"), { recursive: true });

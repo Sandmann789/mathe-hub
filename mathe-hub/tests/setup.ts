@@ -3,13 +3,15 @@ import fs from "node:fs";
 import path from "node:path";
 
 const rootDir = path.resolve(__dirname, "..");
-const testDbPath = path.join(rootDir, "test.db");
+/** Eigener Dateiname erlaubt parallele Testläufe, ohne sich die Datenbank zu teilen. */
+const testDbFile = process.env.TEST_DB_FILE ?? "test.db";
+const testDbPath = path.join(rootDir, testDbFile);
 
 process.chdir(rootDir);
 process.env.NODE_ENV = "test";
 process.env.PORT = "3100";
 process.env.APP_ORIGIN = "http://localhost:3100";
-process.env.DATABASE_URL = "file:./test.db";
+process.env.DATABASE_URL = `file:./${testDbFile}`;
 process.env.SESSION_COOKIE_NAME = "__Host-mathehub-session";
 process.env.SESSION_SECRET = "test-session-secret-which-is-long-enough-123456";
 process.env.PASSWORD_PEPPER = "test-password-pepper-which-is-long-enough-1234";
@@ -26,10 +28,26 @@ process.env.ADMIN_IDLE_MINUTES = "30";
 process.env.ADMIN_ABSOLUTE_HOURS = "12";
 process.env.USER_IDLE_DAYS = "7";
 process.env.USER_ABSOLUTE_DAYS = "30";
+process.env.GAME_SERVER_PUBLIC_URL = "http://localhost:3200";
+process.env.GAME_SERVER_INTERNAL_URL = "http://127.0.0.1:9";
+process.env.GAME_JOIN_SECRET = "test-game-join-secret-which-is-long-enough-1234";
+process.env.GAME_RESULT_SECRET = "test-game-result-secret-which-is-long-enough-123";
+process.env.CRON_SECRET = "test-cron-secret-1234567890";
 
 async function resetDatabase() {
   const { prisma } = await import("../src/db/prisma.js");
   const client = prisma as unknown as Record<string, { deleteMany: () => Promise<unknown> }>;
+  await client.serverRequestNonce.deleteMany();
+  await client.matchPlayer.deleteMany();
+  await client.duelInvite.deleteMany();
+  await client.match.deleteMany();
+  await client.leaderboardScore.deleteMany();
+  await client.notification.deleteMany();
+  await client.userReport.deleteMany();
+  await client.userBlock.deleteMany();
+  await client.friendship.deleteMany();
+  await client.rateLimitBucket.deleteMany();
+  await client.appSetting.deleteMany();
   await client.reAuthToken.deleteMany();
   await client.privacyRequest.deleteMany();
   await client.economyTransaction.deleteMany();
@@ -98,11 +116,21 @@ beforeAll(async () => {
   await installSqliteNonNegativeGuards();
 });
 
+/** Hintergrund-Schreibzugriffe abschließen und Session-Zwischenspeicher leeren. */
+async function settleBackground() {
+  const { flushBackgroundTasks } = await import("../src/services/backgroundTasks.js");
+  const { clearSessionCache } = await import("../src/middleware/sessionCache.js");
+  await flushBackgroundTasks();
+  clearSessionCache();
+}
+
 beforeEach(async () => {
+  await settleBackground();
   await resetDatabase();
 });
 
 afterEach(async () => {
+  await settleBackground();
   await resetDatabase();
 });
 

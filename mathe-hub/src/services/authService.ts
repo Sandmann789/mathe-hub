@@ -35,7 +35,13 @@ import {
   verifyTotpToken,
 } from "../security/totp.js";
 import { getLoginProtectionState, sleepMs } from "../middleware/rateLimit.js";
-import { writeAuditLog } from "./auditService.js";
+import { writeAuditLog, writeAuditLogInBackground } from "./auditService.js";
+import { runInBackground } from "./backgroundTasks.js";
+import {
+  invalidateCachedSession,
+  invalidateCachedSessionsOfUser,
+} from "../middleware/sessionCache.js";
+import { span } from "../perf/timing.js";
 import {
   PRIVACY_VERSION,
   TERMS_VERSION,
@@ -166,14 +172,16 @@ async function recordLoginAttempt(input: {
   success: boolean;
   userId?: string;
 }) {
-  await prisma.loginAttempt.create({
-    data: {
-      usernameLower: normalizeUsername(input.username),
-      userId: input.userId,
-      ipHash: hashIp(input.ip),
-      success: input.success,
-    },
-  });
+  await span("loginAttempt", () =>
+    prisma.loginAttempt.create({
+      data: {
+        usernameLower: normalizeUsername(input.username),
+        userId: input.userId,
+        ipHash: hashIp(input.ip),
+        success: input.success,
+      },
+    }),
+  );
 }
 
 async function rehashPasswordIfNeeded(user: Pick<User, "id" | "passwordHash">, password: string) {
@@ -294,7 +302,7 @@ export async function registerUser(input: {
   assertPasswordStrength(parsed.password, 12);
 
   if (isReservedUsername(parsed.username)) {
-    throw new Error("Dieser Username ist reserviert.");
+    throw new Error("Dieser Benutzername ist reserviert.");
   }
 
   if (parsed.underMinAge && env.LEGAL_MIN_AGE > 0) {
@@ -304,9 +312,11 @@ export async function registerUser(input: {
   const usernameLower = normalizeUsername(parsed.username);
   const keyHash = hashValue(canonicalizeRegistrationKey(parsed.registrationKey));
   const now = new Date();
+  // Hash vor der Transaktion berechnen: die Serializable-Transaktion bleibt so kurz offen.
+  const passwordHash = await hashPassword(parsed.password);
 
   try {
-    const user = await prisma.$transaction(
+    const user = await span("registerTx", () => prisma.$transaction(
       async (tx) => {
         const existingUser = await tx.user.findUnique({
           where: { usernameLower },
@@ -333,7 +343,7 @@ export async function registerUser(input: {
           data: {
             username: parsed.username.trim(),
             usernameLower,
-            passwordHash: await hashPassword(parsed.password),
+            passwordHash,
             role: UserRole.user,
             termsVersion: TERMS_VERSION,
             privacyVersion: PRIVACY_VERSION,
@@ -372,9 +382,9 @@ export async function registerUser(input: {
       {
         isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
       },
-    );
+    ));
 
-    await writeAuditLog({
+    writeAuditLogInBackground({
       actorId: user.id,
       action: AuditAction.user_registered,
       targetType: "user",
@@ -383,32 +393,34 @@ export async function registerUser(input: {
       ipHash: hashIp(input.ip),
     });
 
-    await prisma.activityEvent.create({
-      data: {
-        userId: user.id,
-        type: "register",
-        detail: "Account erstellt",
-      },
-    });
+    runInBackground("register:activity", () =>
+      prisma.activityEvent.create({
+        data: {
+          userId: user.id,
+          type: "register",
+          detail: "Account erstellt",
+        },
+      }),
+    );
 
     return user;
   } catch (error) {
-    await writeAuditLog({
+    writeAuditLogInBackground({
       action: AuditAction.registration_failed,
       detail: "Registrierung fehlgeschlagen",
       ipHash: hashIp(input.ip),
     });
 
     if (error instanceof Error && error.message === "INVALID_KEY") {
-      throw new Error("Ungueltiger oder bereits verwendeter Schluessel");
+      throw new Error("Ungültiger oder bereits verwendeter Zugangscode");
     }
 
     if (error instanceof Error && error.message === "USERNAME_EXISTS") {
-      throw new Error("Username ist bereits vergeben.");
+      throw new Error("Benutzername ist bereits vergeben.");
     }
 
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-      throw new Error("Username ist bereits vergeben.");
+      throw new Error("Benutzername ist bereits vergeben.");
     }
 
     throw error;
@@ -425,7 +437,16 @@ export async function login(input: {
   kind: "admin" | "user";
 }) {
   const parsed = loginSchema.parse(input);
-  const protection = await getLoginProtectionState(parsed.username, input.ip);
+  // Rate-Limit-Zählung und Nutzersuche sind unabhängig → ein gemeinsamer DB-Roundtrip.
+  // Das Ergebnis der Suche wird erst nach bestandener Sperrprüfung verwendet.
+  const [protection, user] = await Promise.all([
+    span("rateLimit", () => getLoginProtectionState(parsed.username, input.ip)),
+    span("userLookup", () =>
+      prisma.user.findUnique({
+        where: { usernameLower: normalizeUsername(parsed.username) },
+      }),
+    ),
+  ]);
 
   if (protection.delayMs > 0) {
     await sleepMs(protection.delayMs);
@@ -435,18 +456,15 @@ export async function login(input: {
     throw new Error("Zu viele Fehlversuche. Bitte spaeter erneut versuchen.");
   }
 
-  const user = await prisma.user.findUnique({
-    where: { usernameLower: normalizeUsername(parsed.username) },
-  });
-
   if (!user) {
     await verifyPasswordWithDummyHash(parsed.password);
+    // Fehlversuch synchron speichern: das Rate-Limit muss sofort greifen.
     await recordLoginAttempt({
       username: parsed.username,
       ip: input.ip,
       success: false,
     });
-    await writeAuditLog({
+    writeAuditLogInBackground({
       action:
         input.kind === "admin"
           ? AuditAction.admin_login_failed
@@ -454,7 +472,7 @@ export async function login(input: {
       detail: "Unbekannter Username",
       ipHash: protection.ipHash,
     });
-    throw new Error("Username oder Passwort falsch");
+    throw new Error("Benutzername oder Passwort falsch");
   }
 
   if (user.role !== (input.kind === "admin" ? UserRole.admin : UserRole.user)) {
@@ -465,7 +483,7 @@ export async function login(input: {
       success: false,
       userId: user.id,
     });
-    throw new Error("Username oder Passwort falsch");
+    throw new Error("Benutzername oder Passwort falsch");
   }
 
   if (user.status !== UserStatus.active) {
@@ -494,7 +512,7 @@ export async function login(input: {
           : "voruebergehend";
       throw new Error(`Account gesperrt (${activeBan.category}, ${untilText}).`);
     }
-    throw new Error("Username oder Passwort falsch");
+    throw new Error("Benutzername oder Passwort falsch");
   }
 
   let passwordOk = false;
@@ -511,7 +529,7 @@ export async function login(input: {
       success: false,
       userId: user.id,
     });
-    await writeAuditLog({
+    writeAuditLogInBackground({
       actorId: user.id,
       action:
         input.kind === "admin"
@@ -520,7 +538,7 @@ export async function login(input: {
       detail: "Falsches Passwort",
       ipHash: protection.ipHash,
     });
-    throw new Error("Username oder Passwort falsch");
+    throw new Error("Benutzername oder Passwort falsch");
   }
 
   if (user.role === UserRole.admin) {
@@ -545,7 +563,7 @@ export async function login(input: {
         success: false,
         userId: user.id,
       });
-      throw new Error("Username oder Passwort falsch");
+      throw new Error("Benutzername oder Passwort falsch");
     }
 
     if (backupIndex !== -1) {
@@ -559,38 +577,47 @@ export async function login(input: {
     }
   }
 
-  await prisma.session.updateMany({
-    where: {
-      userId: user.id,
-      revokedAt: null,
-    },
-    data: {
-      revokedAt: new Date(),
-    },
+  const createdSession = await span("sessionCreate", async () => {
+    invalidateCachedSessionsOfUser(user.id);
+    await prisma.session.updateMany({
+      where: {
+        userId: user.id,
+        revokedAt: null,
+      },
+      data: {
+        revokedAt: new Date(),
+      },
+    });
+
+    return createSession({
+      user,
+      remember: !!parsed.remember,
+      ip: input.ip,
+      userAgent: input.userAgent,
+    });
   });
 
-  const createdSession = await createSession({
-    user,
-    remember: !!parsed.remember,
-    ip: input.ip,
-    userAgent: input.userAgent,
-  });
-
-  await prisma.user.update({
-    where: { id: user.id },
-    data: {
-      lastLogin: new Date(),
-    },
-  });
-
+  // Rehash bleibt synchron (betrifft das gespeicherte Passwort, läuft nur bei alten Parametern).
   await rehashPasswordIfNeeded(user, parsed.password);
-  await recordLoginAttempt({
-    username: parsed.username,
-    ip: input.ip,
-    success: true,
-    userId: user.id,
-  });
-  await writeAuditLog({
+
+  // Ab hier nur noch Protokoll/Statistik – nach der Antwort, mit Wiederholung.
+  const loginAt = new Date();
+  // updateMany: wirft nicht, falls der Account zwischenzeitlich gelöscht wurde.
+  runInBackground("login:lastLogin", () =>
+    prisma.user.updateMany({ where: { id: user.id }, data: { lastLogin: loginAt } }),
+  );
+  runInBackground("login:attempt", () =>
+    prisma.loginAttempt.create({
+      data: {
+        usernameLower: normalizeUsername(parsed.username),
+        userId: user.id,
+        ipHash: protection.ipHash,
+        success: true,
+        createdAt: loginAt,
+      },
+    }),
+  );
+  writeAuditLogInBackground({
     actorId: user.id,
     action:
       input.kind === "admin"
@@ -601,14 +628,16 @@ export async function login(input: {
     detail: "Login erfolgreich",
     ipHash: protection.ipHash,
   });
-
-  await prisma.activityEvent.create({
-    data: {
-      userId: user.id,
-      type: "login",
-      detail: input.kind === "admin" ? "Admin-Login" : "Spieler-Login",
-    },
-  });
+  runInBackground("login:activity", () =>
+    prisma.activityEvent.create({
+      data: {
+        userId: user.id,
+        type: "login",
+        detail: input.kind === "admin" ? "Admin-Login" : "Spieler-Login",
+        createdAt: loginAt,
+      },
+    }),
+  );
 
   return {
     user,
@@ -618,17 +647,20 @@ export async function login(input: {
 }
 
 export async function logout(sessionId: string, actorId: string | null, ip: string) {
-  const session = await prisma.session.findUnique({
+  // Widerruf synchron; updateMany wirft nicht, wenn die Zeile schon weg ist.
+  const existing = await prisma.session.findUnique({
     where: { id: sessionId },
-    select: { userId: true },
+    select: { userId: true, sessionHash: true },
   });
-
-  await prisma.session.update({
-    where: { id: sessionId },
+  await prisma.session.updateMany({
+    where: { id: sessionId, revokedAt: null },
     data: { revokedAt: new Date() },
   });
+  if (existing) {
+    invalidateCachedSession(existing.sessionHash);
+  }
 
-  await writeAuditLog({
+  writeAuditLogInBackground({
     actorId,
     action: AuditAction.logout,
     targetType: "session",
@@ -636,14 +668,16 @@ export async function logout(sessionId: string, actorId: string | null, ip: stri
     ipHash: hashIp(ip),
   });
 
-  if (session) {
-    await prisma.activityEvent.create({
-      data: {
-        userId: session.userId,
-        type: "logout",
-        detail: "Abgemeldet",
-      },
-    });
+  if (existing) {
+    runInBackground("logout:activity", () =>
+      prisma.activityEvent.create({
+        data: {
+          userId: existing.userId,
+          type: "logout",
+          detail: "Abgemeldet",
+        },
+      }),
+    );
   }
 }
 

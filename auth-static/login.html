@@ -3,45 +3,55 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Login</title>
-<link rel="stylesheet" href="/css/app.css" />
+<title>Mathe Hub – Anmelden</title>
+<meta name="description" content="Mathe Hub – dein Arbeitsbereich." />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#f7f8fa" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#14181e" media="(prefers-color-scheme: dark)" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Mathe Hub" />
+<meta property="og:title" content="Mathe Hub – Anmelden" />
+<meta property="og:description" content="Mathe Hub – dein Arbeitsbereich." />
+<meta property="og:locale" content="de_DE" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="stylesheet" href="/css/site.css" />
 </head>
-<body class="public-shell">
-<div class="background-glow"></div>
-<main class="page">
-  <header class="hero">
-    <p class="eyebrow">Mathe Hub</p>
-    <h1>Spieler anmelden</h1>
-    <p class="hero-copy">Normale Spieler landen nach dem Login direkt in der Spiele-Lobby.</p>
-  </header>
-  
-<section class="card auth-card">
-  <h2>Login</h2>
-  <form data-form="login" data-endpoint="/api/login" class="stack">
-    
-    <label>Username<input name="username" maxlength="20" autocomplete="username" required /></label>
-    <label>Passwort<input name="password" type="password" maxlength="128" autocomplete="current-password" required /></label>
-    <label class="checkbox-row"><input name="remember" type="checkbox" /> Eingeloggt bleiben</label>
-  
-    <p class="status" data-status="login"></p>
-    <button type="submit" class="button primary">Absenden</button>
-  </form>
-</section>
-  
+<body class="site">
+<div class="math-bg" aria-hidden="true">
+  <div class="math-bg__graphs"></div>
+  <div class="math-bg__formulas"></div>
+</div>
+<header class="site-header">
+  <a class="site-brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28" />Mathe Hub</a>
+</header>
+<main class="site-main">
+  <section class="panel" aria-labelledby="seitentitel">
+    <h1 id="seitentitel">Anmelden</h1>
+    <p class="panel-intro">Willkommen zurück. Melde dich mit deinem Benutzernamen und Passwort an.</p>
+    <form data-form="login" data-endpoint="/api/login" class="form">
+      <label class="field"><span class="field-label">Benutzername</span><input name="username" maxlength="20" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required /></label>
+      <label class="password-field"><span>Passwort</span><span class="password-field-control"><input name="password" type="password" maxlength="128" autocomplete="current-password" required /><button class="password-toggle" type="button" aria-pressed="false" aria-label="Passwort anzeigen">Anzeigen</button></span></label>
+      <label class="check"><input name="remember" type="checkbox" /> <span>Angemeldet bleiben</span></label>
+      <p class="status" data-status="login" role="status" aria-live="polite"></p>
+      <button type="submit" class="button primary">Anmelden</button>
+    </form>
+  </section>
+  <nav class="auth-switch" aria-label="Weitere Optionen"><span>Noch kein Konto? <a href="/register">Konto erstellen</a></span></nav>
+</main>
 <footer class="site-footer">
   <nav class="footer-nav" aria-label="Rechtliches">
     <a href="/impressum">Impressum</a>
     <a href="/datenschutz">Datenschutz</a>
     <a href="/nutzungsbedingungen">Nutzungsbedingungen</a>
-    <a href="/jugendschutz">Jugendschutz</a>
-    <a href="/virtuelle-waehrung">Virtuelle Währung</a>
-    <a href="/schulnutzung">Schulnutzung</a>
-    <a href="/cookies">Cookies</a>
-    <a href="#cookie-settings" data-open-cookie-settings>Cookie-Einstellungen</a>
+    <a href="/admin-login">Verwaltung</a>
+    <button type="button" class="link-button" data-open-cookie-settings>Cookie-Einstellungen</button>
   </nav>
 </footer>
-</main>
 <script type="module" src="/js/auth.js"></script>
+<script type="module" src="/js/password-toggle.js"></script>
 <script type="module" src="/js/cookies.js"></script>
+<script type="module" src="/js/hintergrund.js"></script>
 </body>
 </html>

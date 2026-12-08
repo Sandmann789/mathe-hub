@@ -8,23 +8,32 @@ function getCsrfToken() {
   return csrfCookie ? decodeURIComponent(csrfCookie.split("=")[1]) : "";
 }
 
+const MAX_ATTEMPTS = 4;
+
 async function postForm(endpoint, payload) {
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-csrf-token": getCsrfToken(),
-    },
-    credentials: "same-origin",
-    body: JSON.stringify(payload),
-  });
+  for (let attempt = 1; ; attempt += 1) {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-csrf-token": getCsrfToken(),
+      },
+      credentials: "same-origin",
+      body: JSON.stringify(payload),
+    });
 
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new Error(data.error || "Anfrage fehlgeschlagen.");
+    const data = await response.json().catch(() => ({}));
+    // 503 = Datenbank wacht gerade auf; es wurde nichts gespeichert → erneut versuchen.
+    if (response.status === 503 && data.retry && attempt < MAX_ATTEMPTS) {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      continue;
+    }
+    if (!response.ok) {
+      throw new Error(data.error || "Anfrage fehlgeschlagen.");
+    }
+
+    return data;
   }
-
-  return data;
 }
 
 function setStatus(target, message, isError = false) {
@@ -55,9 +64,13 @@ for (const form of document.querySelectorAll("[data-form]")) {
       return;
     }
 
+    // Bei Kaltstart/aufwachender Datenbank sichtbar machen, dass noch gearbeitet wird.
+    const slowTimer = setTimeout(() => setStatus(status, "Verbinde …"), 1500);
     try {
       setStatus(status, "Wird gesendet...");
-      const result = await postForm(htmlForm.dataset.endpoint, values);
+      const result = await postForm(htmlForm.dataset.endpoint, values).finally(() =>
+        clearTimeout(slowTimer),
+      );
 
       if (formId === "setup") {
         const resultBox = document.getElementById("setup-result");

@@ -1,11 +1,12 @@
 import express, { type NextFunction, type Request, type Response } from "express";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
+import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { UserRole } from "@prisma/client";
 import { env } from "./config/env.js";
-import { prisma } from "./db/prisma.js";
+import { isDatabaseUnavailable, prisma } from "./db/prisma.js";
 import {
   attachClientIp,
   loadSession,
@@ -83,13 +84,87 @@ import {
 import { legalPageMeta, type LegalSlug } from "./legal/pages.js";
 import { casinoNoticeHtml } from "./legal/casino.js";
 import { LEGAL_MIN_AGE_PLACEHOLDER } from "./legal/versions.js";
-import { renderLayout, renderMessagePage } from "./utils/html.js";
+import {
+  renderErrorPage,
+  renderLayout,
+  renderLegalPage,
+  renderMessagePage,
+  renderPublicPage,
+} from "./utils/html.js";
+import { markAppReady, perfMiddleware, span } from "./perf/timing.js";
+import {
+  clearSessionCache,
+  invalidateCachedSessionsOfUser,
+} from "./middleware/sessionCache.js";
+import { HttpError } from "./utils/httpError.js";
+import { registerSocialRoutes } from "./routes/socialRoutes.js";
+import { registerAdminSocialRoutes } from "./routes/adminSocialRoutes.js";
+import { registerMultiplayerRoutes } from "./routes/multiplayerRoutes.js";
+import { registerInternalRoutes } from "./routes/internalRoutes.js";
+import { getSocialCounters } from "./services/notificationService.js";
+import { isMultiplayerEnabled } from "./services/appSettingsService.js";
+import { getDuelHeartbeatState } from "./services/duelService.js";
 
 const projectRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const publicDir = join(projectRoot, "public");
 /** Außerhalb von public/, damit Vercel die SPA nicht ohne Auth ausliefert. */
 const spieleDir = join(projectRoot, "spa", "spiele");
-const PLAYER_HOME = "/spiele/#games";
+/** Skripte, die nur angemeldete Konten bekommen. */
+const privateJsDir = join(projectRoot, "private", "js");
+const PLAYER_HOME = "/app/";
+
+/**
+ * Ladeseite, wenn die Datenbank noch aufwacht. Kein Inline-Skript (CSP):
+ * der Meta-Refresh lädt die Seite nach 2 Sekunden erneut.
+ */
+function renderConnectingPage(): string {
+  return `<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="2">
+<title>Verbinde …</title>
+<link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+<main class="connecting" role="status" aria-live="polite">
+  <h1>Verbinde …</h1>
+  <p>Der Server wird gerade gestartet. Die Seite lädt gleich automatisch neu.</p>
+</main>
+</body>
+</html>`;
+}
+
+/** Gebündelte Fassung (scripts/build-spa.mjs) bevorzugen, sonst Quelldateien. */
+function appIndexFile(): string {
+  const bundled = join(spieleDir, "dist", "index.html");
+  return existsSync(bundled) ? bundled : join(spieleDir, "index.html");
+}
+
+/**
+ * Cache-Regeln für den App-Bereich. Immer "private": die Dateien liegen hinter
+ * dem Login und dürfen nie im CDN landen.
+ */
+function setAppAssetHeaders(response: Response, filePath: string) {
+  const normalized = filePath.replaceAll("\\", "/");
+  if (normalized.includes("/dist/") && !normalized.endsWith(".html")) {
+    // Dateiname enthält einen Content-Hash → unveränderlich.
+    response.setHeader("Cache-Control", "private, max-age=31536000, immutable");
+  } else if (normalized.includes("/assets/")) {
+    response.setHeader("Cache-Control", "private, max-age=86400, stale-while-revalidate=604800");
+  } else {
+    response.setHeader("Cache-Control", "private, no-cache");
+  }
+}
+
+/** Erlaubte WebSocket-Ziele für die CSP: nur der konfigurierte Spiel-Server. */
+function gameServerConnectSources(): string[] {
+  if (!env.GAME_SERVER_PUBLIC_URL) return [];
+  const url = new URL(env.GAME_SERVER_PUBLIC_URL);
+  const wsProtocol = url.protocol === "https:" ? "wss:" : "ws:";
+  return [url.origin, `${wsProtocol}//${url.host}`];
+}
 
 function getClientIp(request: Request): string {
   return request.clientIp ?? request.ip ?? "0.0.0.0";
@@ -103,18 +178,38 @@ function asyncRoute(
   };
 }
 
-function buildPublicCard(id: string, title: string, action: string, extraFields: string): string {
+function authForm(id: string, action: string, fields: string, submitLabel: string): string {
   return `
-    <section class="card auth-card">
-      <h2>${title}</h2>
-      <form data-form="${id}" data-endpoint="${action}" class="stack">
-        ${extraFields}
-        <p class="status" data-status="${id}"></p>
-        <button type="submit" class="button primary">Absenden</button>
-      </form>
-    </section>
-  `;
+      <form data-form="${id}" data-endpoint="${action}" class="form">
+        ${fields}
+        <p class="status" data-status="${id}" role="status" aria-live="polite"></p>
+        <button type="submit" class="button primary">${submitLabel}</button>
+      </form>`;
 }
+
+function textField(options: {
+  label: string;
+  name: string;
+  attributes: string;
+  hint?: string;
+}): string {
+  const hintId = `${options.name}-hinweis`;
+  const describedBy = options.hint ? ` aria-describedby="${hintId}"` : "";
+  const hint = options.hint ? `<span class="field-hint" id="${hintId}">${options.hint}</span>` : "";
+  return `
+        <label class="field">
+          <span class="field-label">${options.label}</span>
+          <input name="${options.name}" ${options.attributes}${describedBy} />
+          ${hint}
+        </label>`;
+}
+
+const usernameLoginField = textField({
+  label: "Benutzername",
+  name: "username",
+  attributes:
+    'maxlength="20" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required',
+});
 
 function passwordField(options: {
   label: string;
@@ -123,6 +218,7 @@ function passwordField(options: {
   maxlength?: number;
   autocomplete?: string;
   required?: boolean;
+  hint?: string;
 }): string {
   const minlength = options.minlength ? ` minlength="${options.minlength}"` : "";
   const maxlength = options.maxlength ? ` maxlength="${options.maxlength}"` : ' maxlength="128"';
@@ -130,52 +226,47 @@ function passwordField(options: {
     ? ` autocomplete="${options.autocomplete}"`
     : "";
   const required = options.required === false ? "" : " required";
+  const hintId = `${options.name}-hinweis`;
+  const describedBy = options.hint ? ` aria-describedby="${hintId}"` : "";
+  const hint = options.hint ? `<span class="field-hint" id="${hintId}">${options.hint}</span>` : "";
   return `
     <label class="password-field">
       <span>${options.label}</span>
       <span class="password-field-control">
-        <input name="${options.name}" type="password"${minlength}${maxlength}${autocomplete}${required} />
+        <input name="${options.name}" type="password"${minlength}${maxlength}${autocomplete}${required}${describedBy} />
         <button class="password-toggle" type="button" aria-pressed="false" aria-label="Passwort anzeigen">Anzeigen</button>
       </span>
+      ${hint}
     </label>`;
 }
 
 function homePage(): string {
-  return renderLayout({
-    title: "Zockerhöhle",
-    heading: "Willkommen in der Zockerhöhle",
-    description: "Registrieren, anmelden oder als Admin einsteigen.",
-    authNav: "home",
+  return renderPublicPage({
+    heading: "Mathe Hub",
+    intro:
+      "Dein persönlicher Arbeitsbereich. Melde dich mit deinem Konto an oder erstelle ein neues Konto mit deinem Zugangscode.",
+    variant: "home",
     body: `
-      <section class="home-grid">
-        <section class="card feature-card layered">
-          <h2>Spieler registrieren</h2>
-          <p>Mit Registrierungsschlüssel, Username und Passwort einen neuen Spieler anlegen.</p>
-          <a class="button primary" href="/register">Zur Registrierung</a>
-        </section>
-        <section class="card feature-card layered">
-          <h2>Spieler anmelden</h2>
-          <p>Direkter Login für normale Spieler. Danach geht es zur Spiele-Startseite.</p>
-          <a class="button secondary" href="/login">Zum Spieler-Login</a>
-        </section>
-        <section class="card feature-card layered">
-          <h2>Admin anmelden</h2>
-          <p>Getrennter Admin-Zugang mit Passwort und 2FA.</p>
-          <a class="button secondary" href="/admin-login">Zum Admin-Login</a>
-        </section>
-      </section>
-    `,
+        <div class="panel-actions">
+          <a class="button primary" href="/login">Anmelden</a>
+          <a class="button secondary" href="/register">Konto erstellen</a>
+        </div>`,
   });
 }
 
 function setupPage(): string {
-  const body = `
-    ${buildPublicCard(
-      "setup",
-      "Admin einmalig einrichten",
-      "/api/setup",
-      `
-        <label>Username<input value="Admin" disabled /></label>
+  return renderPublicPage({
+    title: "Einrichtung",
+    heading: "Ersteinrichtung",
+    intro:
+      "Diese Seite steht nur einmalig zur Verfügung, solange noch kein Administrationskonto existiert.",
+    nav: "home-link",
+    body: `
+      ${authForm(
+        "setup",
+        "/api/setup",
+        `
+        ${textField({ label: "Benutzername", name: "setupUsername", attributes: 'value="Admin" disabled' })}
         ${passwordField({
           label: "Setup-Token",
           name: "setupToken",
@@ -186,43 +277,45 @@ function setupPage(): string {
           name: "password",
           minlength: 14,
           autocomplete: "new-password",
-        })}
-      `,
-    )}
-    <section id="setup-result" class="card hidden"></section>
-  `;
-
-  return renderLayout({
-    title: "Admin-Setup",
-    heading: "Erst-Setup für den Admin",
-    description:
-      "Diese Seite ist nur vor dem ersten Admin verfügbar. Danach verschwindet sie dauerhaft.",
-    body,
-    authNav: "setup",
+          hint: "Mindestens 14 Zeichen.",
+        })}`,
+        "Einrichten",
+      )}
+      <section id="setup-result" class="panel-result hidden" aria-live="polite"></section>`,
     script: "/js/auth.js",
   });
 }
 
 function registerPage(): string {
-  return renderLayout({
-    title: "Registrieren",
-    heading: "Spieler-Account erstellen",
-    description:
-      "Registrierung nur mit gültigem Schlüssel. Username und Passwort werden serverseitig geprüft.",
-    authNav: "register",
-    body:
-      buildPublicCard(
-        "register",
-        "Registrierung",
-        "/api/register",
-        `
-        <label>Registrierungsschlüssel<input name="registrationKey" maxlength="64" required /></label>
-        <label>Username<input name="username" minlength="3" maxlength="20" required /></label>
+  return renderPublicPage({
+    title: "Konto erstellen",
+    heading: "Konto erstellen",
+    intro: "Für ein neues Konto brauchst du einen gültigen Zugangscode.",
+    nav: "register",
+    variant: "wide",
+    body: authForm(
+      "register",
+      "/api/register",
+      `
+        ${textField({
+          label: "Zugangscode",
+          name: "registrationKey",
+          attributes:
+            'maxlength="64" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" required',
+        })}
+        ${textField({
+          label: "Benutzername",
+          name: "username",
+          attributes:
+            'minlength="3" maxlength="20" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required',
+          hint: "3 bis 20 Zeichen: Buchstaben, Ziffern, _ und -",
+        })}
         ${passwordField({
           label: "Passwort",
           name: "password",
           minlength: 12,
           autocomplete: "new-password",
+          hint: "Mindestens 12 Zeichen mit mindestens drei dieser Arten: Kleinbuchstaben, Großbuchstaben, Ziffern, Sonderzeichen.",
         })}
         ${passwordField({
           label: "Passwort wiederholen",
@@ -230,27 +323,26 @@ function registerPage(): string {
           minlength: 12,
           autocomplete: "new-password",
         })}
-        <fieldset class="stack">
+        <fieldset class="form-group">
           <legend>Altersregelung</legend>
           <p>Zielgruppe: ${LEGAL_MIN_AGE_PLACEHOLDER}.</p>
-          <label class="checkbox-row"><input name="ageBand" type="checkbox" value="ok" required /> Ich habe zur Kenntnis genommen, dass kein Mindestalter gilt und Erziehungsberechtigte die Nutzung begleiten sollen.</label>
+          <label class="check"><input name="ageBand" type="checkbox" value="ok" required /> <span>Ich habe zur Kenntnis genommen, dass kein Mindestalter gilt und Erziehungsberechtigte die Nutzung begleiten sollen.</span></label>
         </fieldset>
-        <label class="checkbox-row"><input name="acceptTerms" type="checkbox" required /> Ich akzeptiere die <a href="/nutzungsbedingungen" target="_blank" rel="noopener">Nutzungsbedingungen</a></label>
-        <label class="checkbox-row"><input name="acceptPrivacy" type="checkbox" required /> Ich habe die <a href="/datenschutz" target="_blank" rel="noopener">Datenschutzerklärung</a> gelesen</label>
-      `,
-      ),
+        <label class="check"><input name="acceptTerms" type="checkbox" required /> <span>Ich akzeptiere die <a href="/nutzungsbedingungen" target="_blank" rel="noopener">Nutzungsbedingungen</a>.</span></label>
+        <label class="check"><input name="acceptPrivacy" type="checkbox" required /> <span>Ich habe die <a href="/datenschutz" target="_blank" rel="noopener">Datenschutzerklärung</a> gelesen.</span></label>`,
+      "Konto erstellen",
+    ),
     script: "/js/auth.js",
   });
 }
 
 function legalDocumentPage(slug: LegalSlug): string {
   const meta = legalPageMeta(slug);
-  return renderLayout({
+  return renderLegalPage({
     title: meta.title,
     heading: meta.heading,
     description: meta.description,
     body: meta.body,
-    legal: true,
   });
 }
 
@@ -271,43 +363,48 @@ function consentPage(): string {
         </form>
       </section>
     `,
-    script: "/js/lobby.js",
+    script: "/js/konto.js",
   });
 }
 
 function loginPage(admin: boolean): string {
-  return renderLayout({
-    title: admin ? "Admin-Login" : "Login",
-    heading: admin ? "Admin sicher anmelden" : "Spieler anmelden",
-    description: admin
-      ? "Der Admin meldet sich getrennt vom Spielerbereich an und bestätigt zusätzlich die 2FA."
-      : "Normale Spieler landen nach dem Login direkt auf der Spiele-Startseite.",
-    authNav: admin ? "admin-login" : "login",
-    body: buildPublicCard(
+  const extraField = admin
+    ? textField({
+        label: "Bestätigungscode",
+        name: "totpToken",
+        attributes:
+          'inputmode="numeric" maxlength="32" autocomplete="one-time-code" autocapitalize="none" autocorrect="off" spellcheck="false" required',
+        hint: "Sechsstelliger Code aus der Authenticator-App oder ein Backup-Code.",
+      })
+    : '<label class="check"><input name="remember" type="checkbox" /> <span>Angemeldet bleiben</span></label>';
+
+  return renderPublicPage({
+    title: admin ? "Admin-Anmeldung" : "Anmelden",
+    heading: admin ? "Admin-Anmeldung" : "Anmelden",
+    intro: admin
+      ? "Anmeldung für die Verwaltung mit Passwort und Bestätigungscode."
+      : "Willkommen zurück. Melde dich mit deinem Benutzernamen und Passwort an.",
+    nav: admin ? "home-link" : "login",
+    body: authForm(
       admin ? "admin-login" : "login",
-      admin ? "Admin-Login" : "Login",
       admin ? "/api/admin-login" : "/api/login",
       `
-        <label>Username<input name="username" maxlength="20" autocomplete="username" required /></label>
+        ${usernameLoginField}
         ${passwordField({
           label: "Passwort",
           name: "password",
           autocomplete: "current-password",
         })}
-        ${
-          admin
-            ? '<label>TOTP oder Backup-Code<input name="totpToken" inputmode="numeric" maxlength="32" autocomplete="one-time-code" required /></label>'
-            : '<label class="checkbox-row"><input name="remember" type="checkbox" /> Eingeloggt bleiben</label>'
-        }
-      `,
+        ${extraField}`,
+      "Anmelden",
     ),
     script: "/js/auth.js",
   });
 }
 
-function lobbyPage(username: string): string {
+function kontoPage(username: string): string {
   return renderLayout({
-    title: "Spiele-Lobby",
+    title: "Konto",
     heading: "Willkommen in der Spiele-Lobby",
     description: `Angemeldet als ${username}.`,
     body: `
@@ -326,7 +423,7 @@ function lobbyPage(username: string): string {
         </div>
         <p>Dieser Bereich ist im Moment noch ein Platzhalter. Anmeldung und Sitzungsschutz funktionieren aber bereits vollständig.</p>
         <div class="button-row">
-          <a class="button primary" href="/spiele/">Zu den Spielen</a>
+          <a class="button primary" href="${PLAYER_HOME}">Zu den Spielen</a>
           <a class="button secondary" href="/datenschutz">Datenschutz</a>
           <button class="button danger" id="logout-button" type="button">Logout</button>
         </div>
@@ -361,13 +458,13 @@ function lobbyPage(username: string): string {
         </form>
       </section>
     `,
-    script: "/js/lobby.js",
+    script: "/js/konto.js",
   });
 }
 
 function adminPage(username: string): string {
   return renderLayout({
-    title: "Admin-Dashboard",
+    title: "Admin",
     heading: "Admin-Dashboard",
     description: `Angemeldet als ${username}.`,
     body: `
@@ -1020,6 +1117,7 @@ function adminPage(username: string): string {
 
 export function createApp() {
   const app = express();
+  app.use(perfMiddleware);
 
   if (env.TRUST_PROXY) {
     app.set("trust proxy", 1);
@@ -1036,7 +1134,7 @@ export function createApp() {
           scriptSrc: ["'self'"],
           styleSrc: ["'self'"],
           imgSrc: ["'self'", "data:"],
-          connectSrc: ["'self'"],
+          connectSrc: ["'self'", ...gameServerConnectSources()],
           fontSrc: ["'self'"],
           objectSrc: ["'none'"],
           frameAncestors: ["'none'"],
@@ -1048,36 +1146,87 @@ export function createApp() {
     }),
   );
 
-  app.use(express.json({ limit: "16kb" }));
+  // Dynamische Antworten (HTML mit Session, JSON) nie in geteilten Caches ablegen.
+  app.use((_request, response, next) => {
+    response.setHeader("Cache-Control", "private, no-store");
+    next();
+  });
+
+  // Öffentliche Dateien brauchen weder Session noch CSRF-Cookie → keine DB-Anfrage.
+  // (Auf Vercel liefert das CDN public/ ohnehin direkt aus.)
+  app.use(
+    express.static(publicDir, {
+      extensions: ["html"],
+      setHeaders: (response) => {
+        response.setHeader("Cache-Control", "public, max-age=0, must-revalidate");
+      },
+    }),
+  );
+
+  app.use(
+    express.json({
+      limit: "16kb",
+      // Server-zu-Server-Nachrichten werden über den exakten Rohtext signiert.
+      verify: (request, _response, buffer) => {
+        if (request.url?.startsWith("/api/internal/")) {
+          (request as Request).rawBody = buffer.toString("utf8");
+        }
+      },
+    }),
+  );
   app.use(express.urlencoded({ extended: false, limit: "16kb" }));
+  // Spiel-Server und Cron brauchen keine Session; sie prüfen eigene Signaturen.
+  registerInternalRoutes(app);
   app.use(cookieParser(env.SESSION_SECRET));
   app.use(attachClientIp);
   app.use(loadSession);
   app.use(ensureCsrfCookie);
-  app.use("/spiele", requireUser, (request, response, next) => {
+  // Jede erfolgreiche schreibende Admin-Aktion (Sperre, Bann, Löschen, Session-Widerruf …)
+  // leert den Session-Zwischenspeicher dieser Instanz, damit sie hier sofort greift.
+  app.use("/api/admin", (request, response, next) => {
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      response.on("finish", () => {
+        if (response.statusCode < 400) clearSessionCache();
+      });
+    }
+    next();
+  });
+  // Alte Adresse des Bereichs nach dem Login; Lesezeichen bleiben gültig.
+  app.use("/spiele", (request, response) => {
+    response.redirect(301, `/app${request.url}`);
+  });
+
+  app.use("/app", requireUser, (request, response, next) => {
     if (needsLegalReaccept(request.authUser!)) {
       response.redirect("/consent");
       return;
     }
     next();
-  }, express.static(spieleDir, { index: "index.html", extensions: ["html"] }));
+  }, express.static(spieleDir, { index: false, setHeaders: setAppAssetHeaders }));
 
-  app.get(["/spiele", "/spiele/"], requireUser, (request, response) => {
+  app.get(["/app", "/app/"], requireUser, (request, response) => {
     if (needsLegalReaccept(request.authUser!)) {
       response.redirect("/consent");
       return;
     }
-    response.sendFile(join(spieleDir, "index.html"), (error) => {
+    response.setHeader("Cache-Control", "private, no-cache");
+    response.sendFile(appIndexFile(), { cacheControl: false }, (error) => {
       if (error) {
         response
           .status(404)
           .type("html")
-          .send(renderMessagePage("Spiele", "Spiele", "Spiele fehlen in diesem Deploy."));
+          .send(renderMessagePage("Nicht verfügbar", "Nicht verfügbar", "Dieser Bereich fehlt in diesem Deploy."));
       }
     });
   });
 
-  app.use(express.static(publicDir, { extensions: ["html"] }));
+  app.get("/js/konto.js", requireUser, (_request, response) => {
+    response.sendFile(join(privateJsDir, "konto.js"));
+  });
+
+  app.get("/js/admin.js", requireAdmin, (_request, response) => {
+    response.sendFile(join(privateJsDir, "admin.js"));
+  });
   app.use(globalRateLimit);
 
   app.get("/", (request, response) => {
@@ -1096,7 +1245,7 @@ export function createApp() {
 
   app.get("/setup", asyncRoute(async (request, response) => {
     if ((await adminExists()) || request.query.token !== env.SETUP_TOKEN) {
-      response.status(404).send("Nicht gefunden");
+      response.status(404).type("html").send(renderErrorPage(404));
       return;
     }
 
@@ -1145,14 +1294,18 @@ export function createApp() {
     response.type("html").send(consentPage());
   });
 
-  app.get("/lobby", requireUser, (request, response) => {
+  app.get("/lobby", (_request, response) => {
+    response.redirect(301, "/konto");
+  });
+
+  app.get("/konto", requireUser, (request, response) => {
     if (needsLegalReaccept(request.authUser!)) {
       response.redirect("/consent");
       return;
     }
 
-    // Account-/Datenschutz-Tools bleiben unter /lobby; Spiele starten unter /spiele.
-    response.type("html").send(lobbyPage(request.authUser!.username));
+    // Konto-/Datenschutz-Tools liegen unter /konto, der Bereich nach dem Login unter /app.
+    response.type("html").send(kontoPage(request.authUser!.username));
   });
 
   app.get("/admin", requireAdmin, (request, response) => {
@@ -1161,26 +1314,31 @@ export function createApp() {
 
   app.get("/api/me", asyncRoute(async (request, response) => {
     let wallet = null;
+    let features = null;
+
+    // Wallet und Feature-Flag parallel – ein DB-Roundtrip statt zwei.
     if (request.authUser?.role === UserRole.user) {
-      const row = await prisma.wallet.findUnique({
-        where: { userId: request.authUser.id },
-        select: { coins: true, gems: true },
-      });
-      wallet = {
-        coins: row?.coins ?? 0,
-        gems: row?.gems ?? 0,
-      };
+      const [row, multiplayer] = await Promise.all([
+        prisma.wallet.findUnique({
+          where: { userId: request.authUser.id },
+          select: { coins: true, gems: true },
+        }),
+        isMultiplayerEnabled(),
+      ]);
+      wallet = { coins: row?.coins ?? 0, gems: row?.gems ?? 0 };
+      features = { multiplayer };
     }
 
     response.json({
       user: request.authUser ?? null,
       wallet,
+      features,
       csrfToken: request.authSession?.csrfToken ?? request.cookies["mathehub-csrf"] ?? null,
     });
   }));
 
   app.post("/api/heartbeat", requireAuth, requireCsrf, asyncRoute(async (request, response) => {
-    await recordHeartbeat({
+    await span("presence", () => recordHeartbeat({
       user: request.authUser!,
       session: request.authSession!,
       area: String(request.body.area ?? "Lobby"),
@@ -1188,7 +1346,17 @@ export function createApp() {
         typeof request.body.currentGame === "string" ? request.body.currentGame : null,
       visibility:
         request.body.visibility === "hidden" ? "hidden" : "active",
-    });
+    }));
+
+    // Zähler für Glocke und Freunde-Menü kommen mit dem Heartbeat (kein eigener Poll).
+    if (request.authUser!.role === UserRole.user) {
+      const [social, duel] = await Promise.all([
+        getSocialCounters(request.authUser!.id),
+        request.body.duel === true ? getDuelHeartbeatState(request.authUser!.id) : Promise.resolve(null),
+      ]);
+      response.json({ ok: true, social, duel });
+      return;
+    }
     response.json({ ok: true });
   }));
 
@@ -1468,7 +1636,7 @@ export function createApp() {
     });
 
     response.status(201).json({
-      message: "Registrierung erfolgreich. Bitte jetzt einloggen.",
+      message: "Konto erstellt. Du kannst dich jetzt anmelden.",
       username: user.username,
     });
   }));
@@ -1515,6 +1683,7 @@ export function createApp() {
       userId: request.authUser!.id,
       ip: getClientIp(request),
     });
+    invalidateCachedSessionsOfUser(request.authUser!.id);
     response.json({ redirectTo: PLAYER_HOME });
   }));
 
@@ -1530,6 +1699,7 @@ export function createApp() {
       password: String(request.body.password ?? ""),
       ip: getClientIp(request),
     });
+    invalidateCachedSessionsOfUser(request.authUser!.id);
     response.clearCookie(getSessionCookieName(), clearCookieOptions());
     response.clearCookie("mathehub-csrf", {
       httpOnly: false,
@@ -1679,18 +1849,51 @@ export function createApp() {
     }),
   );
 
+  registerSocialRoutes(app);
+  registerMultiplayerRoutes(app);
+  registerAdminSocialRoutes(app);
+
   app.use((_request, response) => {
-    response.status(404).type("html").send(renderMessagePage("404", "Nicht gefunden", "Diese Seite existiert nicht."));
+    response.status(404).type("html").send(renderErrorPage(404));
+  });
+
+  app.use((error: unknown, request: Request, response: Response, next: NextFunction) => {
+    // Datenbank wacht gerade auf (Neon Free) → freundlich um einen neuen Versuch bitten.
+    if (isDatabaseUnavailable(error) && !response.headersSent) {
+      console.error("[db] nicht erreichbar", (error as { errorCode?: string }).errorCode ?? "");
+      response.setHeader("Retry-After", "2");
+      if (request.path.startsWith("/api/")) {
+        response.status(503).json({ error: "Verbinde mit der Datenbank …", retry: true });
+      } else {
+        response.status(503).type("html").send(renderConnectingPage());
+      }
+      return;
+    }
+    next(error);
   });
 
   app.use((error: unknown, _request: Request, response: Response, _next: NextFunction) => {
+    // Gewollte Fehler mit festem Status und verständlicher Meldung
+    if (error instanceof HttpError) {
+      if (response.headersSent) return;
+      if (_request.path.startsWith("/api/")) {
+        response.status(error.status).json({ error: error.message, ...(error.code ? { code: error.code } : {}) });
+      } else {
+        response
+          .status(error.status)
+          .type("html")
+          .send(error.status === 404 ? renderErrorPage(404) : renderMessagePage("Fehler", "Fehler", error.message));
+      }
+      return;
+    }
+
     console.error(error);
 
     const message =
       error instanceof Error ? error.message : "Interner Serverfehler.";
     const status =
-      message === "Username oder Passwort falsch" ||
-      message === "Ungueltiger oder bereits verwendeter Schluessel"
+      message === "Benutzername oder Passwort falsch" ||
+      message === "Ungültiger oder bereits verwendeter Zugangscode"
         ? 400
         : message === "Zu viele Fehlversuche. Bitte spaeter erneut versuchen."
           ? 429
@@ -1715,8 +1918,15 @@ export function createApp() {
     response
       .status(status)
       .type("html")
-      .send(renderMessagePage("Fehler", "Fehler", status >= 500 ? "Etwas ist schiefgelaufen." : message));
+      .send(
+        status >= 500
+          ? renderErrorPage(500)
+          : status === 404
+            ? renderErrorPage(404)
+            : renderMessagePage("Fehler", "Fehler", message),
+      );
   });
 
+  markAppReady();
   return app;
 }

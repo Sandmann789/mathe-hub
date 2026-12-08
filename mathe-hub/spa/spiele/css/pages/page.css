@@ -1,3 +1,24 @@
+/* Ladezustand vor dem ersten Rendern bzw. beim Aufwachen der Datenbank */
+.app-loading,
+.connect-hint {
+  margin: var(--space-4) auto;
+  text-align: center;
+  font-weight: 700;
+  opacity: 0.85;
+}
+
+.connect-hint {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-4);
+  z-index: 50;
+  transform: translateX(-50%);
+  padding: var(--space-2) var(--space-4);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.75);
+  color: #fff;
+}
+
 .page-title {
   margin-bottom: var(--space-4);
   font-size: 1.5rem;

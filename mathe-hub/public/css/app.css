@@ -17,9 +17,6 @@
   --header-top: #6141d0;
   --header-bottom: #4529a8;
   --header-base: #251668;
-  --casino-top: #b01a22;
-  --casino-bottom: #690b13;
-  --casino-stars-color: rgba(50, 0, 10, 0.35);
   --radius: 14px;
   --depth: 4px;
 }
@@ -85,44 +82,6 @@ body.game-shell {
   overflow: hidden;
   pointer-events: none;
   background: var(--bg);
-}
-
-.page-background.casino-bg {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-  background: linear-gradient(180deg, var(--casino-top), var(--casino-bottom));
-}
-
-.casino-stars {
-  position: absolute;
-  inset: -40vmax;
-  background: var(--casino-stars-color);
-  -webkit-mask-image: url("/assets/ui/casino-stars.png");
-  mask-image: url("/assets/ui/casino-stars.png");
-  -webkit-mask-size: 384px 384px;
-  mask-size: 384px 384px;
-  -webkit-mask-repeat: repeat;
-  mask-repeat: repeat;
-  transform: rotate(12deg);
-  animation: casino-stars-drift 90s linear infinite;
-}
-
-@keyframes casino-stars-drift {
-  from {
-    transform: rotate(12deg) translate(0, 0);
-  }
-  to {
-    transform: rotate(12deg) translate(384px, 384px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .casino-stars {
-    animation: none;
-  }
 }
 
 .page {

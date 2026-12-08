@@ -5,7 +5,7 @@ import { env } from "../config/env.js";
  * Bei inhaltlicher Änderung Version erhöhen – Spieler müssen erneut zustimmen.
  */
 export const TERMS_VERSION = "3.0.0";
-export const PRIVACY_VERSION = "3.0.0";
+export const PRIVACY_VERSION = "3.1.0";
 
 export const LEGAL_MIN_AGE_PLACEHOLDER =
   "kein Mindestalter (Zielgruppe ab Lebensbeginn)";

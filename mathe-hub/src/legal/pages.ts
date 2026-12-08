@@ -73,6 +73,7 @@ export function datenschutzBody(): string {
       <p>Der Administrator kann über das <strong>Label am Registrierungsschlüssel</strong> erkennen, welche Person hinter dem Account steht.</p>
       <p>Während du online bist, merkt sich das System kurz, in welchem Bereich du dich befindest. Solche Aktivitätsdaten werden nach <strong>${retention} Tagen</strong> automatisch gelöscht.</p>
       <p><strong>Coins, Gems und Items</strong> sind nur Spielwerte. Es gibt keinen Kauf mit echtem Geld und keine Auszahlung.</p>
+      <p><strong>Freunde:</strong> Andere finden dich nur über deinen Benutzernamen (das kannst du ausschalten). Ob du online bist, sehen nur deine Freunde – auch das kannst du verbergen. In der <strong>globalen Bestenliste</strong> erscheinst du nur, wenn du es selbst einschaltest. Meldungen über andere Spieler sieht nur der Administrator.</p>
       <p>Du kannst deine Daten herunterladen oder deinen Account löschen (Lobby → Konto). Fragen beantwortet ${PRIVACY_REQUESTS_HANDLED_BY}. Kontakt: <a href="mailto:${escapeHtml(OPERATOR_EMAIL)}">${escapeHtml(OPERATOR_EMAIL)}</a>.</p>
     </section>
 
@@ -135,7 +136,19 @@ export function datenschutzBody(): string {
         `versiegeltes TOTP-Geheimnis und Hash-Werte von Backup-Codes (nur Admin)`,
         `Typ, Nachricht, Status und Frist von Datenschutz- bzw. Meldeanfragen`,
       ]),
-      h3("Abs. 7 – Nicht verarbeitete Daten"),
+      h3("Abs. 7 – Freunde, Benachrichtigungen, Meldungen, Bestenlisten und Duelle"),
+      ul([
+        `Freundschaften und Freundschaftsanfragen (beteiligte Accounts, Status, Zeitpunkte, Sperrfrist nach Ablehnung)`,
+        `Blockierungen (wer wen blockiert hat; die blockierte Person wird nicht informiert)`,
+        `Benachrichtigungen (Art, beteiligte Account-ID, gelesen ja/nein, Zeitpunkt)`,
+        `Meldungen über andere Spieler (meldender und gemeldeter Account, Grund, Freitext, Bearbeitungsstatus)`,
+        `Bestenlisten-Werte je Spiel und Zeitraum, nur aus serverseitig berechneten Ergebnissen`,
+        `Duell-Einladungen und Duell-Ergebnisse (Spiel, Teilnehmer, Ergebnis, Dauer, Belohnung)`,
+        `Privatsphäre-Einstellungen: „Für die Suche sichtbar“ (Standard an), „Online-Status vor Freunden verbergen“ (Standard aus), „Coins/Gems/Items im Profil zeigen“ (Standard aus), „In der globalen Bestenliste anzeigen“ (Standard aus)`,
+        `kurzlebige Zähler für Missbrauchsschutz (z. B. Anzahl der Suchanfragen pro Zeitfenster), ohne Inhalt der Suche`,
+      ]),
+      `Andere Spieler sehen niemals: Registrierungs-Label, IP-Daten, Aktivitätsverlauf, Notizen der Administratoren oder Sperrhistorie. Das Freundesprofil zeigt nur Benutzername, Mitglied seit, Online-Status (falls nicht verborgen) und Spielstatistiken; Coins, Gems und Items nur, wenn du das einschaltest.`,
+      h3("Abs. 8 – Nicht verarbeitete Daten"),
       `Nicht verarbeitet werden insbesondere: E-Mail-Adressen der Spieler, Telefonnummern und Anschriften der Spieler, Klartext-IP-Adressen, Zahlungs- oder Kontodaten sowie Tracking-Profile in localStorage oder sessionStorage zu Werbezwecken.`,
     ])}
 
@@ -152,6 +165,8 @@ export function datenschutzBody(): string {
       `Die Verarbeitung im Zusammenhang mit Zufallsspielen erfolgt ausschließlich mit virtueller Währung ohne Echtgeldwert auf Grundlage von Art.&nbsp;6 Abs.&nbsp;1 lit.&nbsp;b DSGVO.`,
       h3("Abs. 6 – Cookie-Einwilligung"),
       `Soweit über technisch notwendige Speicherung hinaus eine Einwilligung erteilt wird, ist Rechtsgrundlage Art.&nbsp;6 Abs.&nbsp;1 lit.&nbsp;a DSGVO i.&nbsp;V.&nbsp;m. §&nbsp;25 TDDDG. Technisch notwendige Cookies sind nach §&nbsp;25 Abs.&nbsp;2 TDDDG auch ohne Einwilligung zulässig.`,
+      h3("Abs. 7 – Freunde, Duelle und Bestenlisten"),
+      `Freundesfunktionen, Benachrichtigungen, Duelle und die Bestenliste unter Freunden sind Teil des Nutzungsverhältnisses (Art.&nbsp;6 Abs.&nbsp;1 lit.&nbsp;b DSGVO). Die Anzeige in der globalen Bestenliste erfolgt nur nach deiner ausdrücklichen Einschaltung (Art.&nbsp;6 Abs.&nbsp;1 lit.&nbsp;a DSGVO) und kann jederzeit in den Einstellungen widerrufen werden. Meldungen, Blockierungen und Missbrauchszähler dienen dem Schutz der Spieler (Art.&nbsp;6 Abs.&nbsp;1 lit.&nbsp;f DSGVO).`,
     ])}
 
     ${section("§ 5 Registrierungsschlüssel und Label", [
@@ -169,11 +184,17 @@ export function datenschutzBody(): string {
         `Audit-Protokoll: <strong>${auditDays} Tage</strong>`,
         `Sitzungen: Idle/Absolut Spieler ${env.USER_IDLE_DAYS}/${env.USER_ABSOLUTE_DAYS} Tage; Admin ${env.ADMIN_IDLE_MINUTES} Minuten / ${env.ADMIN_ABSOLUTE_HOURS} Stunden`,
         `Account- und Moderationsdaten: bis Löschung bzw. Anonymisierung oder Wegfall des Zwecks`,
+        `Gelesene Benachrichtigungen: <strong>${env.NOTIFICATION_RETENTION_DAYS} Tage</strong>, ungelesene: ${env.NOTIFICATION_RETENTION_DAYS * 2} Tage`,
+        `Offene Freundschaftsanfragen verfallen nach <strong>${env.FRIEND_REQUEST_EXPIRY_DAYS} Tagen</strong>; beendete Anfragen und Freundschaften werden nach spätestens 90 Tagen gelöscht`,
+        `Erledigte Meldungen: <strong>${env.REPORT_RETENTION_DAYS} Tage</strong> nach Abschluss`,
+        `Wochen- und Monats-Bestenlisten: <strong>${env.LEADERBOARD_PERIOD_RETENTION_DAYS} Tage</strong>; die Gesamt-Bestenliste bis zur Löschung des Accounts`,
+        `Missbrauchszähler (Rate-Limits): bis zum Ende des jeweiligen Zeitfensters, höchstens 1 Tag`,
       ]),
       h3("Abs. 3 – IP-Adressen"),
       `IP-Adressen werden vor Speicherung mittels HMAC-SHA256 mit serverseitigem Geheimnis gehasht. Eine Klartext-IP wird in der Datenbank nicht vorgehalten.`,
       h3("Abs. 4 – Selbstlöschung"),
       `Bei Selbstlöschung werden der Account anonymisiert, Sitzungen beendet und sensible Felder entfernt. Audit- und Ledger-Einträge können in gekürzter Form fortbestehen, soweit dies zur Wahrung berechtigter Sicherheitsinteressen erforderlich ist.`,
+      `Freundschaften, Anfragen, Blockierungen, Benachrichtigungen, Bestenlisten-Werte und Duell-Einladungen werden dabei gelöscht. Eigene Meldungen über andere bleiben bis zum Ablauf der Frist für die Moderation erhalten, aber ohne Verbindung zu deinem Account. Der Datenexport enthält alle genannten Daten.`,
     ])}
 
     ${section("§ 7 Cookies und Speicherung nach dem TDDDG", [
@@ -193,6 +214,8 @@ export function datenschutzBody(): string {
       `Die Speicherung erfolgt unter Einsatz von <strong>${escapeHtml(HOSTER_NAME)}</strong> als Auftragsverarbeiter im Sinne von Art.&nbsp;28 DSGVO. Mit dem Auftragsverarbeiter besteht ein Vertrag zur Auftragsverarbeitung; Übermittlungen in Drittländer erfolgen auf Grundlage der einschlägigen Garantien nach Art.&nbsp;44&nbsp;ff. DSGVO.`,
       h3("Abs. 2 – Weitere Empfänger"),
       `Eine Übermittlung an Werbenetzwerke oder Zahlungsdienstleister findet nicht statt. Skripte und Schriftarten werden vom eigenen Origin geladen.`,
+      h3("Abs. 3 – Spiel-Server für Online-Duelle"),
+      `Online-Duelle sind derzeit nicht freigeschaltet. Werden sie freigeschaltet, läuft ein eigener Spiel-Server in einem Rechenzentrum in Frankfurt am Main. Er erhält nur Match-ID, Account-ID, Benutzername und die Spieleingaben, speichert nichts dauerhaft und vergisst alles nach Ende des Matches. Der Anbieter des Spiel-Servers wird vor der Freischaltung an dieser Stelle genannt.`,
     ])}
 
     ${section("§ 9 Sicherheit der Verarbeitung (Art. 32 DSGVO)", [

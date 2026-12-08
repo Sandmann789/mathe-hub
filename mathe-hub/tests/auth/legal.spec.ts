@@ -76,7 +76,7 @@ describe("Recht & Datenschutz", () => {
     const login = await loginUser(userAgent, { username: "loeschspieler" });
     expect(login.status).toBe(200);
 
-    const lobbyCsrf = await getCsrf(userAgent, "/lobby");
+    const lobbyCsrf = await getCsrf(userAgent, "/konto");
     const exported = await userAgent
       .post("/api/me/export")
       .set("x-csrf-token", lobbyCsrf)

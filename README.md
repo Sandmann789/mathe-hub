@@ -1,4 +1,4 @@
-# Mathe Hub (Zockerhöhle)
+# Mathe Hub
 
 Statisches Frontend.
 

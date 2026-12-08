@@ -32,7 +32,7 @@ describe("Brute-Force-Schutz", () => {
         password: "FalschesPasswort!42",
       });
       expect(response.status).toBe(400);
-      expect(response.body.error).toBe("Username oder Passwort falsch");
+      expect(response.body.error).toBe("Benutzername oder Passwort falsch");
     }
 
     const csrf = await getCsrf(playerAgent, "/login");

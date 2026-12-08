@@ -1,5 +1,4 @@
 import { authenticator } from "otplib";
-import QRCode from "qrcode";
 import { hashValue } from "./crypto.js";
 
 authenticator.options = {
@@ -12,10 +11,12 @@ export function generateTotpSecret(): string {
 }
 
 export function buildTotpUri(secret: string, username: string): string {
-  return authenticator.keyuri(username, "Mathe Hub Admin", secret);
+  return authenticator.keyuri(username, "Mathe Hub", secret);
 }
 
 export async function buildTotpQrDataUrl(secret: string, username: string): Promise<string> {
+  // Erst bei Bedarf laden (nur Admin-Setup/2FA) – hält den Kaltstart klein.
+  const { default: QRCode } = await import("qrcode");
   return QRCode.toDataURL(buildTotpUri(secret, username), {
     errorCorrectionLevel: "M",
     margin: 1,

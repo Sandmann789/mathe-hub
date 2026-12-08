@@ -153,6 +153,7 @@ console.log("SETUP_TOKEN configured (open /setup?token=… while no admin exists
 // migrate deploy uses directUrl (DATABASE_URL_UNPOOLED) from the schema
 run("npx prisma migrate deploy --schema prisma/schema.postgres.prisma");
 copySpiele();
+run("node scripts/build-spa.mjs");
 writeFileSync(
   join(root, "build-id.txt"),
   `built=${new Date().toISOString()}\napi=express\n`,

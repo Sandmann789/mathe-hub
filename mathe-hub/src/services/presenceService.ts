@@ -31,7 +31,8 @@ function relativeLabel(date: Date): string {
   return `vor ${Math.floor(diffHours / 24)} Tagen`;
 }
 
-function getPresenceStatus(user: Pick<User, "lastSeenAt" | "currentTabState" | "status">) {
+/** Gemeinsame Presence-Regel für Admin-Live-Ansicht und Freundesliste. */
+export function getPresenceStatus(user: Pick<User, "lastSeenAt" | "currentTabState" | "status">) {
   if (user.status !== UserStatus.active) {
     return "offline";
   }

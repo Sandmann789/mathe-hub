@@ -28,7 +28,7 @@ describe("Presence", () => {
     });
     await loginUser(playerAgent, { username: "praesenz1" });
 
-    const lobbyCsrf = await getCsrf(playerAgent, "/lobby");
+    const lobbyCsrf = await getCsrf(playerAgent, "/konto");
     await playerAgent.post("/api/heartbeat").set("x-csrf-token", lobbyCsrf).send({
       area: "Lobby",
       currentGame: null,
@@ -67,7 +67,7 @@ describe("Presence", () => {
     });
     await loginUser(playerAgent, { username: "praesenz2" });
 
-    const lobbyCsrf = await getCsrf(playerAgent, "/lobby");
+    const lobbyCsrf = await getCsrf(playerAgent, "/konto");
     await playerAgent.post("/api/heartbeat").set("x-csrf-token", lobbyCsrf).send({
       area: "Lobby",
       currentGame: null,

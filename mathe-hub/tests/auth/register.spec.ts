@@ -13,7 +13,7 @@ describe("Registrierung", () => {
     });
 
     expect(response.status).toBe(400);
-    expect(response.body.error).toBe("Ungueltiger oder bereits verwendeter Schluessel");
+    expect(response.body.error).toBe("Ungültiger oder bereits verwendeter Zugangscode");
   });
 
   it("laesst Registrierung mit gueltigem Schluessel zu und blockiert Wiederverwendung", async () => {
@@ -39,6 +39,6 @@ describe("Registrierung", () => {
       username: "spieler3",
     });
     expect(second.status).toBe(400);
-    expect(second.body.error).toBe("Ungueltiger oder bereits verwendeter Schluessel");
+    expect(second.body.error).toBe("Ungültiger oder bereits verwendeter Zugangscode");
   });
 });

@@ -62,6 +62,70 @@ enum AuditAction {
   user_self_deleted
   privacy_request_created
   privacy_request_updated
+  friendship_removed_by_admin
+  friend_request_deleted_by_admin
+  user_report_created
+  user_report_updated
+  leaderboard_entry_removed
+  leaderboard_reset
+  leaderboard_visibility_changed
+  multiplayer_setting_changed
+  match_aborted
+  match_settled
+}
+
+/// Zustände einer Beziehung zwischen genau zwei Spielern (eine Zeile pro Paar).
+enum FriendshipStatus {
+  pending
+  accepted
+  declined
+  withdrawn
+  expired
+  removed
+}
+
+enum UserReportReason {
+  spam
+  beleidigung
+  belaestigung
+  betrug
+  unangemessener_name
+  sonstiges
+}
+
+enum UserReportStatus {
+  offen
+  in_bearbeitung
+  erledigt
+}
+
+enum NotificationType {
+  friend_request
+  friend_accepted
+  duel_invite
+}
+
+enum DuelInviteStatus {
+  pending
+  accepted
+  declined
+  withdrawn
+  expired
+}
+
+enum MatchStatus {
+  created
+  running
+  finished
+  aborted
+}
+
+enum MatchOutcome {
+  win
+  loss
+  draw
+  aborted
+  forfeit
 }
 
 enum PrivacyRequestType {
@@ -135,6 +199,13 @@ model User {
   /// Nur: Altersgruppe bestätigt (kein Geburtsdatum)
   ageGroupConfirmed  Boolean           @default(false) @map("age_group_confirmed")
   ageConfirmedAt     DateTime?         @map("age_confirmed_at")
+  /// Freunde-Einstellungen (Datenschutz-freundliche Standards)
+  friendSearchVisible   Boolean @default(true) @map("friend_search_visible")
+  friendHideOnline      Boolean @default(false) @map("friend_hide_online")
+  profileShowWallet     Boolean @default(false) @map("profile_show_wallet")
+  leaderboardGlobalOptIn Boolean @default(false) @map("leaderboard_global_opt_in")
+  /// Nur Admin: Spieler aus allen Bestenlisten ausblenden
+  leaderboardHidden     Boolean @default(false) @map("leaderboard_hidden")
   registrationKey    RegistrationKey?  @relation("RegistrationKeyUsedByUser", fields: [registrationKeyId], references: [id], onDelete: SetNull)
   createdKeys        RegistrationKey[] @relation("RegistrationKeyCreatedBy")
   usedKeys           RegistrationKey[] @relation("RegistrationKeyUsedBy")
@@ -157,6 +228,19 @@ model User {
   economyAdminActions EconomyTransaction[] @relation("EconomyAdmin")
   reauthTokens       ReAuthToken[]
   privacyRequests    PrivacyRequest[]
+  friendshipsLow     Friendship[]      @relation("FriendshipLow")
+  friendshipsHigh    Friendship[]      @relation("FriendshipHigh")
+  friendshipsRequested Friendship[]    @relation("FriendshipRequester")
+  blocksGiven        UserBlock[]       @relation("BlockGiven")
+  blocksReceived     UserBlock[]       @relation("BlockReceived")
+  reportsFiled       UserReport[]      @relation("ReportReporter")
+  reportsReceived    UserReport[]      @relation("ReportTarget")
+  reportsResolved    UserReport[]      @relation("ReportResolver")
+  notifications      Notification[]
+  leaderboardScores  LeaderboardScore[]
+  duelInvitesSent    DuelInvite[]      @relation("DuelInviteFrom")
+  duelInvitesReceived DuelInvite[]     @relation("DuelInviteTo")
+  matchPlayers       MatchPlayer[]
 
   @@index([role])
   @@index([status])
@@ -417,4 +501,190 @@ model ReAuthToken {
 
   @@index([userId, expiresAt])
   @@map("reauth_tokens")
+}
+
+/// Genau eine Zeile pro Spielerpaar (userLowId < userHighId). Zustandswechsel
+/// verändern diese Zeile, dadurch sind doppelte Beziehungen auf DB-Ebene ausgeschlossen.
+model Friendship {
+  id            String           @id @default(cuid())
+  userLowId     String           @map("user_low_id")
+  userLow       User             @relation("FriendshipLow", fields: [userLowId], references: [id], onDelete: Cascade)
+  userHighId    String           @map("user_high_id")
+  userHigh      User             @relation("FriendshipHigh", fields: [userHighId], references: [id], onDelete: Cascade)
+  requesterId   String           @map("requester_id")
+  requester     User             @relation("FriendshipRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  status        FriendshipStatus
+  requestedAt   DateTime         @default(now()) @map("requested_at")
+  respondedAt   DateTime?        @map("responded_at")
+  acceptedAt    DateTime?        @map("accepted_at")
+  /// Bis wann der letzte Absender keine neue Anfrage an dieselbe Person schicken darf
+  cooldownUntil DateTime?        @map("cooldown_until")
+  createdAt     DateTime         @default(now()) @map("created_at")
+  updatedAt     DateTime         @updatedAt @map("updated_at")
+
+  @@unique([userLowId, userHighId])
+  @@index([userLowId, status])
+  @@index([userHighId, status])
+  @@index([requesterId, status])
+  @@index([status, requestedAt])
+  @@map("friendships")
+}
+
+model UserBlock {
+  id        String   @id @default(cuid())
+  blockerId String   @map("blocker_id")
+  blocker   User     @relation("BlockGiven", fields: [blockerId], references: [id], onDelete: Cascade)
+  blockedId String   @map("blocked_id")
+  blocked   User     @relation("BlockReceived", fields: [blockedId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([blockerId, blockedId])
+  @@index([blockedId])
+  @@map("user_blocks")
+}
+
+model UserReport {
+  id           String           @id @default(cuid())
+  reporterId   String?          @map("reporter_id")
+  reporter     User?            @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: SetNull)
+  reportedId   String           @map("reported_id")
+  reported     User             @relation("ReportTarget", fields: [reportedId], references: [id], onDelete: Cascade)
+  reason       UserReportReason
+  message      String
+  status       UserReportStatus @default(offen)
+  adminNote    String?          @map("admin_note")
+  resolvedById String?          @map("resolved_by_id")
+  resolvedBy   User?            @relation("ReportResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+  resolvedAt   DateTime?        @map("resolved_at")
+  createdAt    DateTime         @default(now()) @map("created_at")
+
+  @@index([status, createdAt])
+  @@index([reportedId, createdAt])
+  @@index([reporterId, createdAt])
+  @@map("user_reports")
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String           @map("user_id")
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  /// Kleines JSON (max. 500 Zeichen), niemals HTML
+  payload   String
+  readAt    DateTime?        @map("read_at")
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  @@index([userId, readAt])
+  @@index([userId, createdAt])
+  @@index([readAt, createdAt])
+  @@map("notifications")
+}
+
+/// Fenster-Zähler für Rate-Limits ohne Arbeitsspeicher-Zustand (serverless-tauglich).
+model RateLimitBucket {
+  key       String @id
+  count     Int    @default(0)
+  /// Unix-Zeit in Millisekunden
+  expiresAt BigInt @map("expires_at")
+
+  @@index([expiresAt])
+  @@map("rate_limit_buckets")
+}
+
+/// Aggregat für Bestenlisten. Nur serverseitige Abrechnung schreibt hier.
+model LeaderboardScore {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gameId    String   @map("game_id")
+  metric    String
+  /// "all", "m:2026-12" oder "w:2026-W50"
+  periodKey String   @map("period_key")
+  value     Int      @default(0)
+  lastDelta Int      @default(0) @map("last_delta")
+  flagged   Boolean  @default(false)
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([userId, gameId, metric, periodKey])
+  @@index([gameId, metric, periodKey, value])
+  @@index([flagged, updatedAt])
+  @@map("leaderboard_scores")
+}
+
+/// Schlüssel/Wert-Einstellungen (z. B. Multiplayer-Flag), vom Admin änderbar.
+model AppSetting {
+  key         String   @id
+  value       String
+  updatedById String?  @map("updated_by_id")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("app_settings")
+}
+
+model DuelInvite {
+  id          String           @id @default(cuid())
+  fromUserId  String           @map("from_user_id")
+  fromUser    User             @relation("DuelInviteFrom", fields: [fromUserId], references: [id], onDelete: Cascade)
+  toUserId    String           @map("to_user_id")
+  toUser      User             @relation("DuelInviteTo", fields: [toUserId], references: [id], onDelete: Cascade)
+  gameId      String           @map("game_id")
+  status      DuelInviteStatus @default(pending)
+  expiresAt   DateTime         @map("expires_at")
+  respondedAt DateTime?        @map("responded_at")
+  matchId     String?          @unique @map("match_id")
+  match       Match?           @relation(fields: [matchId], references: [id], onDelete: SetNull)
+  createdAt   DateTime         @default(now()) @map("created_at")
+
+  @@index([toUserId, status])
+  @@index([fromUserId, status])
+  @@index([fromUserId, createdAt])
+  @@map("duel_invites")
+}
+
+model Match {
+  id          String        @id @default(cuid())
+  gameId      String        @map("game_id")
+  status      MatchStatus   @default(created)
+  createdAt   DateTime      @default(now()) @map("created_at")
+  startedAt   DateTime?     @map("started_at")
+  endedAt     DateTime?     @map("ended_at")
+  durationMs  Int?          @map("duration_ms")
+  /// Gesetzt, sobald das Match abgerechnet (oder ohne Belohnung abgebrochen) ist
+  settledAt   DateTime?     @map("settled_at")
+  endReason   String?       @map("end_reason")
+  /// Kurze Markierungen für das Admin-Dashboard, z. B. "kurz,paarlimit"
+  flags       String?
+  players     MatchPlayer[]
+  invite      DuelInvite?
+
+  @@index([status, createdAt])
+  @@index([gameId, createdAt])
+  @@map("matches")
+}
+
+model MatchPlayer {
+  id          String        @id @default(cuid())
+  matchId     String        @map("match_id")
+  match       Match         @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  userId      String        @map("user_id")
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role        String
+  outcome     MatchOutcome?
+  score       Int?
+  rewardCoins Int           @default(0) @map("reward_coins")
+  createdAt   DateTime      @default(now()) @map("created_at")
+
+  @@unique([matchId, userId])
+  @@unique([matchId, role])
+  @@index([userId, createdAt])
+  @@map("match_players")
+}
+
+/// Einmal-Nonces der Server-zu-Server-Anfragen (Replay-Schutz).
+model ServerRequestNonce {
+  nonce     String   @id
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("server_request_nonces")
 }
