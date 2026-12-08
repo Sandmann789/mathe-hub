@@ -1,6 +1,6 @@
 import { UserRole, UserStatus, type Session, type User } from "@prisma/client";
 import { z } from "zod";
-import { prisma } from "../db/prisma.js";
+import { prisma } from "../../db/prisma.js";
 
 const heartbeatState = new Map<string, number>();
 

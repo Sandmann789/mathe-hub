@@ -7,26 +7,26 @@ import {
   Prisma,
 } from "@prisma/client";
 import { z } from "zod";
-import { prisma } from "../db/prisma.js";
-import { env } from "../config/env.js";
-import { hashIp } from "../security/crypto.js";
-import { DUEL_GAMES, getDuelGame, type DuelGameRules } from "../multiplayer/duelGames.js";
-import { signJoinToken, signServerRequest } from "../multiplayer/signing.js";
-import { HttpError, parseInput } from "../utils/httpError.js";
-import { getMultiplayerConfig } from "./appSettingsService.js";
-import { writeAuditLog } from "./auditService.js";
-import { applyTransaction } from "./economyService.js";
-import { recordLeaderboardResult } from "./leaderboardService.js";
-import { createNotification } from "./notificationService.js";
-import { getPresenceStatus } from "./presenceService.js";
-import { DAY, MINUTE, enforceRateLimit, enforceRateLimits } from "./rateLimitService.js";
+import { prisma } from "../../db/prisma.js";
+import { env } from "../../config/env.js";
+import { hashIp } from "../../security/crypto.js";
+import { DUEL_GAMES, getDuelGame, type DuelGameRules } from "../../multiplayer/duelGames.js";
+import { signJoinToken, signServerRequest } from "../../multiplayer/signing.js";
+import { HttpError, parseInput } from "../../utils/httpError.js";
+import { getMultiplayerConfig } from "../einstellungen/appSettingsService.js";
+import { writeAuditLog } from "../system/auditService.js";
+import { applyTransaction } from "../wirtschaft/economyService.js";
+import { recordLeaderboardResult } from "../freunde/leaderboardService.js";
+import { createNotification } from "../freunde/notificationService.js";
+import { getPresenceStatus } from "../freunde/presenceService.js";
+import { DAY, MINUTE, enforceRateLimit, enforceRateLimits } from "../system/rateLimitService.js";
 import {
   areFriends,
   blocksBetween,
   findActivePlayerByUsername,
   parseUsername,
   serializableRetry,
-} from "./socialCommon.js";
+} from "../freunde/socialCommon.js";
 
 /*
  * Duelle zwischen Freunden. Die Haupt-App verwaltet nur Einladungen, legt das Match an,

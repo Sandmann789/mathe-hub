@@ -31,7 +31,7 @@ Stand: 2026-12-08. Kanonischer App-Root: `mathe-hub/` (Express/TypeScript auf Ve
 
 ### Bereits vorhandener Backend-Stand (Arbeitskopie)
 
-In diesem Repo liegen bereits Schema/Migration `0003_friends_multiplayer`, Services (`friendService`, `notificationService`, `duelService`, `leaderboardService`, …), Routes und `tests/social/friends.spec.ts`. **Fehlt vor allem:** SPA-UI (`js/social/`), SPA-Heartbeat/Glocke, Admin-HTML/JS-Verdrahtung, Ordner `game-server/`, Multiplayer-Last-/Token-Tests. Beim Bau wird der Ist-Stand gegen diese Spezifikation geprüft, Lücken geschlossen und nichts „halb“ ausgeliefert.
+In diesem Repo liegen bereits Schema/Migration `0003_friends_multiplayer`, Services (`friendService`, `notificationService`, `duelService`, `leaderboardService`, …), Routes und `tests/freunde/friends.spec.ts`. **Fehlt vor allem:** SPA-UI (`js/social/`), SPA-Heartbeat/Glocke, Admin-HTML/JS-Verdrahtung, Ordner `game-server/`, Multiplayer-Last-/Token-Tests. Beim Bau wird der Ist-Stand gegen diese Spezifikation geprüft, Lücken geschlossen und nichts „halb“ ausgeliefert.
 
 ---
 

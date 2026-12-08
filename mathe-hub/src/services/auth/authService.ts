@@ -7,8 +7,8 @@ import {
   type User,
 } from "@prisma/client";
 import { z } from "zod";
-import { prisma } from "../db/prisma.js";
-import { env } from "../config/env.js";
+import { prisma } from "../../db/prisma.js";
+import { env } from "../../config/env.js";
 import {
   COMMON_PASSWORDS,
   generateBackupCodes,
@@ -26,26 +26,26 @@ import {
   sealText,
   verifyPassword,
   verifyPasswordWithDummyHash,
-} from "../security/crypto.js";
+} from "../../security/crypto.js";
 import {
   buildTotpQrDataUrl,
   buildTotpUri,
   generateTotpSecret,
   hashBackupCode,
   verifyTotpToken,
-} from "../security/totp.js";
-import { getLoginProtectionState, sleepMs } from "../middleware/rateLimit.js";
-import { writeAuditLog, writeAuditLogInBackground } from "./auditService.js";
-import { runInBackground } from "./backgroundTasks.js";
+} from "../../security/totp.js";
+import { getLoginProtectionState, sleepMs } from "../../middleware/rateLimit.js";
+import { writeAuditLog, writeAuditLogInBackground } from "../system/auditService.js";
+import { runInBackground } from "../system/backgroundTasks.js";
 import {
   invalidateCachedSession,
   invalidateCachedSessionsOfUser,
-} from "../middleware/sessionCache.js";
-import { span } from "../perf/timing.js";
+} from "../../middleware/sessionCache.js";
+import { span } from "../../perf/timing.js";
 import {
   PRIVACY_VERSION,
   TERMS_VERSION,
-} from "../legal/versions.js";
+} from "../../legal/versions.js";
 
 const usernameSchema = z
   .string()

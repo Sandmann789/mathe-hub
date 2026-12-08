@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
-import { prisma } from "../db/prisma.js";
-import { HttpError } from "../utils/httpError.js";
+import { prisma } from "../../db/prisma.js";
+import { HttpError } from "../../utils/httpError.js";
 
 /**
  * Rate-Limits ohne Arbeitsspeicher-Zustand: Jede Vercel-Instanz sieht dieselben Zähler,

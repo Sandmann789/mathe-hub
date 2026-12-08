@@ -7,14 +7,14 @@ import {
   type Prisma,
 } from "@prisma/client";
 import { z } from "zod";
-import { prisma } from "../db/prisma.js";
-import { env } from "../config/env.js";
-import { hashIp } from "../security/crypto.js";
-import { HttpError, parseInput } from "../utils/httpError.js";
-import { writeAuditLog } from "./auditService.js";
+import { prisma } from "../../db/prisma.js";
+import { env } from "../../config/env.js";
+import { hashIp } from "../../security/crypto.js";
+import { HttpError, parseInput } from "../../utils/httpError.js";
+import { writeAuditLog } from "../system/auditService.js";
 import { createNotification, deleteUnreadFrom } from "./notificationService.js";
 import { getPresenceStatus } from "./presenceService.js";
-import { DAY, MINUTE, enforceRateLimits, hitRateLimit, peekRateLimit } from "./rateLimitService.js";
+import { DAY, MINUTE, enforceRateLimits, hitRateLimit, peekRateLimit } from "../system/rateLimitService.js";
 import {
   ACTIVE_PLAYER,
   blocksBetween,

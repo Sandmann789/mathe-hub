@@ -1,7 +1,7 @@
-﻿import { AuditAction, UserRole, UserStatus } from "@prisma/client";
+import { AuditAction, UserRole, UserStatus } from "@prisma/client";
 import { z } from "zod";
-import { env } from "../config/env.js";
-import { prisma } from "../db/prisma.js";
+import { env } from "../../config/env.js";
+import { prisma } from "../../db/prisma.js";
 import {
   generateBackupCodes,
   hashPassword,
@@ -9,10 +9,10 @@ import {
   openSealedText,
   sealText,
   verifyPassword,
-} from "../security/crypto.js";
-import { hashBackupCode } from "../security/totp.js";
-import { writeAuditLog } from "./auditService.js";
-import { consumeReauthToken } from "./moderationService.js";
+} from "../../security/crypto.js";
+import { hashBackupCode } from "../../security/totp.js";
+import { writeAuditLog } from "../system/auditService.js";
+import { consumeReauthToken } from "../admin/moderationService.js";
 
 const COMMON_PASSWORDS = new Set([
   "123456789",

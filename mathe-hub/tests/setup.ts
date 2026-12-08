@@ -118,7 +118,7 @@ beforeAll(async () => {
 
 /** Hintergrund-Schreibzugriffe abschließen und Session-Zwischenspeicher leeren. */
 async function settleBackground() {
-  const { flushBackgroundTasks } = await import("../src/services/backgroundTasks.js");
+  const { flushBackgroundTasks } = await import("../src/services/system/backgroundTasks.js");
   const { clearSessionCache } = await import("../src/middleware/sessionCache.js");
   await flushBackgroundTasks();
   clearSessionCache();

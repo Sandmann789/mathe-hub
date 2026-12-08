@@ -5,7 +5,7 @@ import {
   flushBackgroundTasks,
   getFailedBackgroundTaskCount,
   runInBackground,
-} from "../../src/services/backgroundTasks.js";
+} from "../../src/services/system/backgroundTasks.js";
 import {
   SESSION_CACHE_TTL_MS,
   setSessionCacheClock,

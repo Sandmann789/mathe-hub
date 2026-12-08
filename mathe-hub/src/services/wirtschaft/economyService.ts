@@ -6,9 +6,9 @@ import {
   UserStatus,
 } from "@prisma/client";
 import { z } from "zod";
-import { prisma } from "../db/prisma.js";
-import { hashIp } from "../security/crypto.js";
-import { writeAuditLog } from "./auditService.js";
+import { prisma } from "../../db/prisma.js";
+import { hashIp } from "../../security/crypto.js";
+import { writeAuditLog } from "../system/auditService.js";
 
 /** Öffentliches Ergebnis einer Buchung – ohne interne DB-Felder. */
 export type EconomyBookingResult = {

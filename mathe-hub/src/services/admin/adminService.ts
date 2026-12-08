@@ -6,10 +6,10 @@ import {
   UserStatus,
 } from "@prisma/client";
 import { z } from "zod";
-import { prisma } from "../db/prisma.js";
-import { hashIp } from "../security/crypto.js";
-import { makeNewRegistrationKey } from "./authService.js";
-import { writeAuditLog } from "./auditService.js";
+import { prisma } from "../../db/prisma.js";
+import { hashIp } from "../../security/crypto.js";
+import { makeNewRegistrationKey } from "../auth/authService.js";
+import { writeAuditLog } from "../system/auditService.js";
 
 const pagingSchema = z.object({
   page: z.coerce.number().int().min(1).default(1),

@@ -223,6 +223,13 @@ describe("Öffentliche Seiten (neutral als Mathe Hub)", () => {
     expect(workspace.status).toBe(200);
     expect(workspace.text).toContain("<title>Mathe Hub</title>");
 
+    // /app ohne Slash nur einmal umleiten – sonst ERR_TOO_MANY_REDIRECTS (Express matched beides).
+    const withoutSlash = await userAgent.get("/app").redirects(0);
+    expect([301, 302]).toContain(withoutSlash.status);
+    expect(withoutSlash.headers.location).toBe("/app/");
+    const followed = await userAgent.get("/app/");
+    expect(followed.status).toBe(200);
+
     const konto = await userAgent.get("/konto");
     expect(konto.status).toBe(200);
     expect(konto.text).toContain("<title>Mathe Hub – Konto</title>");

@@ -1,17 +1,17 @@
 import { timingSafeEqual } from "node:crypto";
 import type { Express, NextFunction, Request, Response } from "express";
-import { env } from "../config/env.js";
-import { verifyServerRequest } from "../multiplayer/signing.js";
+import { env } from "../../config/env.js";
+import { verifyServerRequest } from "../../multiplayer/signing.js";
 import {
   abortAllOpenMatches,
   cleanupDuels,
   consumeServerNonce,
   markMatchStarted,
   settleMatchResult,
-} from "../services/duelService.js";
-import { runSocialCleanup } from "../services/socialCleanup.js";
-import { runRetentionCleanup } from "../services/cleanupService.js";
-import { asyncRoute } from "./routeUtils.js";
+} from "../../services/duelle/duelService.js";
+import { runSocialCleanup } from "../../services/freunde/socialCleanup.js";
+import { runRetentionCleanup } from "../../services/system/cleanupService.js";
+import { asyncRoute } from "../routeUtils.js";
 
 /**
  * Prüft Signatur, Zeitfenster (±60 s) und Einmal-Nonce einer Anfrage des Spiel-Servers.

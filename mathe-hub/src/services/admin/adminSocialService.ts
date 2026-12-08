@@ -1,13 +1,13 @@
 import { AuditAction, FriendshipStatus, UserReportStatus, UserStatus } from "@prisma/client";
 import { z } from "zod";
-import { prisma } from "../db/prisma.js";
-import { env } from "../config/env.js";
-import { hashIp } from "../security/crypto.js";
-import { HttpError, parseInput } from "../utils/httpError.js";
-import { writeAuditLog } from "./auditService.js";
+import { prisma } from "../../db/prisma.js";
+import { env } from "../../config/env.js";
+import { hashIp } from "../../security/crypto.js";
+import { HttpError, parseInput } from "../../utils/httpError.js";
+import { writeAuditLog } from "../system/auditService.js";
 import { createBan, createWarning } from "./moderationService.js";
-import { DAY } from "./rateLimitService.js";
-import { friendRequestExpiryCutoff } from "./socialCommon.js";
+import { DAY } from "../system/rateLimitService.js";
+import { friendRequestExpiryCutoff } from "../freunde/socialCommon.js";
 
 /*
  * Admin-Sicht auf Freunde und Meldungen. Admins sehen auch Beziehungen zu gesperrten

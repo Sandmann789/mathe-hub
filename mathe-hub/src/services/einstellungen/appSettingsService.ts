@@ -1,10 +1,10 @@
 import { AuditAction } from "@prisma/client";
 import { z } from "zod";
-import { prisma } from "../db/prisma.js";
-import { hashIp } from "../security/crypto.js";
-import { listEnvironmentDuelGames } from "../multiplayer/duelGames.js";
-import { HttpError, parseInput } from "../utils/httpError.js";
-import { writeAuditLog } from "./auditService.js";
+import { prisma } from "../../db/prisma.js";
+import { hashIp } from "../../security/crypto.js";
+import { listEnvironmentDuelGames } from "../../multiplayer/duelGames.js";
+import { HttpError, parseInput } from "../../utils/httpError.js";
+import { writeAuditLog } from "../system/auditService.js";
 
 const MULTIPLAYER_KEY = "multiplayer_enabled";
 const gameKey = (gameId: string) => `duel_game:${gameId}`;

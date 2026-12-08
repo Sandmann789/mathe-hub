@@ -1,8 +1,8 @@
 import { FriendshipStatus, Prisma, UserRole, UserStatus, type Friendship } from "@prisma/client";
 import { z } from "zod";
-import { prisma } from "../db/prisma.js";
-import { env } from "../config/env.js";
-import { HttpError, parseInput } from "../utils/httpError.js";
+import { prisma } from "../../db/prisma.js";
+import { env } from "../../config/env.js";
+import { HttpError, parseInput } from "../../utils/httpError.js";
 
 export type Db = Prisma.TransactionClient | typeof prisma;
 

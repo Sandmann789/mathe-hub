@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { FriendshipStatus, UserStatus } from "@prisma/client";
 import { createApp } from "../../src/app.js";
 import { prisma } from "../../src/db/prisma.js";
-import { sortPair } from "../../src/services/socialCommon.js";
+import { sortPair } from "../../src/services/freunde/socialCommon.js";
 import { createAgent } from "../auth/helpers.js";
 import { createAndLogin, createPlayer, ensureAdmin, makeFriends } from "./helpers.js";
 

@@ -1,5 +1,5 @@
-import { prisma } from "../db/prisma.js";
-import { env } from "../config/env.js";
+import { prisma } from "../../db/prisma.js";
+import { env } from "../../config/env.js";
 
 function daysAgo(days: number): Date {
   return new Date(Date.now() - days * 24 * 60 * 60_000);

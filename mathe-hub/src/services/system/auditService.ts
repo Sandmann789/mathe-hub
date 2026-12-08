@@ -1,6 +1,6 @@
 import { AuditAction } from "@prisma/client";
-import { prisma } from "../db/prisma.js";
-import { span } from "../perf/timing.js";
+import { prisma } from "../../db/prisma.js";
+import { span } from "../../perf/timing.js";
 import { runInBackground } from "./backgroundTasks.js";
 
 type AuditInput = {

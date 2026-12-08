@@ -1,6 +1,6 @@
 import { NotificationType, Prisma, UserRole, UserStatus } from "@prisma/client";
-import { prisma } from "../db/prisma.js";
-import { env } from "../config/env.js";
+import { prisma } from "../../db/prisma.js";
+import { env } from "../../config/env.js";
 
 type Db = Prisma.TransactionClient | typeof prisma;
 

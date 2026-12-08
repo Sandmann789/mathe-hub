@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { UserRole } from "@prisma/client";
-import { needsLegalReaccept } from "../services/privacyService.js";
+import { needsLegalReaccept } from "../services/auth/privacyService.js";
 
 export function asyncRoute(
   handler: (request: Request, response: Response, next: NextFunction) => Promise<void>,

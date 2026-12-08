@@ -1,12 +1,12 @@
 import { AuditAction, FriendshipStatus, Prisma } from "@prisma/client";
 import { z } from "zod";
-import { prisma } from "../db/prisma.js";
-import { env } from "../config/env.js";
-import { hashIp } from "../security/crypto.js";
-import { getDuelGame, type DuelLeaderboardMetric } from "../multiplayer/duelGames.js";
-import { HttpError, parseInput } from "../utils/httpError.js";
-import { getMultiplayerConfig } from "./appSettingsService.js";
-import { writeAuditLog } from "./auditService.js";
+import { prisma } from "../../db/prisma.js";
+import { env } from "../../config/env.js";
+import { hashIp } from "../../security/crypto.js";
+import { getDuelGame, type DuelLeaderboardMetric } from "../../multiplayer/duelGames.js";
+import { HttpError, parseInput } from "../../utils/httpError.js";
+import { getMultiplayerConfig } from "../einstellungen/appSettingsService.js";
+import { writeAuditLog } from "../system/auditService.js";
 import { ACTIVE_PLAYER } from "./socialCommon.js";
 
 /*

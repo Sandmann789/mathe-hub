@@ -1,9 +1,9 @@
 import crypto from "node:crypto";
 import { AuditAction, ModerationState, UserRole, UserStatus } from "@prisma/client";
 import { z } from "zod";
-import { prisma } from "../db/prisma.js";
-import { hashIp, hashValue, verifyPassword } from "../security/crypto.js";
-import { writeAuditLog } from "./auditService.js";
+import { prisma } from "../../db/prisma.js";
+import { hashIp, hashValue, verifyPassword } from "../../security/crypto.js";
+import { writeAuditLog } from "../system/auditService.js";
 
 const reasonSchema = z.string().trim().min(3).max(240);
 

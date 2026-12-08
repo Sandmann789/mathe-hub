@@ -1,13 +1,13 @@
 import type { Express } from "express";
-import { requireCsrf } from "../security/csrf.js";
+import { requireCsrf } from "../../security/csrf.js";
 import {
   getDuelState,
   issueJoinToken,
   respondToDuelInvite,
   sendDuelInvite,
   withdrawDuelInvite,
-} from "../services/duelService.js";
-import { asyncRoute, me, requireUserApi } from "./routeUtils.js";
+} from "../../services/duelle/duelService.js";
+import { asyncRoute, me, requireUserApi } from "../routeUtils.js";
 
 /**
  * Duell-Endpunkte für Spieler. Solange das Multiplayer-Flag aus ist, antworten alle mit 404,

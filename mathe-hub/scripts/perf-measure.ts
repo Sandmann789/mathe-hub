@@ -45,8 +45,8 @@ const initMs = performance.now() - importStart;
 const { hashPassword } = await import("../src/security/crypto.js");
 const { perfListeners } = await import("../src/perf/timing.js");
 const { prisma } = await import("../src/db/prisma.js");
-const { makeNewRegistrationKey } = await import("../src/services/authService.js");
-const { flushBackgroundTasks } = await import("../src/services/backgroundTasks.js");
+const { makeNewRegistrationKey } = await import("../src/services/auth/authService.js");
+const { flushBackgroundTasks } = await import("../src/services/system/backgroundTasks.js");
 const supertest = (await import("supertest")).default;
 
 type Row = {

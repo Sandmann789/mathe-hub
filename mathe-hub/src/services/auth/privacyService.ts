@@ -6,18 +6,18 @@ import {
   UserStatus,
 } from "@prisma/client";
 import { z } from "zod";
-import { prisma } from "../db/prisma.js";
+import { prisma } from "../../db/prisma.js";
 import {
   LEGAL_PLACEHOLDERS,
   PRIVACY_VERSION,
   TERMS_VERSION,
   CASINO_FEATURE,
   LEGAL_MIN_AGE_PLACEHOLDER,
-} from "../legal/versions.js";
-import { env } from "../config/env.js";
-import { hashIp, hashPassword, verifyPassword } from "../security/crypto.js";
+} from "../../legal/versions.js";
+import { env } from "../../config/env.js";
+import { hashIp, hashPassword, verifyPassword } from "../../security/crypto.js";
 import { randomBytes } from "node:crypto";
-import { writeAuditLog } from "./auditService.js";
+import { writeAuditLog } from "../system/auditService.js";
 
 const acceptSchema = z.object({
   termsAccepted: z.literal(true),

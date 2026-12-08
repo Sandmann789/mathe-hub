@@ -1,6 +1,6 @@
 import type { Express } from "express";
-import { requireAdmin } from "../middleware/auth.js";
-import { requireCsrf } from "../security/csrf.js";
+import { requireAdmin } from "../../middleware/auth.js";
+import { requireCsrf } from "../../security/csrf.js";
 import {
   actOnReport,
   adminDeleteFriendRequest,
@@ -8,17 +8,17 @@ import {
   getPlayerSocial,
   getReportMetrics,
   listReports,
-} from "../services/adminSocialService.js";
+} from "../../services/admin/adminSocialService.js";
 import {
   adminListFlaggedScores,
   adminRemoveLeaderboardEntries,
   adminResetLeaderboard,
   adminSetLeaderboardHidden,
-} from "../services/leaderboardService.js";
-import { getMultiplayerConfig, updateMultiplayerConfig } from "../services/appSettingsService.js";
-import { adminAbortMatch, adminListMatches } from "../services/duelService.js";
-import { env } from "../config/env.js";
-import { asyncRoute, getClientIp } from "./routeUtils.js";
+} from "../../services/freunde/leaderboardService.js";
+import { getMultiplayerConfig, updateMultiplayerConfig } from "../../services/einstellungen/appSettingsService.js";
+import { adminAbortMatch, adminListMatches } from "../../services/duelle/duelService.js";
+import { env } from "../../config/env.js";
+import { asyncRoute, getClientIp } from "../routeUtils.js";
 
 /** Admin: Freunde im Spielerprofil, Meldungen, Bestenlisten und Multiplayer. */
 export function registerAdminSocialRoutes(app: Express) {

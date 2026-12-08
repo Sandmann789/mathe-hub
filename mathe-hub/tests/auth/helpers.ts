@@ -2,7 +2,7 @@ import type { Express } from "express";
 import request from "supertest";
 import { authenticator } from "otplib";
 import { prisma } from "../../src/db/prisma.js";
-import { makeNewRegistrationKey } from "../../src/services/authService.js";
+import { makeNewRegistrationKey } from "../../src/services/auth/authService.js";
 
 type TestAgent = ReturnType<typeof request.agent>;
 

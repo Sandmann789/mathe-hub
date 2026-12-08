@@ -2,9 +2,9 @@ import { createServer } from "node:http";
 import { env } from "./config/env.js";
 import { createApp } from "./app.js";
 import { prisma } from "./db/prisma.js";
-import { runRetentionCleanup } from "./services/cleanupService.js";
-import { runSocialCleanup } from "./services/socialCleanup.js";
-import { cleanupDuels } from "./services/duelService.js";
+import { runRetentionCleanup } from "./services/system/cleanupService.js";
+import { runSocialCleanup } from "./services/freunde/socialCleanup.js";
+import { cleanupDuels } from "./services/duelle/duelService.js";
 
 const app = createApp();
 const server = createServer(app);

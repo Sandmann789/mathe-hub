@@ -1,6 +1,6 @@
 import { UserRole, UserStatus } from "@prisma/client";
 import { z } from "zod";
-import { prisma } from "../db/prisma.js";
+import { prisma } from "../../db/prisma.js";
 
 const listSchema = z.object({
   page: z.coerce.number().int().min(1).default(1),

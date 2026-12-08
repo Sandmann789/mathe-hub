@@ -5,7 +5,7 @@ import { env } from "../config/env.js";
 import { hashValue } from "../security/crypto.js";
 import { getSessionCookieName } from "../security/cookies.js";
 import { span } from "../perf/timing.js";
-import { runInBackground } from "../services/backgroundTasks.js";
+import { runInBackground } from "../services/system/backgroundTasks.js";
 import {
   getCachedSession,
   invalidateCachedSession,

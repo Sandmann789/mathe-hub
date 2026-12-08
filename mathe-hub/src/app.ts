@@ -25,7 +25,7 @@ import {
   logout,
   registerUser,
   setupAdmin,
-} from "./services/authService.js";
+} from "./services/auth/authService.js";
 import {
   blockUser,
   createRegistrationKey,
@@ -37,18 +37,18 @@ import {
   adminSearch,
   revokeRegistrationKey,
   revokeSessionByAdmin,
-} from "./services/adminService.js";
+} from "./services/admin/adminService.js";
 import {
   getLivePresence,
   getOfflinePresence,
   markOffline,
   recordHeartbeat,
-} from "./services/presenceService.js";
+} from "./services/freunde/presenceService.js";
 import {
   getPlayerProfile,
   listPlayerActivity,
   listPlayers,
-} from "./services/playerAdminService.js";
+} from "./services/admin/playerAdminService.js";
 import {
   acknowledgeWarnings,
   createAdminNote,
@@ -59,18 +59,18 @@ import {
   liftBan,
   listModerationOverview,
   verifyAdminReauth,
-} from "./services/moderationService.js";
+} from "./services/admin/moderationService.js";
 import {
   adjustWallet,
   adjustWalletBulk,
   createItem,
   getEconomyOverview,
-} from "./services/economyService.js";
+} from "./services/wirtschaft/economyService.js";
 import {
   changeAdminPassword,
   getAdminSettings,
   regenerateAdminBackupCodes,
-} from "./services/settingsService.js";
+} from "./services/einstellungen/settingsService.js";
 import {
   acceptCurrentLegalVersions,
   createPrivacyRequest,
@@ -80,7 +80,7 @@ import {
   listPrivacyRequests,
   needsLegalReaccept,
   updatePrivacyRequest,
-} from "./services/privacyService.js";
+} from "./services/auth/privacyService.js";
 import { legalPageMeta, type LegalSlug } from "./legal/pages.js";
 import { casinoNoticeHtml } from "./legal/casino.js";
 import { LEGAL_MIN_AGE_PLACEHOLDER } from "./legal/versions.js";
@@ -97,13 +97,13 @@ import {
   invalidateCachedSessionsOfUser,
 } from "./middleware/sessionCache.js";
 import { HttpError } from "./utils/httpError.js";
-import { registerSocialRoutes } from "./routes/socialRoutes.js";
-import { registerAdminSocialRoutes } from "./routes/adminSocialRoutes.js";
-import { registerMultiplayerRoutes } from "./routes/multiplayerRoutes.js";
-import { registerInternalRoutes } from "./routes/internalRoutes.js";
-import { getSocialCounters } from "./services/notificationService.js";
-import { isMultiplayerEnabled } from "./services/appSettingsService.js";
-import { getDuelHeartbeatState } from "./services/duelService.js";
+import { registerSocialRoutes } from "./routes/freunde/socialRoutes.js";
+import { registerAdminSocialRoutes } from "./routes/admin/adminSocialRoutes.js";
+import { registerMultiplayerRoutes } from "./routes/duelle/multiplayerRoutes.js";
+import { registerInternalRoutes } from "./routes/intern/internalRoutes.js";
+import { getSocialCounters } from "./services/freunde/notificationService.js";
+import { isMultiplayerEnabled } from "./services/einstellungen/appSettingsService.js";
+import { getDuelHeartbeatState } from "./services/duelle/duelService.js";
 
 const projectRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const publicDir = join(projectRoot, "public");
@@ -1204,18 +1204,17 @@ export function createApp() {
     next();
   }, express.static(spieleDir, { index: false, setHeaders: setAppAssetHeaders }));
 
-  // Ohne trailing slash würden relative Asset-Pfade nach /assets statt /app/assets zeigen.
-  app.get("/app", requireUser, (request, response) => {
+  // Ohne trailing slash würden relative Asset-Pfade nach /css statt /app/css zeigen.
+  // Wichtig: Express matched /app und /app/ standardmäßig gleich – deshalb nur anhand
+  // von request.path umleiten, sonst entsteht ERR_TOO_MANY_REDIRECTS.
+  app.get(["/app", "/app/"], requireUser, (request, response) => {
     if (needsLegalReaccept(request.authUser!)) {
       response.redirect("/consent");
       return;
     }
-    response.redirect(302, "/app/");
-  });
-
-  app.get("/app/", requireUser, (request, response) => {
-    if (needsLegalReaccept(request.authUser!)) {
-      response.redirect("/consent");
+    if (!request.path.endsWith("/")) {
+      const query = request.url.includes("?") ? request.url.slice(request.url.indexOf("?")) : "";
+      response.redirect(302, `/app/${query}`);
       return;
     }
     response.setHeader("Cache-Control", "private, no-cache");

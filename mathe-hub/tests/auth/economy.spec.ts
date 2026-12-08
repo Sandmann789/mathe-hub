@@ -5,7 +5,7 @@ import { prisma } from "../../src/db/prisma.js";
 import {
   applyTransaction,
   sumLedgerDeltas,
-} from "../../src/services/economyService.js";
+} from "../../src/services/wirtschaft/economyService.js";
 import {
   createAgent,
   createRegistrationKeyDirect,

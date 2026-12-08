@@ -1,10 +1,10 @@
 import { FriendshipStatus } from "@prisma/client";
-import { prisma } from "../db/prisma.js";
-import { env } from "../config/env.js";
-import { cleanupReports } from "./adminSocialService.js";
+import { prisma } from "../../db/prisma.js";
+import { env } from "../../config/env.js";
+import { cleanupReports } from "../admin/adminSocialService.js";
 import { cleanupLeaderboardPeriods } from "./leaderboardService.js";
 import { cleanupNotifications } from "./notificationService.js";
-import { DAY, cleanupRateLimitBuckets } from "./rateLimitService.js";
+import { DAY, cleanupRateLimitBuckets } from "../system/rateLimitService.js";
 import { friendRequestExpiryCutoff } from "./socialCommon.js";
 
 /** Aufräumen für Freunde, Benachrichtigungen, Meldungen und Bestenlisten (täglicher Cron). */

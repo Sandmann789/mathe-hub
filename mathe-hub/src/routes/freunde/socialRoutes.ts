@@ -1,6 +1,6 @@
 import type { Express } from "express";
 import { z } from "zod";
-import { requireCsrf } from "../security/csrf.js";
+import { requireCsrf } from "../../security/csrf.js";
 import {
   blockPlayer,
   enforceSocialRead,
@@ -17,15 +17,15 @@ import {
   unblockPlayer,
   updateSocialSettings,
   withdrawFriendRequest,
-} from "../services/friendService.js";
+} from "../../services/freunde/friendService.js";
 import {
   getSocialCounters,
   listNotifications,
   markNotificationsRead,
-} from "../services/notificationService.js";
-import { getLeaderboard, listLeaderboardGames } from "../services/leaderboardService.js";
-import { parseInput } from "../utils/httpError.js";
-import { asyncRoute, getClientIp, me, requireUserApi } from "./routeUtils.js";
+} from "../../services/freunde/notificationService.js";
+import { getLeaderboard, listLeaderboardGames } from "../../services/freunde/leaderboardService.js";
+import { parseInput } from "../../utils/httpError.js";
+import { asyncRoute, getClientIp, me, requireUserApi } from "../routeUtils.js";
 
 /** Freunde, Benachrichtigungen, Meldungen und Bestenlisten (für eingeloggte Spieler). */
 export function registerSocialRoutes(app: Express) {
