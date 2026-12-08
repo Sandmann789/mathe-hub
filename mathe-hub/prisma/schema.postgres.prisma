@@ -103,6 +103,7 @@ enum EconomySource {
   admin
   system
   spiel
+  shop
 }
 
 model User {
@@ -340,6 +341,7 @@ model AdminNote {
   @@map("admin_notes")
 }
 
+/// Guthaben nur als Ganzzahlen. Nicht-Negativität: DB-CHECK (Migration) plus Prüfung in applyTransaction.
 model Wallet {
   id        String   @id @default(cuid())
   userId     String   @unique @map("user_id")

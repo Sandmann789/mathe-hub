@@ -1,8 +1,67 @@
-import { AuditAction, EconomyAssetType, EconomySource, Prisma } from "@prisma/client";
+import {
+  AuditAction,
+  EconomyAssetType,
+  EconomySource,
+  Prisma,
+  UserStatus,
+} from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "../db/prisma.js";
 import { hashIp } from "../security/crypto.js";
 import { writeAuditLog } from "./auditService.js";
+
+/** Öffentliches Ergebnis einer Buchung – ohne interne DB-Felder. */
+export type EconomyBookingResult = {
+  idempotentReplay: boolean;
+  assetType: "coins" | "gems" | "item";
+  delta: number;
+  balanceAfter: number;
+  wallet: { coins: number; gems: number };
+  itemId?: string;
+  itemQuantityAfter?: number;
+};
+
+const applyTransactionSchema = z
+  .object({
+    userId: z.string().min(1),
+    assetType: z.enum(["coins", "gems", "item"]),
+    /** Vorzeichenbehaftete Ganzzahl; negativ = Abbuchung. Mutually exclusive with setTo. */
+    delta: z.number().int().optional(),
+    /** Absolutes Zielguthaben (nur coins/gems, z. B. Admin-Set). */
+    setTo: z.number().int().min(0).max(1_000_000).optional(),
+    reason: z.string().trim().min(3).max(240),
+    source: z.enum(["admin", "system", "spiel", "shop"]),
+    idempotencyKey: z.string().trim().min(8).max(120),
+    adminId: z.string().min(1).optional(),
+    itemId: z.string().min(1).optional(),
+    /**
+     * Nur Admin-Korrekturen: Buchung auch bei gesperrten Konten erlauben.
+     * Spieler-Aktionen (spiel/shop) lassen das standardmaessig aus.
+     */
+    allowInactiveUser: z.boolean().default(false),
+  })
+  .superRefine((value, ctx) => {
+    const hasDelta = value.delta !== undefined;
+    const hasSetTo = value.setTo !== undefined;
+    if (hasDelta === hasSetTo) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Genau eines von delta oder setTo angeben.",
+      });
+    }
+    if (hasDelta && value.delta === 0) {
+      ctx.addIssue({
+        code: "custom",
+        message: "delta darf nicht 0 sein.",
+      });
+    }
+    if (hasSetTo && value.assetType === "item") {
+      ctx.addIssue({
+        code: "custom",
+        message: "setTo ist nur fuer Coins/Gems erlaubt.",
+      });
+    }
+  });
 
 const adjustSchema = z.object({
   userId: z.string().min(1),
@@ -37,15 +96,69 @@ const itemSchema = z.object({
 });
 
 async function ensureWallet(tx: Prisma.TransactionClient, userId: string) {
-  const existing = await tx.wallet.findUnique({ where: { userId } });
-  if (existing) {
-    return existing;
-  }
-
-  return tx.wallet.create({
-    data: { userId },
+  await tx.wallet.upsert({
+    where: { userId },
+    create: { userId },
+    update: {},
   });
 }
+
+async function loadWalletBalances(tx: Prisma.TransactionClient, userId: string) {
+  const wallet = await tx.wallet.findUniqueOrThrow({
+    where: { userId },
+    select: { coins: true, gems: true },
+  });
+  return { coins: wallet.coins, gems: wallet.gems };
+}
+
+function mapSource(source: z.infer<typeof applyTransactionSchema>["source"]): EconomySource {
+  switch (source) {
+    case "admin":
+      return EconomySource.admin;
+    case "system":
+      return EconomySource.system;
+    case "spiel":
+      return EconomySource.spiel;
+    case "shop":
+      return EconomySource.shop;
+    default: {
+      const _exhaustive: never = source;
+      return _exhaustive;
+    }
+  }
+}
+
+function mapAssetType(assetType: "coins" | "gems" | "item"): EconomyAssetType {
+  switch (assetType) {
+    case "coins":
+      return EconomyAssetType.coins;
+    case "gems":
+      return EconomyAssetType.gems;
+    case "item":
+      return EconomyAssetType.item;
+    default: {
+      const _exhaustive: never = assetType;
+      return _exhaustive;
+    }
+  }
+}
+
+function isUniqueConflict(error: unknown): boolean {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
+}
+
+/** Schreibkonflikt unter Serializable – kurz erneut versuchen. */
+function isSerializationConflict(error: unknown): boolean {
+  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") {
+    return true;
+  }
+  const message = error instanceof Error ? error.message : String(error);
+  return /could not serialize|database is locked|SQLITE_BUSY|write conflict|deadlock/i.test(
+    message,
+  );
+}
+
+const APPLY_MAX_RETRIES = 8;
 
 /**
  * Absicherung gegen Echtgeld: Kauf/Verkauf/Auszahlung sind im Code nicht vorgesehen.
@@ -81,72 +194,280 @@ export function assertNoRealMoneyPath(payload: Record<string, unknown>) {
   }
 }
 
+async function buildReplayResult(
+  tx: Prisma.TransactionClient,
+  row: {
+    assetType: EconomyAssetType;
+    delta: number;
+    balanceAfter: number;
+    itemId: string | null;
+    itemQuantity: number | null;
+  },
+  userId: string,
+): Promise<EconomyBookingResult> {
+  const wallet = await loadWalletBalances(tx, userId);
+  return {
+    idempotentReplay: true,
+    assetType: row.assetType,
+    delta: row.delta,
+    balanceAfter: row.balanceAfter,
+    wallet,
+    itemId: row.itemId ?? undefined,
+    itemQuantityAfter: row.itemQuantity ?? undefined,
+  };
+}
+
+/**
+ * Einzige erlaubte Schreibstelle für Wallet-/Inventar-Salden.
+ * Wallet-Update und Ledger-Eintrag erfolgen atomar; Idempotency-Key verhindert Doppelbuchungen.
+ * Relative Änderungen nutzen atomare increment mit WHERE-Schutz (kein RMW-Race).
+ */
+export async function applyTransaction(
+  input: z.input<typeof applyTransactionSchema>,
+): Promise<EconomyBookingResult> {
+  assertNoRealMoneyPath(input as Record<string, unknown>);
+  const parsed = applyTransactionSchema.parse(input);
+
+  if (parsed.assetType === "item" && !parsed.itemId) {
+    throw new Error("itemId ist fuer Item-Buchungen Pflicht.");
+  }
+
+  if (parsed.assetType !== "item" && parsed.itemId) {
+    throw new Error("itemId ist nur bei Item-Buchungen erlaubt.");
+  }
+
+  if (parsed.source === "admin" && !parsed.adminId) {
+    throw new Error("adminId ist fuer Admin-Buchungen Pflicht.");
+  }
+
+  let lastError: unknown;
+  for (let attempt = 0; attempt < APPLY_MAX_RETRIES; attempt += 1) {
+    try {
+      return await prisma.$transaction(
+        async (tx) => {
+          const existing = await tx.economyTransaction.findUnique({
+            where: { idempotencyKey: parsed.idempotencyKey },
+          });
+          if (existing) {
+            return buildReplayResult(tx, existing, parsed.userId);
+          }
+
+          const user = await tx.user.findUnique({
+            where: { id: parsed.userId },
+            select: { id: true, status: true },
+          });
+          if (!user) {
+            throw new Error("Spieler nicht gefunden.");
+          }
+          if (!parsed.allowInactiveUser && user.status !== UserStatus.active) {
+            throw new Error("Gesperrte Spieler koennen nichts buchen.");
+          }
+
+          await ensureWallet(tx, parsed.userId);
+
+          let balanceAfter = 0;
+          let delta = 0;
+          let itemQuantityAfter: number | undefined;
+
+          if (parsed.setTo !== undefined) {
+            // Absolutes Setzen (Admin): Ist-Stand und Ziel in derselben Transaktion.
+            const field = parsed.assetType as "coins" | "gems";
+            const before = await loadWalletBalances(tx, parsed.userId);
+            const current = before[field];
+            delta = parsed.setTo - current;
+            await tx.wallet.update({
+              where: { userId: parsed.userId },
+              data: { [field]: parsed.setTo },
+            });
+            balanceAfter = parsed.setTo;
+          } else if (parsed.assetType === "coins" || parsed.assetType === "gems") {
+            delta = parsed.delta!;
+            const field = parsed.assetType;
+            const updated = await tx.wallet.updateMany({
+              where: {
+                userId: parsed.userId,
+                ...(delta < 0 ? { [field]: { gte: -delta } } : {}),
+              },
+              data: { [field]: { increment: delta } },
+            });
+            if (updated.count !== 1) {
+              throw new Error("Guthaben darf nicht negativ werden.");
+            }
+            const wallet = await loadWalletBalances(tx, parsed.userId);
+            balanceAfter = wallet[field];
+          } else {
+            delta = parsed.delta!;
+            const item = await tx.item.findUnique({
+              where: { id: parsed.itemId! },
+              select: { id: true, active: true },
+            });
+            if (!item || !item.active) {
+              throw new Error("Item nicht gefunden oder inaktiv.");
+            }
+
+            await tx.inventory.upsert({
+              where: {
+                userId_itemId: { userId: parsed.userId, itemId: parsed.itemId! },
+              },
+              create: {
+                userId: parsed.userId,
+                itemId: parsed.itemId!,
+                amount: 0,
+              },
+              update: {},
+            });
+
+            const updated = await tx.inventory.updateMany({
+              where: {
+                userId: parsed.userId,
+                itemId: parsed.itemId!,
+                ...(delta < 0 ? { amount: { gte: -delta } } : {}),
+              },
+              data: { amount: { increment: delta } },
+            });
+            if (updated.count !== 1) {
+              throw new Error("Inventar-Menge darf nicht negativ werden.");
+            }
+
+            const inventory = await tx.inventory.findUniqueOrThrow({
+              where: {
+                userId_itemId: { userId: parsed.userId, itemId: parsed.itemId! },
+              },
+              select: { amount: true },
+            });
+            itemQuantityAfter = inventory.amount;
+            balanceAfter = inventory.amount;
+          }
+
+          const wallet = await loadWalletBalances(tx, parsed.userId);
+
+          // Auch delta === 0 (No-Op-Set) schreibt einen Ledger-Eintrag wegen Idempotency.
+          await tx.economyTransaction.create({
+            data: {
+              userId: parsed.userId,
+              adminId: parsed.adminId,
+              itemId: parsed.itemId,
+              assetType: mapAssetType(parsed.assetType),
+              delta,
+              balanceAfter,
+              reason: parsed.reason,
+              source: mapSource(parsed.source),
+              idempotencyKey: parsed.idempotencyKey,
+              itemQuantity: itemQuantityAfter,
+            },
+          });
+
+          return {
+            idempotentReplay: false,
+            assetType: parsed.assetType,
+            delta,
+            balanceAfter,
+            wallet,
+            itemId: parsed.itemId,
+            itemQuantityAfter,
+          };
+        },
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      );
+    } catch (error) {
+      lastError = error;
+
+      // Paralleler Doppelklick mit gleichem Idempotency-Key: Unique-Konflikt → Replay lesen
+      if (isUniqueConflict(error)) {
+        const existing = await prisma.economyTransaction.findUnique({
+          where: { idempotencyKey: parsed.idempotencyKey },
+        });
+        if (existing) {
+          const wallet = await prisma.wallet.findUnique({
+            where: { userId: parsed.userId },
+            select: { coins: true, gems: true },
+          });
+          return {
+            idempotentReplay: true,
+            assetType: existing.assetType,
+            delta: existing.delta,
+            balanceAfter: existing.balanceAfter,
+            wallet: { coins: wallet?.coins ?? 0, gems: wallet?.gems ?? 0 },
+            itemId: existing.itemId ?? undefined,
+            itemQuantityAfter: existing.itemQuantity ?? undefined,
+          };
+        }
+      }
+
+      if (isSerializationConflict(error) && attempt < APPLY_MAX_RETRIES - 1) {
+        continue;
+      }
+      throw error;
+    }
+  }
+
+  throw lastError instanceof Error
+    ? lastError
+    : new Error("Buchung nach Retries fehlgeschlagen.");
+}
+
+/** Aktuelles Wallet (lazy anlegen). Für Anzeige-Endpunkte. */
+export async function getOrCreateWallet(userId: string) {
+  const existing = await prisma.wallet.findUnique({
+    where: { userId },
+    select: { coins: true, gems: true },
+  });
+  if (existing) {
+    return existing;
+  }
+  const created = await prisma.wallet.create({
+    data: { userId },
+    select: { coins: true, gems: true },
+  });
+  return created;
+}
+
+/** Admin-Korrektur (add/remove/set) – immer über applyTransaction. */
 export async function adjustWallet(input: z.input<typeof adjustSchema>) {
   assertNoRealMoneyPath(input as Record<string, unknown>);
   const parsed = adjustSchema.parse(input);
 
-  const existingTransaction = await prisma.economyTransaction.findUnique({
-    where: { idempotencyKey: parsed.idempotencyKey },
-  });
+  const bookingInput =
+    parsed.mode === "set"
+      ? {
+          userId: parsed.userId,
+          assetType: parsed.assetType,
+          setTo: parsed.amount,
+          reason: parsed.reason,
+          source: "admin" as const,
+          idempotencyKey: parsed.idempotencyKey,
+          adminId: parsed.adminId,
+          allowInactiveUser: true,
+        }
+      : {
+          userId: parsed.userId,
+          assetType: parsed.assetType,
+          delta: parsed.mode === "remove" ? -parsed.amount : parsed.amount,
+          reason: parsed.reason,
+          source: "admin" as const,
+          idempotencyKey: parsed.idempotencyKey,
+          adminId: parsed.adminId,
+          allowInactiveUser: true,
+        };
 
-  if (existingTransaction) {
-    return existingTransaction;
+  // remove/add mit amount 0: ablehnen (sinnlos und würde delta 0 erzeugen)
+  if (parsed.mode !== "set" && parsed.amount === 0) {
+    throw new Error("Betrag muss groesser als 0 sein.");
   }
 
-  const result = await prisma.$transaction(async (tx) => {
-    const wallet = await ensureWallet(tx, parsed.userId);
-    const currentValue = parsed.assetType === EconomyAssetType.coins ? wallet.coins : wallet.gems;
+  const result = await applyTransaction(bookingInput);
 
-    const nextValue =
-      parsed.mode === "add"
-        ? currentValue + parsed.amount
-        : parsed.mode === "remove"
-          ? currentValue - parsed.amount
-          : parsed.amount;
-
-    if (nextValue < 0) {
-      throw new Error("Guthaben darf nicht negativ werden.");
-    }
-
-    const updatedWallet = await tx.wallet.update({
-      where: { userId: parsed.userId },
-      data:
-        parsed.assetType === EconomyAssetType.coins
-          ? { coins: nextValue }
-          : { gems: nextValue },
+  // Audit nur bei echter Erstbuchung (kein Idempotency-Replay)
+  if (!result.idempotentReplay) {
+    await writeAuditLog({
+      actorId: parsed.adminId,
+      action: AuditAction.economy_adjusted,
+      targetType: "user",
+      targetId: parsed.userId,
+      detail: `${parsed.assetType}:${parsed.mode}:${parsed.amount}:${parsed.reason}`,
+      ipHash: hashIp(parsed.ip),
     });
-
-    const delta =
-      parsed.mode === "set"
-        ? nextValue - currentValue
-        : parsed.mode === "remove"
-          ? -parsed.amount
-          : parsed.amount;
-
-    return tx.economyTransaction.create({
-      data: {
-        userId: parsed.userId,
-        adminId: parsed.adminId,
-        assetType: parsed.assetType,
-        delta,
-        balanceAfter: parsed.assetType === EconomyAssetType.coins ? updatedWallet.coins : updatedWallet.gems,
-        reason: parsed.reason,
-        source: EconomySource.admin,
-        idempotencyKey: parsed.idempotencyKey,
-      },
-    });
-  }, {
-    isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-  });
-
-  await writeAuditLog({
-    actorId: parsed.adminId,
-    action: AuditAction.economy_adjusted,
-    targetType: "user",
-    targetId: parsed.userId,
-    detail: `${parsed.assetType}:${parsed.mode}:${parsed.amount}:${parsed.reason}`,
-    ipHash: hashIp(parsed.ip),
-  });
+  }
 
   return result;
 }
@@ -182,6 +503,7 @@ export async function getEconomyOverview() {
       delta: row.delta,
       balanceAfter: row.balanceAfter,
       reason: row.reason,
+      source: row.source,
       createdAt: row.createdAt.toISOString(),
     })),
     items: items.map((item) => ({
@@ -201,16 +523,18 @@ export async function adjustWalletBulk(input: z.input<typeof bulkSchema>) {
   const results = [];
 
   for (const userId of parsed.targetUserIds) {
-    results.push(await adjustWallet({
-      userId,
-      adminId: parsed.adminId,
-      assetType: parsed.assetType,
-      mode: parsed.mode,
-      amount: parsed.amount,
-      reason: parsed.reason,
-      idempotencyKey: `${parsed.idempotencyKey}:${userId}`,
-      ip: parsed.ip,
-    }));
+    results.push(
+      await adjustWallet({
+        userId,
+        adminId: parsed.adminId,
+        assetType: parsed.assetType,
+        mode: parsed.mode,
+        amount: parsed.amount,
+        reason: parsed.reason,
+        idempotencyKey: `${parsed.idempotencyKey}:${userId}`,
+        ip: parsed.ip,
+      }),
+    );
   }
 
   await writeAuditLog({
@@ -247,5 +571,21 @@ export async function createItem(input: z.input<typeof itemSchema>) {
     ipHash: hashIp(parsed.ip),
   });
 
-  return item;
+  return {
+    id: item.id,
+    name: item.name,
+    description: item.description,
+    rarity: item.rarity,
+    stackable: item.stackable,
+    active: item.active,
+  };
+}
+
+/** Summe aller Ledger-Deltas eines Assets = aktueller Wallet-Stand (Konsistenzhilfe). */
+export async function sumLedgerDeltas(userId: string, assetType: "coins" | "gems") {
+  const aggregate = await prisma.economyTransaction.aggregate({
+    where: { userId, assetType },
+    _sum: { delta: true },
+  });
+  return aggregate._sum.delta ?? 0;
 }

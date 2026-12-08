@@ -48,12 +48,54 @@ async function resetDatabase() {
   await client.user.deleteMany();
 }
 
+/** SQLite kennt keine Prisma-CHECK-Felder – Trigger spiegeln die Postgres-Constraints. */
+async function installSqliteNonNegativeGuards() {
+  const { prisma } = await import("../src/db/prisma.js");
+  await prisma.$executeRawUnsafe(`
+    CREATE TRIGGER IF NOT EXISTS wallets_non_negative_insert
+    BEFORE INSERT ON wallets
+    FOR EACH ROW
+    WHEN NEW.coins < 0 OR NEW.gems < 0
+    BEGIN
+      SELECT RAISE(ABORT, 'Guthaben darf nicht negativ werden.');
+    END;
+  `);
+  await prisma.$executeRawUnsafe(`
+    CREATE TRIGGER IF NOT EXISTS wallets_non_negative_update
+    BEFORE UPDATE OF coins, gems ON wallets
+    FOR EACH ROW
+    WHEN NEW.coins < 0 OR NEW.gems < 0
+    BEGIN
+      SELECT RAISE(ABORT, 'Guthaben darf nicht negativ werden.');
+    END;
+  `);
+  await prisma.$executeRawUnsafe(`
+    CREATE TRIGGER IF NOT EXISTS inventory_non_negative_insert
+    BEFORE INSERT ON inventory
+    FOR EACH ROW
+    WHEN NEW.menge < 0
+    BEGIN
+      SELECT RAISE(ABORT, 'Inventar-Menge darf nicht negativ werden.');
+    END;
+  `);
+  await prisma.$executeRawUnsafe(`
+    CREATE TRIGGER IF NOT EXISTS inventory_non_negative_update
+    BEFORE UPDATE OF menge ON inventory
+    FOR EACH ROW
+    WHEN NEW.menge < 0
+    BEGIN
+      SELECT RAISE(ABORT, 'Inventar-Menge darf nicht negativ werden.');
+    END;
+  `);
+}
+
 beforeAll(async () => {
   fs.rmSync(testDbPath, { force: true });
   execSync("npx prisma db push --schema prisma/schema.prisma --skip-generate", {
     cwd: rootDir,
     stdio: "inherit",
   });
+  await installSqliteNonNegativeGuards();
 });
 
 beforeEach(async () => {
