@@ -1,7 +1,13 @@
-const SUFFIXES = ["", "K", "M", "B", "T", "Qa", "Qi"];
+const SUFFIXES = ["", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc"];
 const COMPACT_THRESHOLD = 10000;
 
+function formatScientific(value) {
+  const [mantissa, exponent] = value.toExponential(2).split("e");
+  return `${Number(mantissa).toLocaleString("de-DE")}e${Number(exponent)}`;
+}
+
 export function formatAmount(value) {
+  if (!Number.isFinite(value)) return "∞";
   if (value < COMPACT_THRESHOLD) return value.toLocaleString("de-DE");
   let tier = 0;
   let scaled = value;
@@ -9,6 +15,7 @@ export function formatAmount(value) {
     scaled /= 1000;
     tier += 1;
   }
+  if (scaled >= 1000) return formatScientific(value);
   const decimals = scaled < 10 ? 2 : scaled < 100 ? 1 : 0;
   const factor = 10 ** decimals;
   const truncated = Math.floor(scaled * factor) / factor;

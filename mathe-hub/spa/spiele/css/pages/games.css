@@ -1,0 +1,29 @@
+.games-page {
+    padding: 3vmin;
+    color: #fff;
+  }
+  
+  .games-title {
+    margin: 0 0 2.4vmin;
+    font-size: 4vmin;
+    font-weight: 900;
+  }
+  
+  .games-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(34vmin, 1fr));
+    gap: 2.4vmin;
+  }
+  
+  .games-card {
+    aspect-ratio: 4 / 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+  }
+  
+  .games-card-name {
+    font-size: 3.6vmin;
+    font-weight: 900;
+  }

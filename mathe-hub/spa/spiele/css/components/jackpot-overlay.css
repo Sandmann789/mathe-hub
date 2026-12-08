@@ -1,0 +1,409 @@
+.jackpot-overlay {
+  --jackpot-gradient: linear-gradient(135deg, #ff6ec7, #ffb36b, #fff08a, #7ff0b0, #6ac8ff, #c58bff);
+  --rainbow: linear-gradient(90deg, #ff6ec7, #ffb36b, #fff08a, #7ff0b0, #6ac8ff, #c58bff, #ff6ec7);
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 45%, rgba(38, 24, 6, 0.8), rgba(0, 0, 0, 0.93));
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+
+.jackpot-overlay.is-visible {
+  opacity: 1;
+}
+
+.jackpot-glow {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  width: 110vmin;
+  aspect-ratio: 1;
+  background: radial-gradient(circle, rgba(255, 190, 70, 0.55), rgba(255, 150, 30, 0) 65%);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.8);
+  pointer-events: none;
+}
+
+.jackpot-overlay.is-lit .jackpot-glow {
+  animation: jackpot-glow-pulse 1100ms ease-in-out infinite alternate;
+}
+
+@keyframes jackpot-glow-pulse {
+  from {
+    opacity: 0.55;
+    transform: translate(-50%, -50%) scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.1);
+  }
+}
+
+.jackpot-rays {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  height: 130vmax;
+  aspect-ratio: 1;
+  background: var(--jackpot-gradient);
+  -webkit-mask-image: url("../../assets/ui/sunburst.png");
+  mask-image: url("../../assets/ui/sunburst.png");
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  transition: opacity 500ms;
+  animation: jackpot-rays-rotate 18s linear infinite;
+  will-change: transform;
+}
+
+.jackpot-overlay.is-revealed .jackpot-rays {
+  opacity: 0.55;
+}
+
+@keyframes jackpot-rays-rotate {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+.jackpot-stage {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2vmin;
+  text-align: center;
+}
+
+.jackpot-overlay.is-impact .jackpot-stage {
+  animation: jackpot-shake 450ms ease-out;
+}
+
+@keyframes jackpot-shake {
+  0% {
+    transform: translate(0, 0);
+  }
+  15% {
+    transform: translate(-1.2vmin, 0.8vmin);
+  }
+  30% {
+    transform: translate(1vmin, -0.8vmin);
+  }
+  45% {
+    transform: translate(-0.7vmin, 0.5vmin);
+  }
+  60% {
+    transform: translate(0.5vmin, -0.3vmin);
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+.jackpot-text {
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.jackpot-text-shadow {
+  position: absolute;
+  inset: 0;
+  color: #2a1500;
+  -webkit-text-stroke: var(--text-stroke, 1.4vmin) #2a1500;
+  paint-order: stroke fill;
+  text-shadow:
+    0 1vmin 0 #2a1500,
+    0 0 3.5vmin rgba(255, 184, 64, 0.85);
+  will-change: transform;
+}
+
+.jackpot-text-face {
+  position: relative;
+  display: block;
+  background: var(--rainbow);
+  background-size: 400% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: jackpot-rainbow 1.4s linear infinite;
+  will-change: transform;
+}
+
+.jackpot-word {
+  --text-stroke: 1.4vmin;
+  position: relative;
+  display: flex;
+  font-size: 21vmin;
+  font-weight: 900;
+  line-height: 1;
+  animation: jackpot-word-pulse 700ms ease-in-out infinite alternate;
+}
+
+.jackpot-letter {
+  animation:
+    jackpot-letter-in 800ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both,
+    jackpot-letter-wave 900ms ease-in-out infinite alternate;
+  animation-delay: calc(var(--letter-index) * 90ms), calc(1400ms + var(--letter-index) * 90ms);
+}
+
+.jackpot-letter .jackpot-text-face {
+  animation-delay: calc(var(--letter-index) * -200ms);
+}
+
+.jackpot-word.is-leaving {
+  animation: jackpot-word-leave 350ms ease-in forwards;
+}
+
+@keyframes jackpot-letter-in {
+  0% {
+    opacity: 0;
+    transform: translateY(-45vmin) scale(2.2) rotate(-25deg);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(2.5vmin) scale(0.9) rotate(5deg);
+  }
+  80% {
+    transform: translateY(-1vmin) scale(1.1) rotate(-2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes jackpot-letter-wave {
+  from {
+    transform: translateY(0) rotate(-2deg);
+  }
+  to {
+    transform: translateY(-1.8vmin) rotate(2deg);
+  }
+}
+
+@keyframes jackpot-rainbow {
+  from {
+    background-position: 0% 0;
+  }
+  to {
+    background-position: 400% 0;
+  }
+}
+
+@keyframes jackpot-word-pulse {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.05);
+  }
+}
+
+@keyframes jackpot-word-leave {
+  to {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+.jackpot-sparkles {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.jackpot-sparkle {
+  --sparkle-scale: 1;
+  position: absolute;
+  width: calc(5vmin * var(--sparkle-scale));
+  height: auto;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0);
+  animation: jackpot-sparkle-twinkle 1.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.jackpot-burst-sparkle {
+  --sparkle-scale: 1;
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  width: calc(4.5vmin * var(--sparkle-scale));
+  height: auto;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+@keyframes jackpot-sparkle-twinkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotate(90deg);
+  }
+}
+
+.jackpot-reward {
+  --reward-image-size: 36vmin;
+  --reward-kind-size: 5.5vmin;
+  --reward-text-size: 10vmin;
+  --reward-title-size: 16vmin;
+  animation: jackpot-reward-pop 600ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+.jackpot-reward .text-outline {
+  --outline-width: 0.45vmin;
+}
+
+@keyframes jackpot-reward-pop {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.jackpot-counter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: jackpot-counter-pop 500ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+.jackpot-counter-value {
+  --text-stroke: 1.2vmin;
+  font-size: 17vmin;
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.jackpot-counter-value.is-counting {
+  animation: jackpot-counter-tick 260ms ease-in-out infinite alternate;
+}
+
+@keyframes jackpot-counter-tick {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.05);
+  }
+}
+
+.jackpot-counter-value.is-done {
+  animation: jackpot-counter-done 500ms cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+@keyframes jackpot-counter-done {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.jackpot-counter-unit {
+  --outline-width: 0.4vmin;
+  font-size: 5vmin;
+  font-weight: 800;
+}
+
+@keyframes jackpot-counter-pop {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.jackpot-rain {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.jackpot-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: radial-gradient(circle at 50% 45%, rgba(255, 240, 200, 0.95), rgba(255, 200, 100, 0) 70%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.jackpot-overlay.is-impact .jackpot-flash {
+  animation: jackpot-flash 650ms ease-out;
+}
+
+@keyframes jackpot-flash {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.jackpot-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 3;
+  box-sizing: border-box;
+  width: 40vmin;
+  aspect-ratio: 1;
+  border: 1.2vmin solid rgba(255, 220, 120, 0.95);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0.2);
+}
+
+.jackpot-ring.is-ring {
+  animation: jackpot-ring 900ms cubic-bezier(0.1, 0.7, 0.3, 1) forwards;
+}
+
+@keyframes jackpot-ring {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.2);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(3.2);
+  }
+}

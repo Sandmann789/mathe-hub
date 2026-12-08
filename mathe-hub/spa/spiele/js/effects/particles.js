@@ -14,6 +14,10 @@ function sleep(milliseconds) {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
+export function getVmin() {
+  return Math.min(window.innerWidth, window.innerHeight) / 100;
+}
+
 export function getCenterPoint(element) {
   const rect = element.getBoundingClientRect();
   return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
@@ -22,7 +26,7 @@ export function getCenterPoint(element) {
 function pickBurstOffset(index, count, spread) {
   if (count === 1 || spread.max === 0) return { x: 0, y: 0 };
   const angle = (index / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.5;
-  const distance = spread.min + Math.random() * (spread.max - spread.min);
+  const distance = (spread.min + Math.random() * (spread.max - spread.min)) * getVmin();
   return { x: Math.cos(angle) * distance, y: Math.sin(angle) * distance };
 }
 

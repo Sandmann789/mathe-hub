@@ -10,12 +10,16 @@
 @import "components/progress-bar.css";
 @import "components/title-text.css";
 @import "components/text-outline.css";
+@import "components/reward-display.css";
+@import "components/jackpot-overlay.css";
 @import "components/fx.css";
 @import "components/modal.css";
 @import "components/cosmetics-menu.css";
 @import "pages/page.css";
 @import "pages/profile.css";
 @import "pages/casino.css";
+@import "pages/games.css";
 @import "pages/social.css";
 @import "games/lucky-board.css";
+@import "games/gold-digger.css";
 @import "backgrounds/casino.css";

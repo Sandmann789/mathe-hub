@@ -42,7 +42,7 @@ const result = await build({
   chunkNames: "chunk-[hash]",
   assetNames: "assets/[name]-[hash]",
   // Bilder aus CSS (url(...)) werden mit Hash kopiert; Bildpfade im JS bleiben unverändert.
-  loader: { ".png": "file", ".svg": "file", ".webp": "file", ".woff2": "file" },
+  loader: { ".png": "file", ".svg": "file", ".webp": "file", ".woff2": "file", ".ttf": "file", ".woff": "file" },
   metafile: true,
   logLevel: "warning",
 });

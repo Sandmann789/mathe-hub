@@ -1,0 +1,65 @@
+@keyframes gd-stripes {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(var(--tile-w));
+    }
+  }
+  
+  @keyframes gd-stripes-y {
+    from {
+      transform: translateY(0);
+    }
+    to {
+      transform: translateY(var(--tile-h));
+    }
+  }
+  
+  @keyframes gd-shine {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(300%);
+    }
+  }
+  
+  @keyframes gd-pulse {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.05);
+    }
+  }
+  
+  @keyframes gd-float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(calc(var(--u) * -0.8));
+    }
+  }
+  
+  @keyframes gd-boss-float {
+    0%,
+    100% {
+      transform: translateY(0) scale(1.06) rotate(-0.8deg);
+    }
+    50% {
+      transform: translateY(calc(var(--u) * -0.8)) scale(1.09) rotate(0.8deg);
+    }
+  }
+  
+  @keyframes gd-glow {
+    from {
+      opacity: 0.35;
+    }
+    to {
+      opacity: 1;
+    }
+  }

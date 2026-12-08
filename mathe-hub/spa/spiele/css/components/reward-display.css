@@ -1,0 +1,52 @@
+.reward-display {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  
+  .reward-display-image {
+    width: auto;
+    height: var(--reward-image-size, 12cqw);
+    max-width: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 0.5vmin 0 rgba(0, 0, 0, 0.3));
+  }
+  
+  .reward-display-kind {
+    font-size: var(--reward-kind-size, 2.4cqw);
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  
+  .reward-display-text {
+    margin-top: -0.2em;
+    font-size: var(--reward-text-size, 4cqw);
+    font-weight: 800;
+    line-height: 1.1;
+  }
+  
+  .reward-display-title {
+    padding: 0 0.1em;
+    font-size: var(--reward-title-size, 5.6cqw);
+    font-weight: 800;
+    line-height: 1.15;
+    filter: drop-shadow(0 0.06em 0 #2b0b1a) drop-shadow(0.05em 0 0 #2b0b1a) drop-shadow(-0.05em 0 0 #2b0b1a)
+      drop-shadow(0 -0.04em 0 #2b0b1a);
+  }
+  
+  .reward-display.is-popping {
+    animation: reward-display-pop 450ms cubic-bezier(0.2, 1.6, 0.4, 1);
+  }
+  
+  @keyframes reward-display-pop {
+    from {
+      transform: scale(0.4);
+      opacity: 0;
+    }
+    to {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }

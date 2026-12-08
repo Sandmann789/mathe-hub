@@ -1,0 +1,201 @@
+.gd-scene {
+    --col: calc(var(--u) * 56);
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--u) * 1.2);
+  }
+  
+  .gd-hud {
+    width: var(--col);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: calc(var(--u) * 1.2);
+  }
+  
+  .gd-plate {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 1);
+    padding: calc(var(--u) * 0.9) calc(var(--u) * 1.4);
+  }
+  
+  .gd-plate-icon {
+    flex: none;
+    width: calc(var(--u) * 4);
+    height: calc(var(--u) * 4);
+  }
+  
+  .gd-plate-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  
+  .gd-plate-label {
+    padding: 0 calc(var(--u) * 0.3);
+    font-size: calc(var(--u) * 1.7);
+    color: var(--accent);
+  }
+  
+  .gd-plate-value {
+    min-width: 0;
+    padding: 0 calc(var(--u) * 0.3);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: calc(var(--u) * 3.2);
+  }
+  
+  .gd-ore-name {
+    margin: 0;
+    padding: calc(var(--u) * 0.2) calc(var(--u) * 0.6);
+    font-size: calc(var(--u) * 4.4);
+    font-weight: 400;
+  }
+  
+  .gold-digger.is-boss-fight .gd-ore-name {
+    color: #ff6b5f;
+  }
+  
+  .gd-block-wrap {
+    position: relative;
+    flex: none;
+    width: calc(var(--u) * 48);
+    height: calc(var(--u) * 48);
+    animation: gd-float 3.4s ease-in-out infinite;
+  }
+  
+  .gd-block-wrap.is-boss {
+    animation: gd-boss-float 1.6s ease-in-out infinite;
+  }
+  
+  .gd-glow {
+    position: absolute;
+    inset: calc(var(--u) * -1.5);
+    border-radius: calc(var(--u) * 3.7);
+    pointer-events: none;
+    background: color-mix(in srgb, var(--ore-glow, #fff) 22%, transparent);
+    box-shadow: 0 0 calc(var(--u) * 7) calc(var(--u) * 1.5) color-mix(in srgb, var(--ore-glow, #fff) 42%, transparent);
+  }
+  
+  .gd-block-wrap.is-boss .gd-glow {
+    background: rgba(255, 40, 30, 0.25);
+    box-shadow: 0 0 calc(var(--u) * 7) calc(var(--u) * 1.5) rgba(255, 40, 30, 0.55);
+    animation: gd-glow 0.8s ease-in-out infinite alternate;
+  }
+  
+  .gd-block {
+    position: absolute;
+    inset: 0;
+    border-radius: calc(var(--u) * 2.2);
+    box-shadow: 0 calc(var(--u) * 1.3) 0 rgba(0, 0, 0, 0.4);
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  
+  .gd-block-wrap.is-boss .gd-block {
+    box-shadow:
+      0 0 0 calc(var(--u) * 0.8) #b3122e,
+      0 calc(var(--u) * 1.3) 0 rgba(0, 0, 0, 0.4);
+  }
+  
+  .gd-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: calc(var(--u) * 2.2);
+    image-rendering: pixelated;
+  }
+  
+  .gd-flash {
+    position: absolute;
+    inset: 0;
+    border-radius: calc(var(--u) * 2.2);
+    background: #fff;
+    opacity: 0;
+    pointer-events: none;
+  }
+  
+  .gd-shock {
+    position: absolute;
+    inset: 0;
+    border: calc(var(--u) * 0.8) solid rgba(255, 255, 255, 0.75);
+    border-radius: calc(var(--u) * 2.2);
+    opacity: 0;
+    pointer-events: none;
+  }
+  
+  .gd-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  
+  .gd-particle {
+    position: absolute;
+    width: var(--particle-size, calc(var(--u) * 2));
+    height: var(--particle-size, calc(var(--u) * 2));
+    margin: calc(var(--particle-size, calc(var(--u) * 2)) / -2) 0 0 calc(var(--particle-size, calc(var(--u) * 2)) / -2);
+    border-radius: calc(var(--u) * 0.3);
+    box-shadow: 0 0 0 calc(var(--u) * 0.2) rgba(0, 0, 0, 0.4);
+    opacity: 0;
+  }
+  
+  .gd-popup {
+    position: absolute;
+    font-size: calc(var(--u) * 5.6);
+    white-space: nowrap;
+    opacity: 0;
+  }
+  
+  .gold-digger .gd-popup {
+    --outline-color: #2b1608;
+    --outline-width: calc(var(--u) * 0.6);
+  }
+  
+  .gd-popup-crit {
+    font-size: calc(var(--u) * 7.4);
+    color: #ff8a3a;
+  }
+  
+  .gd-popup-cash {
+    font-size: calc(var(--u) * 4.4);
+  }
+  
+  .gd-banner {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 2;
+    font-size: calc(var(--u) * 6);
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+  }
+  
+  .gd-controls {
+    width: var(--col);
+    height: calc(var(--u) * 9);
+  }
+  
+  .gd-controls > * {
+    width: 100%;
+    height: 100%;
+  }
+  
+  .gd-gate-note {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: calc(var(--u) * 1.6);
+    background: var(--panel);
+    font-size: calc(var(--u) * 2.4);
+  }
