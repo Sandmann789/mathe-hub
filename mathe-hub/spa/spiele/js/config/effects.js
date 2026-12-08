@@ -1,3 +1,5 @@
+import { asset } from "../core/assets.js";
+
 export const CURRENCY_BURST = {
   steps: {
     coins: [
@@ -51,5 +53,5 @@ export const JACKPOT = {
   sparkleCount: 36,
   burstSparkleCount: 18,
   countMilestones: [0.33, 0.66],
-  sparkleImage: "assets/ui/sparkle.png",
+  sparkleImage: asset("assets/ui/sparkle.png"),
 };

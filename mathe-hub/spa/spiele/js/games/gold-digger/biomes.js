@@ -1,4 +1,8 @@
-const BACKDROP_ROOT = "assets/games/gold-digger/backgrounds";
+import { asset } from "../../core/assets.js";
+
+function backdrop(name) {
+  return asset(`assets/games/gold-digger/backgrounds/${name}`);
+}
 
 function defineOres(stone, rows) {
   return rows.map(([id, name, fleck, pattern]) => ({ ...stone, id, name, fleck, pattern }));
@@ -10,7 +14,7 @@ export const BIOMES = [
     name: "Höhle",
     unlockCost: 0,
     background: { top: "#4b3526", bottom: "#1a110b" },
-    backdrop: `${BACKDROP_ROOT}/cave.png`,
+    backdrop: backdrop("cave.png"),
     ores: [
       {
         id: "dirt",
@@ -38,7 +42,7 @@ export const BIOMES = [
     name: "Kristallhöhle",
     unlockCost: 50000,
     background: { top: "#2c2a6b", bottom: "#120f33" },
-    backdrop: `${BACKDROP_ROOT}/crystal-cave.png`,
+    backdrop: backdrop("crystal-cave.png"),
     ores: defineOres({ base: "#5b5b80", dark: "#424263", light: "#75759b" }, [
       ["quartz", "Quarz", "#f4efe6", "crystals"],
       ["amethyst", "Amethyst", "#b46bff", "crystals"],
@@ -57,7 +61,7 @@ export const BIOMES = [
     name: "Lavahöhle",
     unlockCost: 1000000,
     background: { top: "#4a2218", bottom: "#1a0a08" },
-    backdrop: `${BACKDROP_ROOT}/lava-cave.png`,
+    backdrop: backdrop("lava-cave.png"),
     ores: defineOres({ base: "#3d3030", dark: "#271d1d", light: "#574442" }, [
       ["basalt", "Basalt", "#7a6a62", "layers"],
       ["sulfur", "Schwefel", "#e6d84a", "speckles"],
@@ -76,7 +80,7 @@ export const BIOMES = [
     name: "Eisgrotte",
     unlockCost: 20000000,
     background: { top: "#2a4a66", bottom: "#0e1a26" },
-    backdrop: `${BACKDROP_ROOT}/ice-cave.png`,
+    backdrop: backdrop("ice-cave.png"),
     ores: defineOres({ base: "#6f8aa0", dark: "#526b82", light: "#9bb6c9" }, [
       ["glacier-ice", "Gletschereis", "#e8f6ff", "layers"],
       ["frost-quartz", "Frostquarz", "#bfe6ff", "crystals"],
@@ -95,7 +99,7 @@ export const BIOMES = [
     name: "Giftmoor",
     unlockCost: 400000000,
     background: { top: "#2f4a22", bottom: "#101a0c" },
-    backdrop: `${BACKDROP_ROOT}/toxic-swamp.png`,
+    backdrop: backdrop("toxic-swamp.png"),
     ores: defineOres({ base: "#4d5a3a", dark: "#364229", light: "#6a7a50" }, [
       ["peat", "Torf", "#2e2418", "flecks"],
       ["marsh-gold", "Moorgold", "#e0c040", "chunks"],
@@ -114,7 +118,7 @@ export const BIOMES = [
     name: "Pilzhöhle",
     unlockCost: 8000000000,
     background: { top: "#2d3a5a", bottom: "#10142a" },
-    backdrop: `${BACKDROP_ROOT}/mushroom-cave.png`,
+    backdrop: backdrop("mushroom-cave.png"),
     ores: defineOres({ base: "#3d4d52", dark: "#2a373b", light: "#566a70" }, [
       ["moss-stone", "Moosstein", "#6ac45a", "speckles"],
       ["spore-stone", "Sporenstein", "#c8b0e0", "orbs"],
@@ -133,7 +137,7 @@ export const BIOMES = [
     name: "Zwergenschmiede",
     unlockCost: 200000000000,
     background: { top: "#4a3028", bottom: "#18100e" },
-    backdrop: `${BACKDROP_ROOT}/dwarf-forge.png`,
+    backdrop: backdrop("dwarf-forge.png"),
     ores: defineOres({ base: "#4a4d55", dark: "#31343a", light: "#666a73" }, [
       ["raw-iron", "Roheisen", "#b07a5a", "layers"],
       ["bronze", "Bronze", "#d0883a", "chunks"],
@@ -152,7 +156,7 @@ export const BIOMES = [
     name: "Katakomben",
     unlockCost: 4000000000000,
     background: { top: "#3a3448", bottom: "#14111c" },
-    backdrop: `${BACKDROP_ROOT}/catacombs.png`,
+    backdrop: backdrop("catacombs.png"),
     ores: defineOres({ base: "#6a6676", dark: "#4d4958", light: "#8a869a" }, [
       ["bone-dust", "Knochenstaub", "#efe8d0", "speckles"],
       ["tomb-stone", "Gruftstein", "#a8a4b8", "layers"],
@@ -171,7 +175,7 @@ export const BIOMES = [
     name: "Ruinen",
     unlockCost: 100000000000000,
     background: { top: "#5a4a30", bottom: "#1c1608" },
-    backdrop: `${BACKDROP_ROOT}/ruins.png`,
+    backdrop: backdrop("ruins.png"),
     ores: defineOres({ base: "#8f8062", dark: "#6d604a", light: "#b09f7c" }, [
       ["sandstone", "Sandstein", "#c8b890", "layers"],
       ["gold-dust", "Goldstaub", "#ffd23f", "speckles"],

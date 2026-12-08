@@ -1204,7 +1204,16 @@ export function createApp() {
     next();
   }, express.static(spieleDir, { index: false, setHeaders: setAppAssetHeaders }));
 
-  app.get(["/app", "/app/"], requireUser, (request, response) => {
+  // Ohne trailing slash würden relative Asset-Pfade nach /assets statt /app/assets zeigen.
+  app.get("/app", requireUser, (request, response) => {
+    if (needsLegalReaccept(request.authUser!)) {
+      response.redirect("/consent");
+      return;
+    }
+    response.redirect(302, "/app/");
+  });
+
+  app.get("/app/", requireUser, (request, response) => {
     if (needsLegalReaccept(request.authUser!)) {
       response.redirect("/consent");
       return;

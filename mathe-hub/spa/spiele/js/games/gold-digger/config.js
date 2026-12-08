@@ -1,9 +1,11 @@
+import { asset } from "../../core/assets.js";
+
 export { BIOMES } from "./biomes.js";
 
 const ICON_ROOT = "assets/games/gold-digger";
 
 export function iconPath(folder, id) {
-  return `${ICON_ROOT}/${folder}/${id}.png`;
+  return asset(`${ICON_ROOT}/${folder}/${id}.png`);
 }
 
 export const DESIGN = { width: 200, height: 100 };
@@ -190,7 +192,7 @@ export const PANEL_TABS = [
 ];
 
 export const STRIPES = {
-  image: "assets/ui/progress-stripes.png",
+  image: asset("assets/ui/progress-stripes.png"),
   height: 200,
   speed: 48,
   opacity: 0.2,

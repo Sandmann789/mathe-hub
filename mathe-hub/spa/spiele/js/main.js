@@ -1,4 +1,5 @@
 import { startRouter } from "./core/router.js";
+import { ensureAppTrailingSlash } from "./core/assets.js";
 import { renderNavTabs } from "./components/nav-tabs.js";
 import { renderCurrencyBar } from "./components/currency-bar.js";
 import { renderProfileButton } from "./components/profile-button.js";
@@ -8,6 +9,8 @@ import { getPlayer, subscribe, applySession } from "./state/player-store.js";
 import { fetchSession } from "./auth-session.js";
 import { initNotificationBell } from "./social/notifications.js";
 import { startSocialHeartbeat } from "./social/heartbeat.js";
+
+ensureAppTrailingSlash();
 
 function renderPlayerBar(player) {
   renderCurrencyBar(player.currencies);

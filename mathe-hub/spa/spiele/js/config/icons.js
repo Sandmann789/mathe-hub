@@ -1,3 +1,5 @@
+import { asset } from "../core/assets.js";
+
 export const ICONS = {
-    edit: "assets/icons/edit.png",
-  };
+  edit: asset("assets/icons/edit.png"),
+};

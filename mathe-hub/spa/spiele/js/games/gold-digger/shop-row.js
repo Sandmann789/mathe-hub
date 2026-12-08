@@ -38,7 +38,7 @@ export function createShopRow({ folder, id, name, currency, labelText, withNote 
   back.append(gold, sweep);
 
   const slot = createNode("span", "gd-upgrade-slot");
-  slot.append(createIconFromPath(iconPath(folder, id), "gd-icon gd-upgrade-art"));
+  slot.append(createIconFromPath(iconPath(folder, id), "gd-icon gd-upgrade-art", id));
 
   const nameNode = createNode("span", "gd-upgrade-name text-outline", name);
   const level = createNode("span", "gd-upgrade-level text-outline");

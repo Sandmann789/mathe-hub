@@ -1,3 +1,5 @@
+import { asset } from "../../core/assets.js";
+
 export const BOARD_COLUMNS = 6;
 export const BOARD_ROWS = 5;
 export const CELL_RATIO = 1.4;
@@ -16,20 +18,21 @@ export const ANIMATION = {
 export const COSMETIC_HOLD = 1800;
 
 export const REWARD_IMAGES = {
-  "coin-stack": "assets/games/lucky-board/coin-stack.png",
-  "coin-pile": "assets/games/lucky-board/coin-pile.png",
-  "coin-sack": "assets/games/lucky-board/coin-sack.png",
-  "coin-crate": "assets/games/lucky-board/coin-crate.png",
-  "coin-chest": "assets/games/lucky-board/coin-chest.png",
-  "gem-stack": "assets/games/lucky-board/gem-stack.png",
-  "gem-pile": "assets/games/lucky-board/gem-pile.png",
-  "gem-sack": "assets/games/lucky-board/gem-sack.png",
-  "gem-crate": "assets/games/lucky-board/gem-crate.png",
-  "gem-chest": "assets/games/lucky-board/gem-chest.png",
+  "coin-stack": asset("assets/games/lucky-board/coin-stack.png"),
+  "coin-pile": asset("assets/games/lucky-board/coin-pile.png"),
+  "coin-sack": asset("assets/games/lucky-board/coin-sack.png"),
+  "coin-crate": asset("assets/games/lucky-board/coin-crate.png"),
+  "coin-chest": asset("assets/games/lucky-board/coin-chest.png"),
+  "gem-stack": asset("assets/games/lucky-board/gem-stack.png"),
+  "gem-pile": asset("assets/games/lucky-board/gem-pile.png"),
+  "gem-sack": asset("assets/games/lucky-board/gem-sack.png"),
+  // Fehlende Dateien bewusst auf vorhandene Gems mappen
+  "gem-crate": asset("assets/games/lucky-board/gem-sack.png"),
+  "gem-chest": asset("assets/games/lucky-board/gem-pile.png"),
 };
 
 export const SPARKLES = {
-  image: "assets/ui/sparkle.png",
+  image: asset("assets/ui/sparkle.png"),
   margin: 12,
   minScale: 0.5,
   maxScale: 1.1,
