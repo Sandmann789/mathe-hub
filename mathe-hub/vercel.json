@@ -1,11 +1,5 @@
 {
   "framework": null,
-<<<<<<< HEAD
-  "installCommand": "echo \"no npm dependencies for static auth\"",
-  "buildCommand": "node scripts/vercel-static.mjs",
-  "outputDirectory": "vercel-out",
-  "cleanUrls": true,
-=======
   "installCommand": "npm install",
   "buildCommand": "node scripts/vercel-build.mjs",
   "rewrites": [
@@ -20,7 +14,6 @@
       "includeFiles": "{public/**,spa/**,prisma/**,.env,build-id.txt}"
     }
   },
->>>>>>> 478652e83f0878967061da2a469e28281de77d93
   "headers": [
     {
       "source": "/(.*)",
