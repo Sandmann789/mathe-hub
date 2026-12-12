@@ -1,5 +1,16 @@
 import { createNode } from "../../core/dom.js";
-import { PANEL_TABS } from "./config.js";
+import { ICONS, LOCK_TEXT, PANEL_TABS } from "./config.js";
+import { createIconFromPath } from "./icon.js";
+import { isUnlocked } from "./state.js";
+
+function createLockCover() {
+  const cover = createNode("div", "gd-lock-cover");
+  cover.append(
+    createIconFromPath(ICONS.lock, "gd-icon gd-lock-big"),
+    createNode("span", "gd-lock-text text-outline", LOCK_TEXT),
+  );
+  return cover;
+}
 
 export function createSidePanel() {
   const node = createNode("aside", "gd-card gd-panel");
@@ -21,6 +32,10 @@ export function createSidePanel() {
     button.addEventListener("click", () => select(tab.id));
     const body = createNode("div", "gd-panel-body");
     body.hidden = true;
+    if (tab.lock && !isUnlocked(tab.lock)) {
+      body.classList.add("is-locked");
+      body.append(createLockCover());
+    }
     buttons.set(tab.id, button);
     bodies.set(tab.id, body);
     tabBar.append(button);

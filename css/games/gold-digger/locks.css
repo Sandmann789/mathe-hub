@@ -1,0 +1,81 @@
+.gd-upgrade-lockbox,
+.gd-lock-big {
+  display: none;
+}
+
+.gd-upgrade.is-locked {
+  cursor: default;
+  background: rgba(46, 31, 22, 0.8);
+}
+
+.gd-upgrade.is-locked .gd-upgrade-back,
+.gd-upgrade.is-locked .gd-upgrade-slot,
+.gd-upgrade.is-locked .gd-upgrade-info,
+.gd-upgrade.is-locked .gd-upgrade-cost {
+  visibility: hidden;
+}
+
+.gd-upgrade.is-locked .gd-upgrade-lockbox {
+  display: flex;
+  position: absolute;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 2.5);
+}
+
+.gd-upgrade-lockbox .gd-icon.gd-upgrade-lock {
+  height: calc(var(--u) * 6);
+  width: auto;
+}
+
+.gd-upgrade-lock-column {
+  width: calc(var(--u) * 38);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--u) * 0.3);
+}
+
+.gd-upgrade-lock-label {
+  font-size: calc(var(--u) * 3.2);
+  opacity: 0.85;
+}
+
+.gd-upgrade-lock-text {
+  font-size: calc(var(--u) * 2.4);
+  white-space: nowrap;
+  opacity: 0.6;
+}
+
+.gd-lock-cover {
+  display: none;
+}
+
+.gd-panel-body.is-locked > :not(.gd-lock-cover) {
+  display: none !important;
+}
+
+.gd-panel-body.is-locked > .gd-lock-cover {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 3);
+  min-height: calc(var(--u) * 60);
+  text-align: center;
+}
+
+.gd-lock-cover .gd-icon.gd-lock-big {
+  display: block;
+  height: calc(var(--u) * 16);
+  width: auto;
+}
+
+.gd-lock-text {
+  font-size: calc(var(--u) * 3.6);
+}
+
+.gd-upgrade:not(.is-ready):not(.is-max):not(.is-locked) .gd-upgrade-back {
+  background: linear-gradient(180deg, #8c7b6e 0%, #66584d 100%);
+}

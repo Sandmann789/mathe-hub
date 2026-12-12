@@ -4,5 +4,12 @@
 @import "gold-digger/depth.css";
 @import "gold-digger/scene.css";
 @import "gold-digger/panel.css";
+@import "gold-digger/artifacts.css";
+@import "gold-digger/workers.css";
 @import "gold-digger/amounts.css";
 @import "gold-digger/animations.css";
+@import "gold-digger/locks.css";
+@import "gold-digger/prestige.css";
+@import "gold-digger/buffs.css";
+@import "gold-digger/prestige-fx.css";
+@import "gold-digger/prestige-tree.css";

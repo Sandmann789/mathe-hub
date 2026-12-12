@@ -1,4 +1,5 @@
 export { BIOMES } from "./biomes.js";
+export { ARTIFACTS, ARTIFACT_BY_ID, ARTIFACT_RARITIES, ARTIFACT_SETTINGS, RARITY_BY_ID } from "./artifacts.js";
 
 const ICON_ROOT = "assets/games/gold-digger";
 
@@ -12,14 +13,43 @@ export const BLOCKS_PER_ORE = 10;
 export const GRID_SIZE = 32;
 export const ORE_ICON_GRID = 8;
 
-export const CLICK = { damage: 1 };
+export const CLICK = { damage: 1, maxPerSecond: 12 };
 
-export const HP = { base: 10, oreGrowth: 1.6, blockGrowth: 1.12 };
+export const HP = { base: 25, oreGrowth: 1.5, blockGrowth: 1.15, worldGrowth: 6 };
 
-export const CASH = { perHp: 0.5 };
+export const CASH = { perHp: 0.2 };
+
+export const BIOME_COST = { factor: 80, steps: [1, 1.5, 2, 2.5, 3, 4, 5, 6, 7.5] };
+
+export const LOCK_TEXT = "Im Prestige-Baum freischalten";
+
+export const UPGRADE_ROWS = { showName: true };
+
+export const PRESTIGE = {
+  minDepth: 0,
+  minBiome: 0,
+  starsBase: 3,
+  starsGrowth: 1.25,
+  title: "Prestige",
+  subtitle: "Beginne neu und werde mit Sternen stärker.",
+  gainLabel: "Sterne beim Prestige",
+  resetTitle: "Wird zurückgesetzt",
+  resets: ["Münzen", "Kristalle", "Upgrades", "Arbeiter", "Welten", "Tiefe"],
+  keepTitle: "Bleibt erhalten",
+  keeps: ["Sterne", "Artefakte", "Prestige-Upgrades"],
+  openLabel: "Prestige",
+  confirmQuestion: "Wirklich Prestige machen? Dein Fortschritt wird zurückgesetzt.",
+  confirmYes: "Ja, Prestige",
+  confirmNo: "Abbrechen",
+  doLabel: "Prestige",
+  closeLabel: "Zurück",
+  treeLabel: "Baum ansehen",
+};
+
+export const UNLOCKS = { crits: false, artifacts: false };
 
 export const BOSS = {
-  hpMultiplier: 2,
+  hpMultiplier: 4,
   timeLimit: 30,
   urgentTime: 5,
   crystalsBase: 1,
@@ -34,6 +64,9 @@ export const STAT_BASE = {
   crystalGain: 1,
   bossTime: BOSS.timeLimit,
   workerPower: 1,
+  starGain: 1,
+  startCash: 0,
+  autoClick: 0,
 };
 
 export const CURRENCIES = {
@@ -49,6 +82,7 @@ export const ICONS = {
   crystals: iconPath("icons", "crystals"),
   stars: iconPath("icons", "stars"),
   boss: iconPath("icons", "boss"),
+  lock: "assets/ui/lock.png",
 };
 
 export const UPGRADES = [
@@ -59,11 +93,11 @@ export const UPGRADES = [
     label: "Schaden pro Klick",
     stat: "clickDamage",
     kind: "add",
-    perLevel: 1e69,
+    perLevel: 1,
     format: "number",
     currency: "cash",
     baseCost: 10,
-    costGrowth: 1.35,
+    costGrowth: 1.25,
   },
   {
     id: "heavy-hand",
@@ -72,24 +106,24 @@ export const UPGRADES = [
     label: "Schaden pro Klick",
     stat: "clickDamage",
     kind: "increase",
-    perLevel: 0.1,
-    format: "number",
+    perLevel: 0.25,
+    format: "percent",
     currency: "cash",
     baseCost: 60,
-    costGrowth: 1.6,
+    costGrowth: 1.3,
   },
   {
     id: "gold-nose",
     tab: "upgrades",
     name: "Goldnase",
-    label: "Münz-Ertrag",
+    label: "Münzen pro Block",
     stat: "cashGain",
     kind: "increase",
-    perLevel: 0.1,
-    format: "multiplier",
+    perLevel: 0.2,
+    format: "percent",
     currency: "cash",
     baseCost: 25,
-    costGrowth: 1.5,
+    costGrowth: 1.3,
   },
   {
     id: "sharp-eye",
@@ -104,6 +138,7 @@ export const UPGRADES = [
     baseCost: 80,
     costGrowth: 1.55,
     maxLevel: 25,
+    lock: "crits",
   },
   {
     id: "smash",
@@ -113,80 +148,58 @@ export const UPGRADES = [
     stat: "critMultiplier",
     kind: "add",
     perLevel: 0.25,
-    format: "multiplier",
+    format: "percent",
     currency: "cash",
     baseCost: 120,
     costGrowth: 1.6,
+    lock: "crits",
   },
+];
+
+export const BUFFS = [
   {
-    id: "endurance",
-    tab: "boss-upgrades",
-    name: "Ausdauer",
-    label: "Boss-Zeit",
-    stat: "bossTime",
-    kind: "add",
-    perLevel: 3,
-    format: "seconds",
-    currency: "crystals",
-    baseCost: 2,
-    costGrowth: 1.6,
-    maxLevel: 10,
-  },
-  {
-    id: "crystal-eye",
-    tab: "boss-upgrades",
-    name: "Kristallauge",
-    label: "Kristall-Ertrag",
-    stat: "crystalGain",
-    kind: "increase",
-    perLevel: 0.15,
-    format: "multiplier",
-    currency: "crystals",
-    baseCost: 3,
-    costGrowth: 1.8,
-  },
-  {
-    id: "boss-breaker",
-    tab: "boss-upgrades",
-    name: "Bossbrecher",
+    id: "click-boost",
+    name: "Kristallkraft",
     label: "Schaden pro Klick",
     stat: "clickDamage",
     kind: "more",
-    perLevel: 0.2,
-    format: "number",
+    coefficient: 0.4,
+    exponent: 0.5,
     currency: "crystals",
-    baseCost: 4,
-    costGrowth: 2,
   },
 ];
 
-export const WORKERS = [
-  { id: "apprentice", name: "Lehrling", baseCost: 15, costGrowth: 1.15, baseDps: 1 },
-  { id: "miner", name: "Schürfer", baseCost: 150, costGrowth: 1.15, baseDps: 8 },
-  { id: "blaster", name: "Sprengmeister", baseCost: 2000, costGrowth: 1.15, baseDps: 60 },
-  { id: "driller", name: "Bohrmeister", baseCost: 30000, costGrowth: 1.15, baseDps: 450 },
-  { id: "dwarf-squad", name: "Zwergentrupp", baseCost: 5e5, costGrowth: 1.15, baseDps: 3500 },
-  { id: "steam-digger", name: "Dampfbagger", baseCost: 1e7, costGrowth: 1.15, baseDps: 28000 },
-  { id: "stone-golem", name: "Steingolem", baseCost: 3e8, costGrowth: 1.15, baseDps: 220000 },
-  { id: "titan", name: "Urriese", baseCost: 1e10, costGrowth: 1.15, baseDps: 2e6 },
-];
+export const BUFF_DEPOSITS = [0.5, 1];
 
+export const WORKERS = [
+  { id: "miner", name: "Bergarbeiter", baseCost: 15, costGrowth: 1.15, baseDps: 1 , art: { size: 20, x: -4, y: 1 }},
+  { id: "blaster", name: "Sprengmeister", baseCost: 150, costGrowth: 1.15, baseDps: 8 , art: { size: 20, x: -4, y: 1 }},
+  { id: "driller", name: "Bohrspezialist", baseCost: 2000, costGrowth: 1.15, baseDps: 60 , art: { size: 20, x: -3, y: 1 }},
+  { id: "dwarf-squad", name: "Zwergentrupp", baseCost: 30000, costGrowth: 1.15, baseDps: 450 },
+  { id: "mole", name: "Grubenmaulwurf", baseCost: 5e5, costGrowth: 1.15, baseDps: 3500 },
+  { id: "steam-drill", name: "Dampfbohrer", baseCost: 1e7, costGrowth: 1.15, baseDps: 28000 },
+  { id: "rock-eater", name: "Felsenschlinger", baseCost: 3e8, costGrowth: 1.15, baseDps: 220000 },
+  { id: "crystal-golem", name: "Kristallgolem", baseCost: 1e10, costGrowth: 1.15, baseDps: 2e6 },
+  { id: "lava-dragon", name: "Lavadrache", baseCost: 5e11, costGrowth: 1.15, baseDps: 2e7 },
+  { id: "titan", name: "Urriese", baseCost: 2e13, costGrowth: 1.15, baseDps: 2e8 },
+];
 export const WORKER_SETTINGS = {
   currency: "cash",
   milestones: [25, 50, 100, 150, 200, 250, 300, 400, 500, 600, 700, 800, 900, 1000],
   milestoneMultiplier: 2,
-  countLabel: "Anzahl",
-  effectLabel: "Schaden pro Sekunde",
+  effectLabel: "Schaden pro Sek.",
+  hiddenName: "???",
+  discoverFraction: 0.5,
   labelText: "Anzahl +1",
 };
 
 export const WORKER_LOOP = { maxStep: 0.5, renderInterval: 0.1, effectInterval: 0.4 };
 
 export const PANEL_TABS = [
-  { id: "upgrades", label: "Ausbau", placeholder: "" },
-  { id: "workers", label: "Helfer", placeholder: "" },
-  { id: "boss-upgrades", label: "Boss", placeholder: "" },
-  { id: "artifacts", label: "Artefakte", placeholder: "Hier kommen die Artefakte." },
+  { id: "upgrades", label: "Upgrades", placeholder: "" },
+  { id: "workers", label: "Arbeiter", placeholder: "" },
+  { id: "crystals", label: "Kristalle", placeholder: "" },
+  { id: "artifacts", label: "Artefakte", placeholder: "", lock: "artifacts" },
 ];
 
 export const STRIPES = {
@@ -200,14 +213,15 @@ export const BAR_TRAIL = { max: 0.05, duration: 320, delay: 60 };
 
 export const CRACKS = {
   stages: 8,
-  mainCount: 7,
-  minLength: 5,
-  maxLength: 9,
-  branchChance: 0.5,
-  branchMin: 2,
-  branchMax: 4,
-  drift: 0.1,
-  wobble: 0.2,
+  arms: 7,
+  turnSpread: 1,
+  runMin: 2,
+  runMax: 5,
+  branchChance: 0.35,
+  branchMin: 3,
+  branchMax: 8,
+  thickChance: 0.12,
+  chips: 26,
 };
 
 export const FLECKS = { count: 14, bossFactor: 1.6, tint: 0.14 };

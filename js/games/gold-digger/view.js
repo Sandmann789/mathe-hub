@@ -2,8 +2,11 @@ import { createNode } from "../../core/dom.js";
 import { navigateTo } from "../../core/router.js";
 import { formatAmount } from "../../core/format.js";
 import { createAmountNode } from "./amount.js";
+import { createArtifactSlots } from "./artifact-slots.js";
+import { createArtifactsView, createFindBanner } from "./artifacts-view.js";
 import { createBar, createStripeBack, setBarFill } from "./bar.js";
 import { drawBlockCracks } from "./block-cracks.js";
+import { createBuffsView } from "./buffs-view.js";
 import {
   BACKDROP,
   BANNER,
@@ -27,6 +30,9 @@ import { ORES, getBlockHp, getBossCrystals, getCrackStage } from "./logic.js";
 import { createSidePanel } from "./panel.js";
 import { createParticleBurst } from "./particles.js";
 import { drawBlockTexture } from "./pixel-block.js";
+import { createPrestigeFx } from "./prestige-fx.js";
+import { createPrestigeButton, createPrestigeMenu } from "./prestige-menu.js";
+import { createPrestigeTree } from "./prestige-tree.js";
 import { observeScale, toPixels } from "./scale.js";
 import { createUpgradesView } from "./upgrades-view.js";
 import { createWorkersView } from "./workers-view.js";
@@ -35,9 +41,11 @@ import {
   cancelBoss,
   gameState,
   getNextBiomeCost,
+  getPrestigeInfo,
   getStat,
   hit,
   isBossAvailable,
+  prestige,
   startBoss,
   tickBoss,
   tickWorkers,
@@ -150,7 +158,7 @@ export function createGoldDiggerView() {
 
   const backButton = createNode("button", "gd-btn gd-back");
   backButton.type = "button";
-  backButton.append(createStripeBack(), createNode("span", "gd-back-label text-outline", "‹ Zurück"));
+  backButton.append(createNode("span", "gd-back-label text-outline", "‹ Zurück"));
   backButton.addEventListener("click", () => navigateTo("games"));
   const depth = createDepthMeter();
   const side = createNode("div", "gd-side");
@@ -159,6 +167,9 @@ export function createGoldDiggerView() {
   const plates = HUD_PLATES.map(createPlate);
   const hud = createNode("div", "gd-hud");
   hud.append(...plates.map((plate) => plate.node));
+  const prestigeButton = createPrestigeButton(() => prestigeMenu.open());
+  const hudRow = createNode("div", "gd-hud-row");
+  hudRow.append(hud, prestigeButton.node);
 
   const oreName = createNode("h2", "gd-ore-name text-outline");
 
@@ -176,8 +187,10 @@ export function createGoldDiggerView() {
   const glow = createNode("div", "gd-glow");
   const shock = createNode("div", "gd-shock");
   const banner = createNode("div", "gd-banner text-outline");
+  const findBanner = createFindBanner();
+  const artifactSlots = createArtifactSlots(() => renderAll());
   const blockWrap = createNode("div", "gd-block-wrap");
-  blockWrap.append(glow, block, shock, banner);
+  blockWrap.append(glow, block, shock, banner, ...findBanner.nodes, artifactSlots.floatRow);
 
   const hp = createBar("gd-hp", true);
   const progress = createBar("gd-progress");
@@ -199,13 +212,21 @@ export function createGoldDiggerView() {
   controls.append(bossButton.node, biomeButton.node, gateNote);
 
   const scene = createNode("section", "gd-scene");
-  scene.append(hud, oreName, blockWrap, hp.node, statusSlot, controls);
+  scene.append(hudRow, oreName, blockWrap, hp.node, statusSlot, controls);
 
   const panel = createSidePanel();
   const tabViews = [];
   for (const tab of PANEL_TABS) {
     const body = panel.getBody(tab.id);
-    const tabView = tab.id === "workers" ? createWorkersView(() => renderAll()) : createUpgradesView(tab.id, () => renderAll());
+    const onChange = () => renderAll();
+    const tabView =
+      tab.id === "workers"
+        ? createWorkersView(onChange)
+        : tab.id === "crystals"
+          ? createBuffsView(onChange)
+          : tab.id === "artifacts"
+            ? createArtifactsView(onChange)
+            : createUpgradesView(tab.id, onChange);
     if (tabView) {
       body.append(tabView.node);
       tabViews.push(tabView);
@@ -214,12 +235,45 @@ export function createGoldDiggerView() {
     }
   }
 
+  const prestigeTree = createPrestigeTree(() => renderAll());
+  const prestigeFx = createPrestigeFx(() => plates.find((plate) => plate.id === "stars").node);
+  const prestigeMenu = createPrestigeMenu(runPrestige, () => prestigeTree.open());
+
+  async function runPrestige() {
+    const gained = getPrestigeInfo().stars;
+    await prestigeFx.play({
+      gained,
+      apply: () => {
+        prestige();
+        pendingCash = 0;
+        renderDirty = false;
+        sinceRender = 0;
+        sinceEffect = 0;
+        renderAll();
+      },
+    });
+    prestigeTree.open();
+  }
+
   const root = createNode("div", "gd-root");
-  root.append(side, scene, panel.node);
+  root.append(side, scene, panel.node, artifactSlots.strip);
   const stage = createNode("div", "gd-stage");
   stage.append(root);
-  view.append(backdrop, stage);
+  view.append(backdrop, stage, prestigeMenu.node, prestigeTree.node, prestigeFx.node);
   observeScale(stage);
+
+  function syncSlotStrip() {
+    const tabs = [...panel.node.querySelectorAll(".gd-tab")];
+    const active = tabs.findIndex((tab) => tab.classList.contains("is-active"));
+    artifactSlots.strip.hidden = PANEL_TABS[active]?.id !== "artifacts";
+  }
+
+  new MutationObserver(syncSlotStrip).observe(panel.node.querySelector(".gd-tabs") ?? panel.node, {
+    attributes: true,
+    attributeFilter: ["class"],
+    subtree: true,
+  });
+  syncSlotStrip();
 
   const nextPopup = createCycle(popups);
 
@@ -399,7 +453,18 @@ export function createGoldDiggerView() {
     renderStatus();
     renderBlock();
     renderControls();
+    artifactSlots.refresh();
     for (const tabView of tabViews) tabView.refresh();
+    prestigeButton.refresh();
+    if (!prestigeMenu.node.hidden) prestigeMenu.refresh();
+  }
+
+  function announceDrop(drop) {
+    const color = findBanner.show(drop);
+    if (!drop.isNew) return;
+    burst.spawn(PARTICLES, PARTICLES.perBreak * 2, 50, 50, [color, "#ffe58a", "#ffffff"]);
+    flash.animate([{ opacity: 0.6 }, { opacity: 0 }], { duration: 300 });
+    shock.animate(SHOCK_FRAMES, { duration: 600, easing: "ease-out" });
   }
 
   function playBreak(result, xPercent, yPercent) {
@@ -409,6 +474,7 @@ export function createGoldDiggerView() {
     spawnParticles(PARTICLES.perBreak, xPercent, yPercent);
     if (result.type === "block-broken") {
       showPopup(createAmountNode("cash", result.cash, { sign: "+" }), 50, 8, "cash");
+      if (result.drop) announceDrop(result.drop);
     } else {
       showBanner(createAmountNode("crystals", result.crystals, { sign: "+" }));
     }
@@ -435,6 +501,7 @@ export function createGoldDiggerView() {
     }
     if (result.type === "block-broken") {
       pendingCash += result.cash;
+      if (result.drop) announceDrop(result.drop);
       renderDirty = true;
     }
     sinceRender += seconds;
@@ -458,6 +525,10 @@ export function createGoldDiggerView() {
     }
     let seconds = lastTime ? (time - lastTime) / 1000 : 0;
     lastTime = time;
+    if (!prestigeTree.node.hidden || prestigeFx.isPlaying()) {
+      requestAnimationFrame(runLoop);
+      return;
+    }
     if (seconds > WORKER_LOOP.maxStep) seconds = 0;
     const outcome = tickBoss(seconds);
     if (outcome === "running") {
@@ -479,9 +550,10 @@ export function createGoldDiggerView() {
   attachObserver.observe(view);
 
   block.addEventListener("pointerdown", (event) => {
+    const result = hit();
+    if (result.type === "limited") return;
     const xPercent = Math.min(100, Math.max(0, (event.offsetX / block.clientWidth) * 100));
     const yPercent = Math.min(100, Math.max(0, (event.offsetY / block.clientHeight) * 100));
-    const result = hit();
     showPopup(formatAmount(Math.round(result.damage)), xPercent, yPercent, result.crit ? "crit" : "damage");
     flash.animate([{ opacity: result.crit ? HIT.critFlashOpacity : HIT.flashOpacity }, { opacity: 0 }], {
       duration: HIT.flashDuration,

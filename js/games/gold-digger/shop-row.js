@@ -1,7 +1,7 @@
 import { createNode } from "../../core/dom.js";
 import { createAmountNode } from "./amount.js";
 import { createStripeBack } from "./bar.js";
-import { UPGRADE_FX, iconPath } from "./config.js";
+import { ICONS, LOCK_TEXT, UPGRADE_FX, iconPath } from "./config.js";
 import { createIcon, createIconFromPath } from "./icon.js";
 import { createParticleBurst } from "./particles.js";
 import { toPixels } from "./scale.js";
@@ -57,12 +57,19 @@ export function createShopRow({ folder, id, name, currency, labelText, withNote 
   const priceBox = createNode("div", "gd-upgrade-cost");
   priceBox.append(createIcon(currency, "gd-icon gd-upgrade-icon"), price);
 
+  const lockLabel = createNode("span", "gd-upgrade-lock-label text-outline");
+  const lockColumn = createNode("div", "gd-upgrade-lock-column");
+  const lockText = createNode("span", "gd-upgrade-lock-text text-outline", LOCK_TEXT);
+  lockColumn.append(lockLabel, lockText);
+  const lockBox = createNode("div", "gd-upgrade-lockbox");
+  lockBox.append(createIconFromPath(ICONS.lock, "gd-icon gd-upgrade-lock"), lockColumn);
+
   const burst = createParticleBurst(UPGRADE_FX.poolSize);
   const label = createNode("span", "gd-upgrade-label text-outline");
 
   const row = createNode("button", "gd-upgrade");
   row.type = "button";
-  row.append(back, slot, info, priceBox, burst.layer, label);
+  row.append(back, slot, info, priceBox, lockBox, burst.layer, label);
 
   function playDenied() {
     row.animate(createDeniedFrames(), { duration: UPGRADE_FX.deniedDuration });
@@ -82,5 +89,5 @@ export function createShopRow({ folder, id, name, currency, labelText, withNote 
     burst.spawn(UPGRADE_FX.particles, UPGRADE_FX.count, 88, 50, UPGRADE_FX.colors);
   }
 
-  return { row, level, effect, note, price, playBought, playDenied };
+  return { row, name: nameNode, level, effect, note, price, lockLabel, lockText, playBought, playDenied };
 }

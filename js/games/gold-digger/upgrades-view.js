@@ -1,27 +1,20 @@
 import { createNode } from "../../core/dom.js";
 import { formatAmount } from "../../core/format.js";
-import { UPGRADES, UPGRADE_FX } from "./config.js";
+import { formatBonus } from "./bonus-text.js";
+import { LOCK_TEXT, UPGRADES, UPGRADE_FX, UPGRADE_ROWS } from "./config.js";
 import { createShopRow } from "./shop-row.js";
 import {
   buyUpgrade,
   gameState,
   getCurrentUpgradeCost,
-  getStat,
-  getStatAfterBuy,
   getUpgradeLevel,
+  isUpgradeLocked,
   isUpgradeMaxed,
 } from "./state.js";
 
-function round(value, digits) {
-  const factor = 10 ** digits;
-  return Math.round(value * factor) / factor;
-}
-
-function formatValue(value, format) {
-  if (format === "percent") return `${formatAmount(round(value * 100, 1))} %`;
-  if (format === "multiplier") return `×${formatAmount(round(value, 2))}`;
-  if (format === "seconds") return `${formatAmount(Math.round(value))} s`;
-  return formatAmount(round(value, 2));
+function getLockText(upgrade) {
+  if (upgrade.minDepth !== undefined && upgrade.lock === undefined) return `Ab Tiefe ${upgrade.minDepth} m`;
+  return LOCK_TEXT;
 }
 
 export function createUpgradesView(tabId, onBuy) {
@@ -33,11 +26,18 @@ export function createUpgradesView(tabId, onBuy) {
     const parts = createShopRow({
       folder: "upgrades",
       id: upgrade.id,
-      name: upgrade.name,
+      name: UPGRADE_ROWS.showName ? upgrade.name : "",
       currency: upgrade.currency,
       labelText: UPGRADE_FX.labelText,
     });
+    parts.lockLabel.textContent = upgrade.label;
+    parts.lockText.textContent = getLockText(upgrade);
+    parts.effect.hidden = !UPGRADE_ROWS.showName;
     parts.row.addEventListener("click", () => {
+      if (isUpgradeLocked(upgrade)) {
+        parts.playDenied();
+        return;
+      }
       if (isUpgradeMaxed(upgrade)) return;
       const cost = getCurrentUpgradeCost(upgrade);
       if (!buyUpgrade(upgrade.id)) {
@@ -54,21 +54,25 @@ export function createUpgradesView(tabId, onBuy) {
   function refresh() {
     for (const entry of entries) {
       const { upgrade } = entry;
-      const current = getStat(upgrade.stat);
+      const locked = isUpgradeLocked(upgrade);
+      const level = getUpgradeLevel(upgrade.id);
       const maxed = isUpgradeMaxed(upgrade);
-      entry.level.textContent = `Stufe ${getUpgradeLevel(upgrade.id)}`;
-      entry.row.classList.toggle("is-max", maxed);
+      const total = formatBonus(upgrade.format, upgrade.perLevel * level);
+      const next = maxed ? "" : ` (${formatBonus(upgrade.format, upgrade.perLevel)})`;
+      const text = `${total} ${upgrade.label}${next}`;
+      if (UPGRADE_ROWS.showName) entry.effect.textContent = text;
+      else entry.name.textContent = text;
+      entry.level.textContent = `Stufe ${level}`;
+      entry.row.classList.toggle("is-locked", locked);
+      entry.row.classList.toggle("is-max", maxed && !locked);
       if (maxed) {
-        entry.effect.textContent = `${upgrade.label}: ${formatValue(current, upgrade.format)}`;
         entry.price.textContent = "MAX";
         entry.row.classList.remove("is-ready");
         continue;
       }
       const cost = getCurrentUpgradeCost(upgrade);
-      const next = formatValue(getStatAfterBuy(upgrade), upgrade.format);
-      entry.effect.textContent = `${upgrade.label}: ${formatValue(current, upgrade.format)} → ${next}`;
       entry.price.textContent = formatAmount(cost);
-      entry.row.classList.toggle("is-ready", gameState[upgrade.currency] >= cost);
+      entry.row.classList.toggle("is-ready", !locked && gameState[upgrade.currency] >= cost);
     }
   }
 

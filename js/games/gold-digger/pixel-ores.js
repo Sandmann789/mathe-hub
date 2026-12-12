@@ -64,14 +64,17 @@ function rotatedRect(centerX, centerY, length, width, angle, taper) {
   return cells;
 }
 
-function prism(centerX, baseY, width, height) {
+function shard(centerX, baseY, width, height, lean) {
   const cells = [];
-  const middle = Math.round(centerX);
-  const tip = Math.max(2, Math.round(width * 0.9));
+  const half = Math.floor(width / 2);
+  const tip = Math.max(2, half + 2);
   for (let row = 0; row < height; row += 1) {
     const remaining = height - row;
-    const half = remaining <= tip ? Math.floor(((width / 2) * remaining) / tip) : Math.floor(width / 2);
-    for (let offset = -half; offset <= half; offset += 1) cells.push([middle + offset, Math.round(baseY) - row]);
+    const reach = remaining <= tip ? Math.floor((half * remaining) / tip) : half;
+    const shift = Math.round(lean * row);
+    for (let offset = -reach; offset <= reach; offset += 1) {
+      cells.push([Math.round(centerX) + shift + offset, Math.round(baseY) - row]);
+    }
   }
   return cells;
 }
@@ -214,25 +217,33 @@ function veins(t, glowing) {
 }
 
 function crystals(t) {
-  const clusters = Math.max(2, Math.round(2.4 * t.amount));
+  const clusters = Math.max(3, Math.round(3 * t.amount));
   for (let cluster = 0; cluster < clusters; cluster += 1) {
-    const centerX = between(t.random, t.size * 0.22, t.size * 0.78);
-    const baseY = between(t.random, t.size * 0.55, t.size - 3);
-    const count = whole(t.random, 3, 5);
-    const spacing = Math.max(2, Math.round(2.4 * t.s));
-    const prisms = [];
+    const centerX = t.size * (0.2 + (0.6 * cluster) / (clusters - 1)) + between(t.random, -2, 2);
+    const baseY = between(t.random, t.size * 0.5, t.size - 3);
+    const count = whole(t.random, 2, 3);
+    const shards = [];
     for (let index = 0; index < count; index += 1) {
-      prisms.push({
-        height: Math.max(3, Math.round(between(t.random, 5, 11) * t.s)),
-        width: Math.max(2, Math.round(between(t.random, 2, 3.6) * Math.max(1, t.s))),
-        x: centerX + (index - (count - 1) / 2) * spacing,
-        tint: between(t.random, -0.12, 0.16),
+      const width = 2 * Math.max(1, Math.round(between(t.random, 1.2, 2.2) * Math.max(1, t.s))) + 1;
+      shards.push({
+        width,
+        height: Math.max(width + 4, Math.round(between(t.random, 9, 15) * t.s)),
+        lean: between(t.random, -0.22, 0.22),
+        x: centerX + (index - (count - 1) / 2) * between(t.random, width * 0.7, width * 1.1),
+        y: baseY + between(t.random, -2, 2) * t.s,
+        tint: between(t.random, -0.1, 0.16),
       });
     }
-    prisms.sort((a, b) => a.height - b.height);
-    for (const item of prisms) {
-      drawShape(t, prism(item.x, baseY, item.width, item.height), shade(t.color, item.tint), "facet");
+    shards.sort((a, b) => a.y - b.y);
+    for (const item of shards) {
+      drawShape(t, shard(item.x, item.y, item.width, item.height, item.lean), shade(t.color, item.tint), "facet");
     }
+  }
+  const chips = scaled(3, t, 2);
+  for (let index = 0; index < chips; index += 1) {
+    const { x, y } = spot(t, 4);
+    const height = Math.max(5, Math.round(between(t.random, 5, 7) * t.s));
+    drawShape(t, shard(x, y + height / 2, 3, height, between(t.random, -0.2, 0.2)), shade(t.color, between(t.random, -0.1, 0.15)), "facet");
   }
 }
 

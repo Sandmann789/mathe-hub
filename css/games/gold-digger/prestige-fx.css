@@ -1,0 +1,142 @@
+.gd-pfx {
+    position: absolute;
+    inset: 0;
+    z-index: 90;
+    overflow: hidden;
+  }
+  
+  .gd-pfx-dim {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 46%, rgba(70, 28, 140, 0.88) 0%, rgba(10, 4, 26, 0.97) 72%);
+  }
+  
+  .gd-pfx-layer {
+    position: absolute;
+    inset: 0;
+  }
+  
+  .gd-pfx-center {
+    position: absolute;
+    left: 50%;
+    top: 46%;
+    width: 0;
+    height: 0;
+  }
+  
+  .gd-pfx-center.is-middle {
+    top: 50%;
+  }
+  
+  .gd-pfx-rays {
+    position: absolute;
+    width: calc(var(--u) * 90);
+    height: calc(var(--u) * 90);
+    margin: calc(var(--u) * -45) 0 0 calc(var(--u) * -45);
+    background: rgba(255, 214, 90, 0.5);
+    -webkit-mask: url("../../../assets/ui/sunburst.png") center / contain no-repeat;
+    mask: url("../../../assets/ui/sunburst.png") center / contain no-repeat;
+    opacity: 0;
+    pointer-events: none;
+  }
+  
+  .gd-pfx-rays.is-back {
+    width: calc(var(--u) * 140);
+    height: calc(var(--u) * 140);
+    margin: calc(var(--u) * -70) 0 0 calc(var(--u) * -70);
+    background: rgba(160, 110, 255, 0.4);
+  }
+  
+  .gd-icon.gd-pfx-star {
+    position: absolute;
+    width: calc(var(--u) * 26);
+    height: calc(var(--u) * 26);
+    margin: calc(var(--u) * -13) 0 0 calc(var(--u) * -13);
+    object-fit: contain;
+    opacity: 0;
+  }
+  
+  .gd-pfx-ring {
+    position: absolute;
+    width: calc(var(--u) * 20);
+    height: calc(var(--u) * 20);
+    margin: calc(var(--u) * -10) 0 0 calc(var(--u) * -10);
+    border: calc(var(--u) * 0.8) solid #ffd54a;
+    border-radius: 50%;
+    opacity: 0;
+  }
+  
+  .gd-pfx-spark,
+  .gd-pfx-dot {
+    position: absolute;
+    width: calc(var(--u) * var(--size));
+    height: calc(var(--u) * var(--size));
+    margin: calc(var(--u) * var(--size) * -0.5) 0 0 calc(var(--u) * var(--size) * -0.5);
+    background: var(--color);
+    opacity: 0;
+    pointer-events: none;
+  }
+  
+  .gd-pfx-spark {
+    -webkit-mask: url("../../../assets/ui/sparkle.png") center / contain no-repeat;
+    mask: url("../../../assets/ui/sparkle.png") center / contain no-repeat;
+  }
+  
+  .gd-pfx-dot {
+    border-radius: 50%;
+  }
+  
+  .gd-pfx-title {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 6%;
+    display: flex;
+    justify-content: center;
+    gap: calc(var(--u) * 0.6);
+  }
+  
+  .gd-pfx-letter {
+    display: inline-block;
+    font-size: calc(var(--u) * 11);
+    color: #ffd54a;
+    opacity: 0;
+  }
+  
+  .gd-pfx-count-box {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 71%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    opacity: 0;
+  }
+  
+  .gd-pfx-count {
+    font-size: calc(var(--u) * 13);
+    line-height: 1;
+    color: #ffe27a;
+  }
+  
+  .gd-pfx-count-label {
+    font-size: calc(var(--u) * 4);
+    color: #fff;
+  }
+  
+  .gd-pfx-flash {
+    position: absolute;
+    inset: 0;
+    background: #fff;
+    opacity: 0;
+    pointer-events: none;
+  }
+  
+  .gd-icon.gd-pfx-fly {
+    position: absolute;
+    width: calc(var(--u) * 6);
+    height: calc(var(--u) * 6);
+    margin: calc(var(--u) * -3) 0 0 calc(var(--u) * -3);
+    opacity: 0;
+  }

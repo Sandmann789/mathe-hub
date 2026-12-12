@@ -1,0 +1,102 @@
+.gd-workers {
+  --row-height: calc(var(--u) * 10);
+  --slot-width: calc(var(--u) * 12);
+  --art-size: calc(var(--u) * 13);
+  --art-x: calc(var(--u) * -0.5);
+  --art-y: calc(var(--u) * -0.5);
+}
+
+.gd-workers .gd-upgrade {
+  box-sizing: border-box;
+  height: var(--row-height);
+  padding: 0 calc(var(--u) * 1.4) 0 calc(var(--slot-width) + var(--u) * 1.2);
+}
+
+.gd-workers .gd-upgrade-slot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--slot-width);
+  height: auto;
+  margin: 0;
+  overflow: hidden;
+  border-radius: calc(var(--u) * 1.8) 0 0 calc(var(--u) * 1.8);
+  background: none;
+  box-shadow: none;
+}
+
+.gd-workers .gd-upgrade-art {
+  position: absolute;
+  left: var(--art-x);
+  top: var(--art-y);
+  width: var(--art-size);
+  height: var(--art-size);
+}
+
+.gd-workers .gd-upgrade.is-mystery {
+  background: rgba(84, 76, 70, 0.9);
+}
+
+.gd-workers .gd-upgrade.is-mystery .gd-upgrade-back {
+  visibility: hidden;
+}
+
+.gd-workers .gd-upgrade.is-mystery .gd-upgrade-art {
+  filter: brightness(0);
+}
+
+.gd-workers .gd-upgrade.is-mystery .gd-upgrade-info,
+.gd-workers .gd-upgrade.is-mystery .gd-upgrade-head {
+  position: static;
+  overflow: visible;
+}
+
+.gd-workers .gd-upgrade.is-mystery .gd-upgrade-name {
+  position: absolute;
+  left: var(--slot-width);
+  right: calc(var(--u) * 14);
+  top: 50%;
+  text-align: center;
+  transform: translateY(-50%);
+  font-size: calc(var(--u) * 5.5);
+}
+
+.gd-workers .gd-upgrade.is-seen .gd-upgrade-art {
+  filter: grayscale(1) brightness(0.7);
+}
+
+.gd-workers .gd-upgrade-info {
+  min-width: 0;
+  gap: calc(var(--u) * 0.4);
+  overflow: hidden;
+}
+
+.gd-workers .gd-upgrade-head {
+  flex-wrap: nowrap;
+}
+
+.gd-workers .gd-upgrade-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: calc(var(--u) * 2.4);
+}
+
+.gd-workers .gd-upgrade-level {
+  flex: none;
+  padding: 0 calc(var(--u) * 0.7);
+  white-space: nowrap;
+  font-size: calc(var(--u) * 1.6);
+}
+
+.gd-workers .gd-upgrade-effect {
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: calc(var(--u) * 1.7);
+}
+
+.gd-workers .gd-upgrade-note {
+  overflow: hidden;
+  white-space: nowrap;
+}
