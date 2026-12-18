@@ -39,22 +39,23 @@ const DEFAULT_MULTIPLIERS = {
   passe: 1,
 };
 
+/** Deutsche Bezeichnungen fürs Setzfeld (Tipp-Hinweise / aria). */
 const TYPE_LABELS = {
-  plein: "Plein",
-  cheval: "Cheval",
-  transversale: "Transversale",
+  plein: "Zahl",
+  cheval: "Split",
+  transversale: "Straße",
   trio: "Trio",
-  carre: "Carré",
-  basket: "Basket",
-  sixline: "Sixline",
-  colonne: "Colonne",
-  douzaine: "Douzaine",
-  rouge: "Rouge",
-  noir: "Noir",
-  pair: "Pair",
-  impair: "Impair",
-  manque: "Manque",
-  passe: "Passe",
+  carre: "Eckwetten",
+  basket: "Korb",
+  sixline: "Sechserserie",
+  colonne: "Spalte",
+  douzaine: "Dutzend",
+  rouge: "Rot",
+  noir: "Schwarz",
+  pair: "Gerade",
+  impair: "Ungerade",
+  manque: "1–18",
+  passe: "19–36",
 };
 
 function betKey(type, numbers) {
@@ -78,17 +79,17 @@ export function createRouletteBoard(options = {}) {
   const multipliers = { ...DEFAULT_MULTIPLIERS, ...(options.multipliers || {}) };
   const root = createNode("div", "rou-board");
   root.setAttribute("role", "application");
-  root.setAttribute("aria-label", "Europäischer Roulette-Tisch");
+  root.setAttribute("aria-label", "Europäisches Roulette-Setzfeld");
 
-  const hint = createNode("div", "rou-board-hint", "Wette wählen");
+  const hint = createNode("div", "rou-board-hint", "Tippe auf ein Feld, um zu setzen");
   hint.setAttribute("role", "status");
   hint.setAttribute("aria-live", "polite");
 
   /** Sichtbare Stacks für SVG-Hit-Zones (Splits/Corners), die kein HTML-Slot haben. */
   const markers = createNode("div", "rou-bet-markers");
-  markers.setAttribute("aria-label", "Aktive Wetten");
+  markers.setAttribute("aria-label", "Gesetzte Wetten");
 
-  const grid = createNode("div", "rou-board-grid");
+  const grid = createNode("div", "rou-board-grid rou-cloth");
   /** @type {Map<string, HTMLElement>} */
   const spotNodes = new Map();
   /** @type {Map<number, HTMLElement>} */
@@ -99,12 +100,15 @@ export function createRouletteBoard(options = {}) {
 
   function setHint(spot) {
     if (!spot) {
-      hint.textContent = "Wette wählen";
+      hint.textContent = "Tippe auf ein Feld, um zu setzen";
       return;
     }
     const label = TYPE_LABELS[spot.type] ?? spot.type;
-    const nums = spot.numbers.join(", ");
-    hint.textContent = `${label} (${nums}) · ${oddsText(spot.type, multipliers)}`;
+    const nums =
+      spot.numbers.length <= 6
+        ? spot.numbers.join(", ")
+        : `${spot.numbers.length} Zahlen`;
+    hint.textContent = `${label}: ${nums} · Quote ${oddsText(spot.type, multipliers)}`;
   }
 
   function clearHover() {
@@ -180,28 +184,30 @@ export function createRouletteBoard(options = {}) {
     }
   }
 
-  // --- Colonnes ---
+  // --- Spalten ---
   const colsWrap = createNode("div", "rou-columns");
   for (let i = 2; i >= 0; i -= 1) {
     const col = TABLE_COLUMNS[i];
     const cell = createNode("button", "rou-cell rou-outside rou-col");
     cell.type = "button";
-    cell.append(createNode("span", "rou-cell-label", "2:1"));
+    cell.append(createNode("span", "rou-cell-label", "Spalte"));
+    cell.append(createNode("span", "rou-cell-sub", "2:1"));
     registerSpot(cell, { type: "colonne", numbers: [...col] });
     colsWrap.append(cell);
   }
 
-  // --- Douzaines ---
+  // --- Dutzende ---
   const dozens = createNode("div", "rou-dozens");
   const dozenDefs = [
-    { label: "1–12", numbers: Array.from({ length: 12 }, (_, i) => i + 1) },
-    { label: "13–24", numbers: Array.from({ length: 12 }, (_, i) => i + 13) },
-    { label: "25–36", numbers: Array.from({ length: 12 }, (_, i) => i + 25) },
+    { label: "1. Dutzend", sub: "1–12", numbers: Array.from({ length: 12 }, (_, i) => i + 1) },
+    { label: "2. Dutzend", sub: "13–24", numbers: Array.from({ length: 12 }, (_, i) => i + 13) },
+    { label: "3. Dutzend", sub: "25–36", numbers: Array.from({ length: 12 }, (_, i) => i + 25) },
   ];
   for (const d of dozenDefs) {
     const cell = createNode("button", "rou-cell rou-outside rou-dozen");
     cell.type = "button";
     cell.append(createNode("span", "rou-cell-label", d.label));
+    cell.append(createNode("span", "rou-cell-sub", d.sub));
     registerSpot(cell, { type: "douzaine", numbers: d.numbers });
     dozens.append(cell);
   }
@@ -210,20 +216,28 @@ export function createRouletteBoard(options = {}) {
   const evenMoney = createNode("div", "rou-even");
   const evenDefs = [
     { type: "manque", label: "1–18", numbers: Array.from({ length: 18 }, (_, i) => i + 1) },
-    { type: "pair", label: "Pair", numbers: Array.from({ length: 36 }, (_, i) => i + 1).filter((n) => n % 2 === 0) },
+    {
+      type: "pair",
+      label: "Gerade",
+      numbers: Array.from({ length: 36 }, (_, i) => i + 1).filter((n) => n % 2 === 0),
+    },
     {
       type: "rouge",
-      label: "Rouge",
+      label: "Rot",
       numbers: Array.from({ length: 36 }, (_, i) => i + 1).filter((n) => colorOf(n) === "red"),
       className: "is-red",
     },
     {
       type: "noir",
-      label: "Noir",
+      label: "Schwarz",
       numbers: Array.from({ length: 36 }, (_, i) => i + 1).filter((n) => colorOf(n) === "black"),
       className: "is-black",
     },
-    { type: "impair", label: "Impair", numbers: Array.from({ length: 36 }, (_, i) => i + 1).filter((n) => n % 2 === 1) },
+    {
+      type: "impair",
+      label: "Ungerade",
+      numbers: Array.from({ length: 36 }, (_, i) => i + 1).filter((n) => n % 2 === 1),
+    },
     { type: "passe", label: "19–36", numbers: Array.from({ length: 18 }, (_, i) => i + 19) },
   ];
   for (const d of evenDefs) {
@@ -334,7 +348,16 @@ export function createRouletteBoard(options = {}) {
 
   const main = createNode("div", "rou-board-main");
   main.append(zero, numbersWrap, colsWrap, overlay);
-  grid.append(main, dozens, evenMoney);
+
+  // Dutzende / Einfache Chancen nur unter dem Zahlenfeld (klassisches Tuch)
+  const under = createNode("div", "rou-board-under");
+  const underSpacerL = createNode("div", "rou-under-spacer");
+  const underSpacerR = createNode("div", "rou-under-spacer");
+  const underBets = createNode("div", "rou-under-bets");
+  underBets.append(dozens, evenMoney);
+  under.append(underSpacerL, underBets, underSpacerR);
+
+  grid.append(main, under);
   root.append(hint, markers, grid);
 
   function refreshStacks(getStackAmount, buildStackNode) {
@@ -342,20 +365,44 @@ export function createRouletteBoard(options = {}) {
     for (const [key, el] of spotNodes) {
       const amount = getStackAmount(key);
       const slot = el.querySelector?.(".rou-spot-chips") ?? null;
+      const betType = el.dataset?.betType || key.split(":")[0];
       if (slot) {
+        const prev = slot.querySelector(".rou-chip-pile, .rou-chip-stack");
+        const prevAmt = prev ? Number(prev.dataset.amount || 0) : 0;
         slot.replaceChildren();
-        if (amount > 0 && buildStackNode) slot.append(buildStackNode(amount));
+        if (amount > 0 && buildStackNode) {
+          // Platzierungsfläche = tatsächliche Slot-Größe (responsiv)
+          const rect = slot.getBoundingClientRect();
+          const node = buildStackNode(amount, {
+            betKey: key,
+            betType,
+            width: Math.max(20, rect.width || slot.clientWidth || 40),
+            height: Math.max(18, rect.height || slot.clientHeight || 32),
+          });
+          node.dataset.amount = String(amount);
+          if (amount > prevAmt) node.classList.add("is-landing");
+          if (amount < prevAmt && amount > 0) node.classList.add("is-settling");
+          slot.append(node);
+        }
       } else if (amount > 0 && buildStackNode) {
-        // SVG-Wette: Marker-Leiste
         const item = createNode("div", "rou-bet-marker");
         const type = key.split(":")[0];
         item.append(
-          buildStackNode(amount),
-          createNode("span", "rou-bet-marker-label", type),
+          buildStackNode(amount, { betKey: key, betType: type, width: 64, height: 40 }),
+          createNode("span", "rou-bet-marker-label", TYPE_LABELS[type] ?? type),
         );
         markers.append(item);
       }
     }
+  }
+
+  function getSpotElement(key) {
+    return spotNodes.get(key) ?? null;
+  }
+
+  function getChipSlot(key) {
+    const el = spotNodes.get(key);
+    return el?.querySelector?.(".rou-spot-chips") ?? el ?? null;
   }
 
   function setWinningNumber(n) {
@@ -378,6 +425,8 @@ export function createRouletteBoard(options = {}) {
   return {
     root,
     refreshStacks,
+    getSpotElement,
+    getChipSlot,
     setWinningNumber,
     clearWinningNumber,
     setDisabled,

@@ -4,6 +4,7 @@ import {
   createChipPlaceholderDataUrl,
   resolveChipTexture,
 } from "./assets.js";
+import { distributeChipPile, stableJitter } from "./chipFlight.js";
 
 const DEFAULT_VALUES = [1, 5, 10, 25, 100, 500, 1000];
 
@@ -84,11 +85,8 @@ export function createChipController(options = {}) {
   function undo() {
     if (disabled || undoStack.length === 0) return false;
     const entry = undoStack.pop();
+    // Snapshot wurde vor der Aktion gespeichert → direkt wiederherstellen
     bets = entry.snapshot;
-    // Letzten Schritt rückgängig: snapshot war VOR dem Zug – undoStack speichert snapshot vor Änderung
-    // Korrektur: wir speichern snapshot vor Änderung, also bets = snapshot ist richtig.
-    // Aber pushUndo speichert cloneBets() NACHdem? Oben: pushUndo vor bets.set mit cloneBets() der ALTEN map.
-    // Wait - pushUndo calls cloneBets() which clones current bets BEFORE set. Good.
     notify();
     return true;
   }
@@ -168,9 +166,12 @@ export function createChipController(options = {}) {
   }
 
   // --- UI ---
+  const trayPanel = createNode("div", "rou-chip-tray-panel");
+  const trayLabel = createNode("div", "rou-chip-tray-label", "Jetons");
   const tray = createNode("div", "rou-chip-tray");
   tray.setAttribute("role", "listbox");
   tray.setAttribute("aria-label", "Chip-Wert wählen");
+  trayPanel.append(trayLabel, tray);
 
   const chipButtons = new Map();
 
@@ -192,12 +193,16 @@ export function createChipController(options = {}) {
     button.type = "button";
     button.setAttribute("role", "option");
     button.dataset.value = String(value);
-    button.setAttribute("aria-label", `Chip ${value}`);
+    button.setAttribute("aria-label", `Chip ${formatAmount(value)} Coins`);
+    button.dataset.chipTone = chipTone(value);
     const img = createNode("img", "rou-chip-face");
     img.alt = "";
+    img.draggable = false;
     img.src = createChipPlaceholderDataUrl(value);
+    // Nennwert immer als Overlay – Texturen allein sind oft unlesbar
     const label = createNode("span", "rou-chip-value", formatAmount(value));
-    button.append(img, label);
+    const selectRing = createNode("span", "rou-chip-select-ring");
+    button.append(img, label, selectRing);
     button.addEventListener("click", () => selectValue(value));
     tray.append(button);
     chipButtons.set(value, button);
@@ -205,8 +210,8 @@ export function createChipController(options = {}) {
 
   const actions = createNode("div", "rou-chip-actions");
   const undoBtn = createNode("button", "rou-action-btn", "Rückgängig");
-  const clearBtn = createNode("button", "rou-action-btn", "Löschen");
-  const rebetBtn = createNode("button", "rou-action-btn", "Erneut");
+  const clearBtn = createNode("button", "rou-action-btn", "Alles löschen");
+  const rebetBtn = createNode("button", "rou-action-btn", "Wie zuvor");
   const doubleBtn = createNode("button", "rou-action-btn", "Verdoppeln");
   for (const btn of [undoBtn, clearBtn, rebetBtn, doubleBtn]) btn.type = "button";
   undoBtn.addEventListener("click", () => undo());
@@ -231,31 +236,85 @@ export function createChipController(options = {}) {
     doubleBtn.disabled = disabled || bets.size === 0;
   }
 
+  function makeChipVisual(value, index, keySalt) {
+    const chip = createNode("div", "rou-stack-chip");
+    chip.dataset.chipTone = chipTone(value);
+    chip.dataset.value = String(value);
+    chip.style.setProperty("--stack-i", String(index));
+    const layerJ = stableJitter(`${keySalt}:${index}:${value}`, index + 3);
+    chip.style.setProperty("--chip-ox", `${(layerJ.x * 0.4).toFixed(2)}px`);
+    chip.style.setProperty("--chip-oy", `${(layerJ.y * 0.25).toFixed(2)}px`);
+    chip.style.setProperty("--chip-rot", `${(layerJ.rot * 0.4).toFixed(2)}deg`);
+
+    const edge = createNode("span", "rou-stack-chip-edge");
+    const rim = createNode("span", "rou-stack-chip-rim");
+    const img = createNode("img", "rou-chip-face");
+    img.alt = "";
+    img.src = textureUrls.get(value) || createChipPlaceholderDataUrl(value);
+    const faceLabel = createNode("span", "rou-stack-chip-label", formatAmount(value));
+    chip.append(edge, rim, img, faceLabel);
+    return chip;
+  }
+
   /**
-   * Baut einen Chip-Stack-DOM für einen Spot.
+   * Natürlicher Chip-Haufen innerhalb der Feld-Platzierungsfläche.
    * @param {number} amount
+   * @param {{ betKey?: string, width?: number, height?: number, betType?: string }} [opts]
    */
-  function buildStackNode(amount) {
-    const stack = createNode("div", "rou-chip-stack");
-    stack.setAttribute("aria-hidden", "true");
-    const parts = decompose(amount, chipValues);
-    const maxShow = 5;
-    const shown = parts.slice(0, maxShow);
-    shown.forEach((value, index) => {
-      const chip = createNode("div", "rou-stack-chip");
-      chip.style.setProperty("--stack-i", String(index));
-      const img = createNode("img", "rou-chip-face");
-      img.alt = "";
-      img.src = textureUrls.get(value) || createChipPlaceholderDataUrl(value);
-      const label = createNode("span", "rou-chip-value", formatAmount(value));
-      chip.append(img, label);
-      stack.append(chip);
+  function buildStackNode(amount, opts = {}) {
+    const betKey = opts.betKey || String(amount);
+    const pile = createNode("div", "rou-chip-pile is-physical");
+    pile.setAttribute("aria-hidden", "true");
+    pile.dataset.amount = String(amount);
+
+    const parts = decompose(amount, chipValues).slice(0, 18);
+    const { stacks, loose, chipSize } = distributeChipPile(parts, betKey, {
+      width: opts.width,
+      height: opts.height,
+      betType: opts.betType,
     });
-    if (amount > 0) {
-      const total = createNode("span", "rou-stack-total", formatAmount(amount));
-      stack.append(total);
+
+    pile.style.setProperty("--chip-size", `${chipSize}px`);
+
+    for (let s = 0; s < stacks.length; s += 1) {
+      const group = stacks[s];
+      const stack = createNode("div", "rou-chip-stack");
+      stack.style.setProperty("--stack-jx", `${group.x.toFixed(2)}px`);
+      stack.style.setProperty("--stack-jy", `${group.y.toFixed(2)}px`);
+      stack.style.setProperty("--stack-rot", `${group.rot.toFixed(2)}deg`);
+      stack.style.setProperty("--stack-h", String(group.chips.length));
+      group.chips.forEach((value, index) => {
+        stack.append(makeChipVisual(value, index, `${betKey}:s${s}`));
+      });
+      pile.append(stack);
     }
-    return stack;
+
+    for (let i = 0; i < loose.length; i += 1) {
+      const item = loose[i];
+      const looseEl = createNode("div", "rou-chip-loose");
+      looseEl.style.setProperty("--loose-x", `${item.x.toFixed(2)}px`);
+      looseEl.style.setProperty("--loose-y", `${item.y.toFixed(2)}px`);
+      looseEl.style.setProperty("--loose-rot", `${item.rot.toFixed(2)}deg`);
+      looseEl.append(makeChipVisual(item.value, 0, `${betKey}:l${i}`));
+      pile.append(looseEl);
+    }
+
+    if (amount > 0) {
+      pile.append(createNode("span", "rou-stack-total", formatAmount(amount)));
+    }
+    return pile;
+  }
+
+  function getSelectedChipButton() {
+    return chipButtons.get(selectedValue) ?? null;
+  }
+
+  function getTextureForValue(value) {
+    return textureUrls.get(value) || createChipPlaceholderDataUrl(value);
+  }
+
+  function getChipTone(value) {
+    return chipTone(value);
   }
 
   function getAmountOnKey(key) {
@@ -277,6 +336,7 @@ export function createChipController(options = {}) {
 
   return {
     tray,
+    trayPanel,
     actions,
     placeOnSpot,
     undo,
@@ -291,11 +351,19 @@ export function createChipController(options = {}) {
     setDisabled,
     selectValue,
     getSelectedValue,
+    getSelectedChipButton,
+    getTextureForValue,
+    getChipTone,
     buildStackNode,
     subscribe,
     chipValues,
     limits,
   };
+}
+
+/** Helle Chips brauchen dunkle Schrift. */
+function chipTone(value) {
+  return value === 1 || value === 1000 ? "light" : "dark";
 }
 
 /** Zerlegt Betrag in Chip-Werte (greedy). */

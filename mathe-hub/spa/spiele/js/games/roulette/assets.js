@@ -154,45 +154,82 @@ export async function resolveChipTexture(value, manifest = cachedManifest ?? DEF
   return resolveAsset([primary, underscore, alias].filter(Boolean));
 }
 
-/** Zeichnet einen runden Chip-Platzhalter auf ein Canvas → data-URL. */
-export function createChipPlaceholderDataUrl(value, size = 128) {
+/** Zeichnet einen dreidimensional wirkenden Chip-Platzhalter → data-URL. */
+export function createChipPlaceholderDataUrl(value, size = 160) {
   const colors = CHIP_PLACEHOLDER_COLORS[value] ?? CHIP_PLACEHOLDER_COLORS[1];
   const canvas = document.createElement("canvas");
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext("2d");
   const cx = size / 2;
-  const cy = size / 2;
-  const r = size * 0.46;
+  const cy = size / 2 - size * 0.02;
+  const r = size * 0.4;
+  const thickness = size * 0.055;
 
+  // Boden-Schatten
   ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.fillStyle = colors.face;
+  ctx.ellipse(cx, cy + r * 0.55, r * 0.92, r * 0.28, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(0,0,0,0.35)";
   ctx.fill();
 
-  ctx.lineWidth = size * 0.08;
-  ctx.strokeStyle = colors.rim;
-  ctx.stroke();
-
-  ctx.lineWidth = size * 0.02;
-  ctx.strokeStyle = "rgba(255,255,255,0.35)";
+  // Dicke Kante (Seitenwand)
   ctx.beginPath();
-  ctx.arc(cx, cy, r * 0.72, 0, Math.PI * 2);
+  ctx.ellipse(cx, cy + thickness, r, r * 0.92, 0, 0, Math.PI * 2);
+  ctx.fillStyle = colors.rim;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + thickness * 0.55, r * 0.98, r * 0.9, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(0,0,0,0.22)";
+  ctx.fill();
+
+  // Oberseite
+  const face = ctx.createRadialGradient(cx - r * 0.25, cy - r * 0.3, r * 0.05, cx, cy, r);
+  face.addColorStop(0, colors.face);
+  face.addColorStop(0.7, colors.face);
+  face.addColorStop(1, "rgba(0,0,0,0.25)");
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = face;
+  ctx.fill();
+
+  // Äußerer Randring
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 0.96, 0, Math.PI * 2);
+  ctx.strokeStyle = colors.rim;
+  ctx.lineWidth = size * 0.07;
   ctx.stroke();
 
-  const notches = 8;
+  // Rand-Segmente
+  const notches = 12;
   for (let i = 0; i < notches; i += 1) {
     const a = (i / notches) * Math.PI * 2;
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(a);
-    ctx.fillStyle = colors.rim;
-    ctx.fillRect(r * 0.78, -size * 0.04, size * 0.1, size * 0.08);
+    ctx.fillStyle = i % 2 === 0 ? colors.rim : "rgba(255,255,255,0.22)";
+    ctx.fillRect(r * 0.78, -size * 0.035, size * 0.12, size * 0.07);
     ctx.restore();
   }
 
+  // Innere Prägung
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 0.58, 0, Math.PI * 2);
+  ctx.strokeStyle = "rgba(255,255,255,0.28)";
+  ctx.lineWidth = size * 0.018;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 0.48, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(0,0,0,0.12)";
+  ctx.fill();
+
+  // Highlight
+  ctx.beginPath();
+  ctx.ellipse(cx - r * 0.2, cy - r * 0.28, r * 0.35, r * 0.18, -0.4, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(255,255,255,0.18)";
+  ctx.fill();
+
   ctx.fillStyle = colors.ink;
-  ctx.font = `bold ${Math.round(size * 0.28)}px "Source Sans 3", sans-serif`;
+  ctx.font = `800 ${Math.round(size * 0.22)}px "Source Sans 3", "Segoe UI", sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(String(value), cx, cy + 1);

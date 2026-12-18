@@ -9,8 +9,18 @@
 
 .lucky-board-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
+}
+
+.lucky-board-header .lucky-board-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.lucky-board-header .game-fullscreen-btn {
+  margin-left: auto;
 }
 
 .lucky-board-back {

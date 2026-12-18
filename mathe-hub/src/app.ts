@@ -138,10 +138,17 @@ function renderConnectingPage(): string {
 </html>`;
 }
 
-/** Gebündelte Fassung (scripts/build-spa.mjs) bevorzugen, sonst Quelldateien. */
+/**
+ * App-Index: In Entwicklung immer die Quell-SPA (kein veraltetes dist/).
+ * In Produktion/Test die gebündelte Fassung, falls vorhanden.
+ */
 function appIndexFile(): string {
+  const source = join(spieleDir, "index.html");
+  if (env.NODE_ENV === "development") {
+    return source;
+  }
   const bundled = join(spieleDir, "dist", "index.html");
-  return existsSync(bundled) ? bundled : join(spieleDir, "index.html");
+  return existsSync(bundled) ? bundled : source;
 }
 
 /**

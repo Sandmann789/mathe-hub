@@ -1,143 +1,180 @@
-/* Europäisches Roulette – nobles Casino-Theme (scoped unter .roulette-view) */
+/* Europäisches Roulette – Premium Private-Casino (scoped unter .roulette-view) */
 
 .roulette-view {
-  --rou-gap: clamp(0.5rem, 1.2vw, 1rem);
+  --rou-gap: clamp(0.45rem, 1.1vw, 0.9rem);
+  --rou-radius: 10px;
   position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--rou-gap);
   height: 100%;
   min-height: 0;
-  padding: var(--rou-gap);
+  padding: clamp(0.45rem, 1.2vw, 0.85rem);
   overflow: auto;
   font-family: var(--rou-font-ui, "Source Sans 3", "Segoe UI", sans-serif);
-  color: var(--rou-ivory, #f3e6d0);
+  color: var(--rou-ivory, #f4ebe0);
   background:
-    linear-gradient(180deg, rgba(10, 20, 14, 0.72), rgba(6, 14, 10, 0.88)),
+    linear-gradient(165deg, rgba(5, 8, 7, 0.78) 0%, rgba(8, 18, 14, 0.88) 45%, rgba(5, 8, 7, 0.92) 100%),
     var(--rou-backdrop, none),
-    radial-gradient(ellipse at 50% 0%, #1a3d2a 0%, #0a1410 70%);
+    radial-gradient(ellipse at 50% 12%, #0f2e22 0%, #050807 68%);
   background-size: cover;
   background-position: center;
-  border-radius: 12px;
+  border: 1px solid rgba(201, 164, 92, 0.22);
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
 }
 
-.rou-notice {
-  margin: 0;
-  padding: 0.45rem 0.75rem;
-  border: 1px solid var(--rou-panel-border);
-  border-radius: 8px;
-  background:
-    linear-gradient(180deg, rgba(20, 10, 8, 0.72), rgba(20, 10, 8, 0.82)),
-    var(--rou-panel-frame, none),
-    rgba(20, 10, 8, 0.65);
-  background-size: cover, 100% 100%, auto;
-  background-position: center;
-  background-repeat: no-repeat;
-  color: var(--rou-muted);
-  font-size: 0.85rem;
-  text-align: center;
-  letter-spacing: 0.02em;
+.roulette-view[data-phase="spinning"] {
+  cursor: progress;
 }
+
+/* Disclaimer-Hinweise werden bewusst nicht angezeigt */
+
+/* ——— Header ——— */
 
 .rou-header {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: var(--rou-gap);
+  padding: 0.35rem 0.15rem;
+  flex-shrink: 0;
 }
 
 .rou-back {
-  --face: var(--rou-mahogany-light, #5c2e1c);
-  --base: var(--rou-mahogany, #3a1c12);
-  min-height: 44px;
+  --face: var(--rou-mahogany-light, #4a2c1c);
+  --base: var(--rou-mahogany, #2c1810);
+  min-height: 42px;
   margin-bottom: var(--depth);
-  padding: 0 var(--space-4);
-  border-radius: var(--radius);
+  padding: 0 1rem;
+  border-radius: var(--radius, 8px);
   font-weight: 700;
+  letter-spacing: 0.02em;
 }
 
 .rou-title {
-  flex: 1;
   margin: 0;
-  font-family: var(--rou-font-display, "Cinzel", Palatino, serif);
-  font-size: clamp(1.35rem, 3vw, 1.85rem);
+  justify-self: center;
+  font-family: var(--rou-font-display, "Cinzel", "Palatino Linotype", Palatino, serif);
+  font-size: clamp(1.35rem, 3.2vw, 2rem);
   font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--rou-brass-bright);
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+  letter-spacing: 0.18em;
+  color: var(--rou-brass-bright, #e8c878);
+  text-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.65),
+    0 0 24px rgba(201, 164, 92, 0.18);
+}
+
+.rou-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.45rem;
+}
+
+.rou-icon-btn,
+.rou-header .game-fullscreen-btn {
+  min-height: 40px;
+  min-width: 40px;
+  padding: 0 0.85rem;
+  border: 1px solid var(--rou-panel-border, rgba(201, 164, 92, 0.38));
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(28, 20, 14, 0.92), rgba(12, 10, 8, 0.94));
+  color: var(--rou-ivory, #f4ebe0);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: border-color 140ms ease, transform 120ms ease, background 140ms ease;
+}
+
+.rou-icon-btn:hover,
+.rou-header .game-fullscreen-btn:hover {
+  border-color: var(--rou-brass-bright, #e8c878);
+  transform: translateY(-1px);
+}
+
+.rou-icon-btn[aria-pressed="true"] {
+  color: var(--rou-muted, #a89880);
+  border-color: rgba(168, 152, 128, 0.45);
 }
 
 .rou-balance {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  padding: 0.35rem 0.75rem;
-  border: 1px solid var(--rou-panel-border);
+  gap: 0.05rem;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid rgba(201, 164, 92, 0.42);
   border-radius: 8px;
-  background:
-    linear-gradient(180deg, rgba(20, 10, 8, 0.55), rgba(20, 10, 8, 0.75)),
-    var(--rou-panel-frame, none),
-    var(--rou-panel);
-  background-size: cover, 100% 100%, auto;
-  background-position: center;
-  background-repeat: no-repeat;
-  box-shadow: inset 0 0 0 1px rgba(196, 163, 90, 0.18);
+  background: linear-gradient(180deg, rgba(32, 22, 12, 0.95), rgba(12, 10, 8, 0.96));
+  box-shadow: inset 0 1px 0 rgba(232, 200, 120, 0.12);
 }
 
 .rou-balance-label {
-  font-size: 0.7rem;
+  font-size: 0.65rem;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--rou-muted);
+  letter-spacing: 0.12em;
+  color: var(--rou-muted, #a89880);
 }
 
 .rou-balance-value {
-  font-size: 1.15rem;
+  font-size: 1.12rem;
   font-weight: 800;
-  color: var(--rou-brass-bright);
+  color: var(--rou-brass-bright, #e8c878);
+  font-variant-numeric: tabular-nums;
+  transition: color 200ms ease;
 }
+
+.roulette-view .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ——— Body layout ——— */
 
 .rou-body {
   display: grid;
-  grid-template-columns: minmax(160px, 32%) 1fr;
-  grid-template-areas:
-    "controls controls"
-    "wheel board"
-    "status status"
-    "banner banner";
-  gap: var(--rou-gap);
-  align-items: start;
+  grid-template-columns: minmax(300px, 0.88fr) minmax(360px, 1.22fr);
+  gap: clamp(0.75rem, 1.6vw, 1.4rem);
+  align-items: stretch;
   min-height: 0;
+  flex: 1;
 }
 
-.rou-controls-top {
-  grid-area: controls;
+.rou-wheel-section {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  flex-direction: column;
   align-items: center;
-}
-
-.rou-quality,
-.rou-mute-btn,
-.rou-skip-btn {
-  min-height: 40px;
-  padding: 0 0.75rem;
-  border: 1px solid var(--rou-panel-border);
-  border-radius: 8px;
-  background: var(--rou-panel);
-  color: var(--rou-ivory);
-  font: inherit;
-  cursor: pointer;
+  justify-content: flex-start;
+  gap: 0.85rem;
+  min-width: 0;
+  padding: 0.75rem 0.5rem 1rem;
+  border-radius: 14px;
+  border: 1px solid rgba(201, 164, 92, 0.28);
+  background:
+    radial-gradient(ellipse at 50% 28%, rgba(14, 60, 40, 0.32), transparent 58%),
+    linear-gradient(180deg, rgba(10, 14, 12, 0.55), rgba(6, 10, 8, 0.78));
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.35);
 }
 
 .rou-wheel-host {
-  grid-area: wheel;
   display: grid;
   place-items: center;
-  min-height: 180px;
+  width: min(100%, 560px);
   aspect-ratio: 1;
-  max-height: min(42vh, 420px);
+  max-height: min(62vh, 600px);
+  flex: 0 1 auto;
 }
 
 .rou-wheel-canvas {
@@ -145,55 +182,137 @@
   height: auto;
   max-width: 100%;
   border-radius: 50%;
-  box-shadow:
-    0 0 0 3px rgba(196, 163, 90, 0.35),
-    0 12px 28px rgba(0, 0, 0, 0.45);
+  /* Schatten kommt aus dem Canvas selbst – hier nur leichter Rahmen */
+  filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.45));
 }
 
-.rou-board-host {
-  grid-area: board;
+.rou-skip-btn {
+  align-self: flex-end;
+  min-height: 34px;
+  padding: 0 0.85rem;
+  border: 1px solid var(--rou-panel-border, rgba(201, 164, 92, 0.38));
+  border-radius: 8px;
+  background: rgba(10, 14, 12, 0.85);
+  color: var(--rou-ivory, #f4ebe0);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.rou-skip-btn:hover {
+  border-color: var(--rou-brass-bright, #e8c878);
+  background: rgba(20, 18, 12, 0.92);
+}
+
+/* Ergebnis-Panel */
+
+.rou-result-panel {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    "label label"
+    "number meta";
+  align-items: center;
+  gap: 0.15rem 0.85rem;
+  width: min(100%, 280px);
+  padding: 0.55rem 0.85rem 0.65rem;
+  border: 1px solid rgba(201, 164, 92, 0.4);
+  border-radius: 10px;
+  background: linear-gradient(165deg, rgba(22, 16, 10, 0.95), rgba(10, 12, 10, 0.96));
+  box-shadow:
+    inset 0 1px 0 rgba(232, 200, 120, 0.1),
+    0 8px 20px rgba(0, 0, 0, 0.3);
+}
+
+.rou-result-label {
+  grid-area: label;
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--rou-muted, #a89880);
+}
+
+.rou-result-number {
+  grid-area: number;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 248, 238, 0.25);
+  font-family: var(--rou-font-display, Cinzel, Palatino, serif);
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: #fff;
+  background: #1a1a1a;
+  transition: background 280ms ease, box-shadow 280ms ease;
+}
+
+.rou-result-number[data-color="red"] {
+  background: linear-gradient(180deg, #d02538, var(--rou-rouge, #b91c2c));
+  box-shadow: 0 0 16px rgba(185, 28, 44, 0.35);
+}
+
+.rou-result-number[data-color="black"] {
+  background: linear-gradient(180deg, #2a2a2a, var(--rou-noir, #141414));
+}
+
+.rou-result-number[data-color="green"] {
+  background: linear-gradient(180deg, #12965a, var(--rou-vert, #0e7a48));
+  box-shadow: 0 0 16px rgba(14, 122, 72, 0.35);
+}
+
+.rou-result-meta {
+  grid-area: meta;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--rou-ivory, #f4ebe0);
+  letter-spacing: 0.02em;
+}
+
+/* Tisch-Sektion */
+
+.rou-table-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
   min-width: 0;
+  min-height: 0;
 }
 
 .rou-status {
-  grid-area: status;
-  min-height: 1.25rem;
-  padding: 0.35rem 0.75rem;
-  font-size: 0.9rem;
-  color: var(--rou-muted);
+  min-height: 0;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.88rem;
+  color: var(--rou-ivory, #f4ebe0);
   border-radius: 8px;
-  border: 1px solid transparent;
-  background:
-    linear-gradient(180deg, rgba(20, 10, 8, 0.35), rgba(20, 10, 8, 0.45)),
-    var(--rou-panel-frame, none);
-  background-size: cover, 100% 100%;
-  background-position: center;
-  background-repeat: no-repeat;
+  border: 1px solid rgba(201, 164, 92, 0.25);
+  background: rgba(8, 12, 10, 0.72);
 }
 
 .rou-status:empty {
-  background: none;
-  border-color: transparent;
-  padding: 0;
+  display: none;
 }
 
 .rou-win-banner {
-  grid-area: banner;
   position: relative;
   display: grid;
   place-items: center;
-  min-height: 3.25rem;
-  padding: 0.85rem 2.5rem;
+  min-height: 3.6rem;
+  padding: 0.85rem 1.25rem;
   border-radius: 10px;
-  border: 1px solid var(--rou-panel-border);
+  border: 1px solid rgba(201, 164, 92, 0.42);
   background:
-    linear-gradient(180deg, rgba(12, 8, 4, 0.25), rgba(12, 8, 4, 0.35)),
+    linear-gradient(180deg, rgba(12, 8, 4, 0.55), rgba(12, 8, 4, 0.78)),
     var(--rou-banner-image, none),
-    rgba(20, 10, 8, 0.75);
-  background-size: cover, contain, auto;
+    rgba(16, 10, 8, 0.9);
+  background-size: auto, min(640px, 100%) 100%, auto;
   background-position: center;
   background-repeat: no-repeat;
-  font-weight: 700;
+  font-weight: 800;
+  font-size: clamp(0.95rem, 2.2vw, 1.15rem);
   text-align: center;
   animation: rou-banner-in 420ms ease-out;
   overflow: hidden;
@@ -202,7 +321,11 @@
 .rou-win-banner-text {
   position: relative;
   z-index: 1;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+  max-width: 26rem;
+  padding: 0.3rem 0.85rem;
+  border-radius: 6px;
+  background: rgba(6, 10, 8, 0.55);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
 }
 
 .rou-win-fx {
@@ -214,18 +337,23 @@
 }
 
 .rou-win-banner.is-win {
-  border-color: var(--rou-brass);
-  color: var(--rou-win);
-  box-shadow: 0 0 24px var(--rou-glow);
+  border-color: var(--rou-brass-bright, #e8c878);
+  color: #ffe7a8;
+  box-shadow: 0 0 24px rgba(201, 164, 92, 0.28);
+}
+
+.rou-win-banner.is-lose {
+  border-color: rgba(160, 140, 110, 0.32);
+  color: var(--rou-muted, #a89880);
 }
 
 .rou-win-banner.is-win .rou-win-fx {
   opacity: 1;
   background:
-    var(--rou-sparkle-image, none) left 8% center / 48px no-repeat,
-    var(--rou-sparkle-image, none) right 8% center / 40px no-repeat,
-    var(--rou-coin-image, none) left 18% 70% / 28px no-repeat,
-    var(--rou-coin-image, none) right 18% 30% / 24px no-repeat;
+    var(--rou-sparkle-image, none) left 6% center / 34px no-repeat,
+    var(--rou-sparkle-image, none) right 6% center / 30px no-repeat,
+    var(--rou-coin-image, none) left 14% 72% / 24px no-repeat,
+    var(--rou-coin-image, none) right 14% 28% / 20px no-repeat;
   animation: rou-win-fx 900ms ease-out;
 }
 
@@ -243,8 +371,8 @@
 @keyframes rou-win-fx {
   from {
     opacity: 0;
-    filter: brightness(1.4);
-    transform: scale(0.92);
+    filter: brightness(1.35);
+    transform: scale(0.94);
   }
   to {
     opacity: 1;
@@ -253,114 +381,234 @@
   }
 }
 
-.rou-footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--rou-gap);
-  padding: 0.55rem 0.35rem 0.25rem;
-  border-top: 3px solid transparent;
-  border-image: var(--rou-trim-image, none) 12 stretch;
-  background:
-    linear-gradient(180deg, rgba(20, 8, 10, 0.35), transparent 70%),
-    var(--rou-rail-image, none);
-  background-size: auto, 100% 28px;
-  background-position: top, top;
-  background-repeat: no-repeat, repeat-x;
+.rou-board-host {
+  min-width: 0;
+  width: 100%;
+  flex: 1;
+  overflow: auto;
 }
 
-.rou-chip-host {
+/* ——— Footer: Chip-Tray + Actions ——— */
+
+.rou-footer {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 0.65rem;
-  align-items: center;
-  flex: 1;
+  padding: 0.35rem 0 0.15rem;
+  flex-shrink: 0;
+}
+
+.rou-chip-tray-slot {
+  width: 100%;
   min-width: 0;
+}
+
+.rou-chip-tray-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.75rem 0.9rem 1rem;
+  border-radius: 12px;
+  border: 1px solid rgba(201, 164, 92, 0.42);
+  background:
+    linear-gradient(180deg, rgba(48, 28, 18, 0.94), rgba(22, 12, 8, 0.96)),
+    var(--rou-rail-image, none);
+  background-size: auto, cover;
+  background-blend-mode: normal, soft-light;
+  box-shadow:
+    inset 0 1px 0 rgba(232, 200, 120, 0.14),
+    inset 0 -10px 24px rgba(0, 0, 0, 0.35),
+    0 10px 22px rgba(0, 0, 0, 0.3);
+}
+
+.rou-chip-tray-label {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--rou-muted, #a89880);
 }
 
 .rou-chip-tray {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
+  justify-content: center;
+  align-items: center;
+  gap: 0.7rem 0.85rem;
+  min-height: 96px;
+  padding: 0.55rem 0.35rem 0.65rem;
 }
 
 .rou-chip-btn {
   position: relative;
-  width: 52px;
-  height: 52px;
+  width: 76px;
+  height: 76px;
   padding: 0;
-  border: 2px solid transparent;
+  border: none;
   border-radius: 50%;
   background: transparent;
   cursor: pointer;
+  flex-shrink: 0;
+  filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.45));
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 180ms ease;
+}
+
+.rou-chip-btn:hover:not(:disabled) {
+  transform: translateY(-4px);
+  filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.5));
+}
+
+.rou-chip-btn:active:not(:disabled) {
+  transform: translateY(-1px) scale(0.97);
+}
+
+.rou-chip-select-ring {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  pointer-events: none;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 
 .rou-chip-btn.is-selected {
-  border-color: var(--rou-brass-bright);
-  box-shadow: 0 0 0 2px rgba(230, 201, 122, 0.35);
+  transform: translateY(-6px) scale(1.08);
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.55));
+  animation: rou-chip-select 420ms ease-out;
+}
+
+.rou-chip-btn.is-selected .rou-chip-select-ring {
+  border-color: rgba(232, 200, 120, 0.9);
+  box-shadow: 0 0 0 2px rgba(232, 200, 120, 0.3), 0 0 14px rgba(201, 164, 92, 0.4);
+}
+
+@keyframes rou-chip-select {
+  0% {
+    transform: translateY(-1px) scale(1);
+  }
+  55% {
+    transform: translateY(-8px) scale(1.1);
+  }
+  100% {
+    transform: translateY(-6px) scale(1.08);
+  }
 }
 
 .rou-chip-face {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   border-radius: 50%;
   pointer-events: none;
+  display: block;
 }
 
 .rou-chip-value {
   position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font-size: 0.7rem;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  min-width: 1.6em;
+  padding: 0.12em 0.28em;
+  border-radius: 999px;
+  font-size: 0.92rem;
   font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
   color: #fff8f0;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+  background: rgba(10, 8, 6, 0.72);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
   pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.rou-chip-btn[data-chip-tone="light"] .rou-chip-value {
+  color: #1a120c;
+  background: rgba(255, 248, 240, 0.88);
+}
+
+.rou-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  justify-content: space-between;
 }
 
 .rou-chip-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
+  gap: 0.3rem;
 }
 
 .rou-action-btn {
   min-height: 36px;
-  padding: 0 0.65rem;
-  border: 1px solid var(--rou-panel-border);
-  border-radius: 8px;
-  background: rgba(58, 28, 18, 0.85);
-  color: var(--rou-ivory);
+  padding: 0 0.7rem;
+  border: 1px solid var(--rou-panel-border, rgba(201, 164, 92, 0.38));
+  border-radius: 7px;
+  background: linear-gradient(180deg, rgba(74, 44, 28, 0.92), rgba(44, 24, 16, 0.95));
+  color: var(--rou-ivory, #f4ebe0);
   font: inherit;
+  font-size: 0.8rem;
+  font-weight: 650;
   cursor: pointer;
+  transition: border-color 120ms ease, transform 100ms ease, filter 120ms ease;
+}
+
+.rou-action-btn:hover:not(:disabled) {
+  border-color: var(--rou-brass-bright, #e8c878);
+  filter: brightness(1.08);
+}
+
+.rou-action-btn:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .rou-action-btn:disabled,
 .rou-chip-btn:disabled,
 .rou-spin-btn:disabled {
-  opacity: 0.45;
+  opacity: 0.42;
   cursor: not-allowed;
 }
 
 .rou-stake-info {
   font-weight: 700;
-  color: var(--rou-brass-bright);
+  font-size: 0.92rem;
+  color: var(--rou-brass-bright, #e8c878);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  margin-left: auto;
 }
 
 .rou-spin-btn {
-  --face: #0d7a45;
+  --face: #0e7a48;
   --base: #063824;
-  min-height: 48px;
-  min-width: 120px;
-  padding: 0 1.25rem;
-  border-radius: var(--radius);
-  font-weight: 800;
-  letter-spacing: 0.04em;
+  min-height: 52px;
+  min-width: 148px;
+  padding: 0 1.4rem;
+  border-radius: var(--radius, 8px);
+  font-family: var(--rou-font-display, Cinzel, Palatino, serif);
+  font-weight: 700;
+  font-size: 1.05rem;
+  letter-spacing: 0.12em;
+  transition: filter 140ms ease, transform 120ms ease;
 }
 
-/* --- Tisch --- */
+.rou-spin-btn:not(:disabled):hover {
+  filter: brightness(1.08);
+}
+
+.rou-spin-btn:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+.roulette-view[data-phase="betting"] .rou-spin-btn:not(:disabled) {
+  box-shadow: 0 0 18px rgba(14, 122, 72, 0.35);
+}
+
+/* ——— Filz-Setztuch (eine zusammenhängende Fläche) ——— */
 
 .rou-board {
   display: flex;
@@ -371,19 +619,25 @@
 
 .rou-board.is-disabled {
   pointer-events: none;
-  opacity: 0.85;
+  opacity: 0.92;
 }
 
 .rou-board-hint {
-  font-size: 0.85rem;
-  color: var(--rou-muted);
+  font-size: 0.82rem;
+  color: var(--rou-ivory, #f4ebe0);
   min-height: 1.2em;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(8, 12, 10, 0.5);
+  border: 1px solid rgba(201, 164, 92, 0.2);
+  width: fit-content;
+  max-width: 100%;
 }
 
 .rou-bet-markers {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.45rem;
+  gap: 0.4rem;
   min-height: 0;
 }
 
@@ -391,97 +645,128 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.15rem;
+  gap: 0.1rem;
+  padding: 0.15rem 0.3rem;
+  border-radius: 6px;
+  background: rgba(8, 12, 10, 0.4);
 }
 
 .rou-bet-marker-label {
   font-size: 0.65rem;
-  color: var(--rou-muted);
-  text-transform: uppercase;
+  color: var(--rou-muted, #a89880);
 }
 
-.rou-board-grid {
+.rou-board-grid,
+.rou-cloth {
+  --rou-line: rgba(212, 181, 106, 0.55);
+  --rou-line-strong: rgba(232, 200, 120, 0.7);
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 8px;
-  border-radius: 10px;
-  border: 2px solid rgba(196, 163, 90, 0.4);
+  gap: 0;
+  padding: 12px 12px 10px;
+  border-radius: 4px;
+  border: 2px solid rgba(201, 164, 92, 0.55);
   background:
-    linear-gradient(180deg, rgba(6, 40, 24, 0.35), rgba(6, 40, 24, 0.55)),
-    var(--rou-felt-image, var(--rou-felt));
-  background-size: cover;
-  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.35);
+    radial-gradient(ellipse at 30% 20%, rgba(255, 255, 255, 0.04), transparent 50%),
+    linear-gradient(165deg, rgba(6, 42, 28, 0.35), rgba(3, 22, 14, 0.5)),
+    var(--rou-felt-image, var(--rou-felt, #0a4a32));
+  background-size: auto, auto, cover;
+  box-shadow:
+    inset 0 0 48px rgba(0, 0, 0, 0.38),
+    inset 0 0 0 1px rgba(232, 200, 120, 0.12),
+    0 14px 30px rgba(0, 0, 0, 0.4);
 }
 
 .rou-board-main {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(36px, 0.7fr) 12fr minmax(40px, 0.85fr);
-  gap: 2px;
-  min-height: 160px;
+  grid-template-columns: minmax(44px, 0.7fr) 12fr minmax(52px, 0.9fr);
+  gap: 0;
+  min-height: 236px;
+  border: 1px solid var(--rou-line-strong);
 }
 
 .rou-zero {
   display: grid;
   place-items: center;
   min-height: 100%;
-  border: 1px solid rgba(243, 230, 208, 0.35);
-  border-radius: 4px;
-  background: var(--rou-vert);
+  margin: 0;
+  border: none;
+  border-right: 1px solid var(--rou-line-strong);
+  border-radius: 0;
+  background: #0c6b3f;
   color: #fff;
   font-weight: 800;
+  font-size: 1.15rem;
   cursor: pointer;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.25);
 }
 
 .rou-numbers {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  grid-template-rows: repeat(3, minmax(36px, 1fr));
-  gap: 2px;
+  grid-template-rows: repeat(3, minmax(50px, 1fr));
+  gap: 0;
 }
 
 .rou-columns {
   display: grid;
-  grid-template-rows: repeat(3, minmax(36px, 1fr));
-  gap: 2px;
+  grid-template-rows: repeat(3, minmax(50px, 1fr));
+  gap: 0;
+  border-left: 1px solid var(--rou-line-strong);
 }
 
 .rou-cell {
   position: relative;
   display: grid;
   place-items: center;
-  min-height: 36px;
+  min-height: 48px;
+  margin: 0;
   padding: 0.15rem;
-  border: 1px solid rgba(243, 230, 208, 0.28);
-  border-radius: 3px;
+  border: none;
+  border-right: 1px solid var(--rou-line);
+  border-bottom: 1px solid var(--rou-line);
+  border-radius: 0;
   color: #fff;
   font: inherit;
   font-weight: 800;
   cursor: pointer;
-  background: #1a1a1a;
+  background: transparent;
+  transition: background-color 120ms ease, box-shadow 120ms ease;
 }
 
-.rou-cell.is-red,
-.rou-even-cell.is-red {
-  background: var(--rou-rouge);
+.rou-numbers .rou-cell:nth-child(12n) {
+  border-right: none;
 }
 
-.rou-cell.is-black,
-.rou-even-cell.is-black {
-  background: var(--rou-noir);
+.rou-numbers .rou-cell:nth-last-child(-n + 12) {
+  border-bottom: none;
+}
+
+.rou-cell.rou-num.is-red {
+  background: #a81828;
+}
+
+.rou-cell.rou-num.is-black {
+  background: #141414;
+}
+
+.rou-cell:active:not(:disabled) {
+  filter: brightness(0.95);
 }
 
 .rou-cell.is-hover,
 .rou-cell.rou-num.is-hover {
-  outline: 2px solid var(--rou-brass-bright);
-  outline-offset: -2px;
-  filter: brightness(1.15);
+  box-shadow: inset 0 0 0 2px rgba(232, 200, 120, 0.85);
   z-index: 2;
+  filter: brightness(1.08);
 }
 
 .rou-cell.is-winner {
-  box-shadow: 0 0 0 2px var(--rou-brass-bright), 0 0 18px var(--rou-glow);
+  box-shadow:
+    inset 0 0 0 2px rgba(240, 216, 120, 0.95),
+    inset 0 0 18px rgba(232, 200, 120, 0.25);
+  z-index: 3;
   animation: rou-winner-pulse 900ms ease-in-out infinite alternate;
 }
 
@@ -490,25 +775,85 @@
     filter: brightness(1);
   }
   to {
-    filter: brightness(1.25);
+    filter: brightness(1.12);
   }
 }
 
 .rou-cell-num,
 .rou-cell-label {
   pointer-events: none;
-  font-size: clamp(0.65rem, 1.6vw, 0.9rem);
+  font-size: clamp(0.78rem, 1.7vw, 1rem);
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+}
+
+.rou-cell-sub {
+  pointer-events: none;
+  display: block;
+  font-size: 0.62rem;
+  font-weight: 600;
+  opacity: 0.85;
+  letter-spacing: 0.04em;
+}
+
+.rou-col,
+.rou-dozen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.08rem;
+  line-height: 1.1;
 }
 
 .rou-outside {
-  background: rgba(10, 60, 40, 0.85);
-  color: var(--rou-ivory);
+  background: transparent;
+  color: #f2ebe0;
+  border-radius: 0;
+}
+
+.rou-columns .rou-col {
+  border: none;
+  border-bottom: 1px solid var(--rou-line);
+  background: rgba(8, 40, 26, 0.35);
+}
+
+.rou-columns .rou-col:last-child {
+  border-bottom: none;
+}
+
+.rou-board-under {
+  display: grid;
+  grid-template-columns: minmax(44px, 0.7fr) 12fr minmax(52px, 0.9fr);
+  gap: 0;
+}
+
+.rou-under-spacer {
+  border: 1px solid var(--rou-line-strong);
+  border-top: none;
+  background: rgba(6, 36, 24, 0.25);
+}
+
+.rou-under-spacer:first-child {
+  border-right: none;
+}
+
+.rou-under-spacer:last-child {
+  border-left: none;
+}
+
+.rou-under-bets {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .rou-dozens,
 .rou-even {
   display: grid;
-  gap: 2px;
+  gap: 0;
+  border: 1px solid var(--rou-line-strong);
+  border-top: none;
 }
 
 .rou-dozens {
@@ -517,6 +862,28 @@
 
 .rou-even {
   grid-template-columns: repeat(6, 1fr);
+  border-top: 1px solid var(--rou-line);
+}
+
+.rou-dozen,
+.rou-even-cell {
+  min-height: 42px;
+  border: none;
+  border-right: 1px solid var(--rou-line);
+  background: rgba(8, 40, 26, 0.28);
+}
+
+.rou-dozen:last-child,
+.rou-even-cell:last-child {
+  border-right: none;
+}
+
+.rou-even-cell.is-red {
+  background: #a81828;
+}
+
+.rou-even-cell.is-black {
+  background: #141414;
 }
 
 .rou-hit-overlay {
@@ -535,92 +902,318 @@
 }
 
 .rou-hit-zone.is-hover {
-  fill: rgba(230, 201, 122, 0.35);
+  fill: rgba(232, 200, 120, 0.28);
 }
 
+/* Platzierungsfläche = Anteil des Feldes (Zahlen unten, Label bleibt lesbar) */
 .rou-spot-chips {
   position: absolute;
-  inset: 0;
+  left: 10%;
+  right: 10%;
+  top: 48%;
+  bottom: 4%;
+  width: auto;
+  height: auto;
   display: grid;
   place-items: center;
   pointer-events: none;
   z-index: 4;
+  overflow: visible;
+}
+
+.rou-zero .rou-spot-chips {
+  left: 14%;
+  right: 14%;
+  top: 38%;
+  bottom: 8%;
+}
+
+.rou-outside .rou-spot-chips {
+  left: 12%;
+  right: 12%;
+  top: 30%;
+  bottom: 8%;
+}
+
+.rou-even-cell .rou-spot-chips,
+.rou-dozen .rou-spot-chips,
+.rou-col .rou-spot-chips {
+  left: 14%;
+  right: 14%;
+  top: 34%;
+  bottom: 10%;
+}
+
+/* Mehrere Stapel + lose Chips – füllen die Platzierungsfläche */
+.rou-chip-pile {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
+}
+
+.rou-chip-pile.is-landing {
+  animation: rou-pile-land 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rou-chip-pile.is-settling {
+  animation: rou-pile-settle 220ms ease-out;
+}
+
+@keyframes rou-pile-land {
+  from {
+    opacity: 0.35;
+    transform: translateY(-9px) scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes rou-pile-settle {
+  from {
+    transform: translateY(-3px);
+  }
+  to {
+    transform: none;
+  }
 }
 
 .rou-chip-stack {
-  position: relative;
-  width: 28px;
-  height: 28px;
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  width: var(--chip-size, 24px);
+  height: var(--chip-size, 24px);
+  transform: translate(
+      calc(-50% + var(--stack-jx, 0px)),
+      calc(-50% + var(--stack-jy, 0px))
+    )
+    rotate(var(--stack-rot, 0deg));
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.4));
+}
+
+.rou-chip-loose {
+  position: absolute;
+  left: 50%;
+  top: 62%;
+  width: calc(var(--chip-size, 24px) * 0.92);
+  height: calc(var(--chip-size, 24px) * 0.92);
+  transform: translate(
+      calc(-50% + var(--loose-x, 0px)),
+      calc(-50% + var(--loose-y, 0px))
+    )
+    rotate(var(--loose-rot, 0deg));
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.4));
+  z-index: 6;
+}
+
+.rou-chip-loose .rou-stack-chip {
+  width: 100%;
+  height: 100%;
 }
 
 .rou-stack-chip {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 26px;
-  height: 26px;
-  transform: translate(-50%, calc(-50% - var(--stack-i, 0) * 3px));
+  width: 100%;
+  height: 100%;
+  transform: translate(
+      calc(-50% + var(--chip-ox, 0px)),
+      calc(-50% - var(--stack-i, 0) * 3.8px + var(--chip-oy, 0px))
+    )
+    rotate(var(--chip-rot, 0deg));
+  z-index: calc(1 + var(--stack-i, 0));
 }
 
-.rou-stack-chip .rou-chip-value {
-  font-size: 0.55rem;
+.rou-stack-chip-edge {
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  top: 58%;
+  height: 42%;
+  border-radius: 0 0 50% 50% / 0 0 60% 60%;
+  background: linear-gradient(
+    180deg,
+    rgba(40, 28, 16, 0.55) 0%,
+    rgba(0, 0, 0, 0.65) 100%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+.rou-stack-chip-rim {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.22),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.rou-stack-chip .rou-chip-face {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 50%;
+  display: block;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.rou-stack-chip-label {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+  font-size: 0.48rem;
+  font-weight: 800;
+  line-height: 1;
+  color: #fff8f0;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.85);
+  pointer-events: none;
+  max-width: 90%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rou-stack-chip[data-chip-tone="light"] .rou-stack-chip-label {
+  color: #1a120c;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
 .rou-stack-total {
   position: absolute;
   left: 50%;
-  bottom: -0.85rem;
-  transform: translateX(-50%);
-  font-size: 0.65rem;
+  bottom: 0;
+  transform: translate(-50%, 110%);
+  min-width: 1.25rem;
+  padding: 0.02rem 0.22rem;
+  border-radius: 999px;
+  font-size: 0.58rem;
   font-weight: 800;
-  color: var(--rou-brass-bright);
-  text-shadow: 0 1px 2px #000;
+  color: #1a120c;
+  background: rgba(240, 216, 120, 0.92);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
   white-space: nowrap;
+  z-index: 20;
+  pointer-events: none;
 }
 
-@media (max-width: 900px) {
+/* Flug-Chip (Tray → Feld) */
+.rou-fly-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 80;
+  overflow: hidden;
+}
+
+.rou-chip-fly {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  will-change: transform, opacity;
+  filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.45));
+  z-index: 81;
+}
+
+.rou-chip-fly .rou-chip-face {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 50%;
+  display: block;
+}
+
+.rou-chip-fly .rou-chip-value {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  min-width: 1.4em;
+  padding: 0.1em 0.25em;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #fff8f0;
+  background: rgba(10, 8, 6, 0.72);
+  pointer-events: none;
+}
+
+.rou-chip-fly[data-chip-tone="light"] .rou-chip-value {
+  color: #1a120c;
+  background: rgba(255, 248, 240, 0.88);
+}
+
+/* ——— Responsive ——— */
+
+@media (max-width: 1100px) {
   .rou-body {
     grid-template-columns: 1fr;
-    grid-template-areas:
-      "controls"
-      "wheel"
-      "board"
-      "status"
-      "banner";
+    grid-template-rows: auto 1fr;
+  }
+
+  .rou-wheel-section {
+    flex-direction: column;
+    align-items: center;
   }
 
   .rou-wheel-host {
-    max-height: min(36vh, 320px);
-    justify-self: center;
-    width: min(72vw, 320px);
+    width: min(70vw, 440px);
+    max-height: min(48vh, 460px);
+  }
+
+  .rou-result-panel {
+    width: min(100%, 280px);
+  }
+}
+
+@media (max-width: 900px) {
+  .rou-header {
+    grid-template-columns: auto 1fr;
+    grid-template-areas:
+      "back actions"
+      "title title";
+  }
+
+  .rou-back {
+    grid-area: back;
+  }
+
+  .rou-title {
+    grid-area: title;
+    justify-self: start;
+    letter-spacing: 0.12em;
+  }
+
+  .rou-header-actions {
+    grid-area: actions;
   }
 
   .rou-even {
     grid-template-columns: repeat(3, 1fr);
   }
-}
 
-@media (max-width: 560px) {
-  .roulette-view {
-    padding: 0.45rem;
-  }
-
-  .rou-chip-btn {
-    width: 44px;
-    height: 44px;
-  }
-
-  .rou-numbers {
-    grid-template-rows: repeat(3, minmax(28px, 1fr));
-  }
-
-  .rou-cell {
-    min-height: 28px;
-  }
-
-  .rou-footer {
+  .rou-actions-row {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .rou-stake-info {
+    margin-left: 0;
   }
 
   .rou-spin-btn {
@@ -628,9 +1221,66 @@
   }
 }
 
+@media (max-width: 560px) {
+  .roulette-view {
+    padding: 0.4rem;
+  }
+
+  .rou-wheel-host {
+    width: min(92vw, 340px);
+    max-height: min(42vh, 360px);
+  }
+
+  .rou-chip-btn {
+    width: 64px;
+    height: 64px;
+  }
+
+  .rou-chip-value {
+    font-size: 0.8rem;
+  }
+
+  .rou-chip-tray {
+    min-height: 84px;
+    gap: 0.55rem;
+  }
+
+  .rou-board-main {
+    min-height: 190px;
+  }
+
+  .rou-numbers {
+    grid-template-rows: repeat(3, minmax(40px, 1fr));
+  }
+
+  .rou-cell {
+    min-height: 38px;
+  }
+
+  .rou-even-cell,
+  .rou-dozen {
+    min-height: 38px;
+  }
+
+  .rou-title {
+    font-size: 1.2rem;
+    letter-spacing: 0.1em;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rou-win-banner,
-  .rou-cell.is-winner {
+  .rou-cell.is-winner,
+  .rou-chip-btn.is-selected,
+  .rou-chip-pile,
+  .rou-chip-stack {
     animation: none;
+  }
+
+  .rou-chip-btn,
+  .rou-action-btn,
+  .rou-cell,
+  .rou-spin-btn {
+    transition: none;
   }
 }

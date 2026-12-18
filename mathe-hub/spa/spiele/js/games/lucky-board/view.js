@@ -1,6 +1,7 @@
 import { createNode } from "../../core/dom.js";
 import { navigateTo } from "../../core/router.js";
 import { formatAmount } from "../../core/format.js";
+import { createFullscreenButton } from "../../core/fullscreen.js";
 import { pickWeighted } from "../../core/random.js";
 import { findCosmetic } from "../../core/cosmetics.js";
 import { applyRarityStyle, getRarityGradient } from "../../core/rarity-style.js";
@@ -174,7 +175,11 @@ export function createLuckyBoardView() {
   backButton.type = "button";
   backButton.addEventListener("click", () => navigateTo("casino"));
   const header = createNode("div", "lucky-board-header");
-  header.append(backButton, createNode("h1", "lucky-board-title text-outline", game.name));
+  header.append(
+    backButton,
+    createNode("h1", "lucky-board-title text-outline", game.name),
+    createFullscreenButton(view),
+  );
 
   const board = createNode("div", "board");
   board.style.setProperty("--board-columns", String(BOARD_COLUMNS));

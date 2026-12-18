@@ -1,3 +1,8 @@
+/**
+ * Roulette-Hauptansicht – Premium-Layout + State-Machine.
+ * Server-Ergebnis ist einzige Wahrheit; Animation ist rein kosmetisch.
+ */
+
 import { createNode } from "../../core/dom.js";
 import { navigateTo } from "../../core/router.js";
 import { formatAmount } from "../../core/format.js";
@@ -11,7 +16,7 @@ import {
   fetchRouletteConfig,
   playRoulette,
 } from "./api.js";
-import { applyRouletteTheme } from "./theme.js";
+import { applyRouletteTheme, describeNumber } from "./theme.js";
 import {
   loadAssetManifest,
   resolveAsset,
@@ -21,18 +26,14 @@ import {
 import { createChipController } from "./chips.js";
 import { createRouletteBoard } from "./board.js";
 import { createWheel2d } from "./wheel2d.js";
-import { createSpinChoreography } from "./choreography.js";
+import { createSpinChoreography, idlePoseForResult } from "./choreography.js";
+import { flyChipToTarget } from "./chipFlight.js";
 import { createRouletteAudio } from "./audio.js";
-import {
-  QUALITY,
-  loadStoredQuality,
-  resolveQuality,
-  storeQuality,
-  tryCreateWheel3d,
-} from "./graphics-quality.js";
+import { createFullscreenButton } from "../../core/fullscreen.js";
 
 const GAME_ID = "roulette";
-const NOTICE = "Spielgeld – kein Echtgeld, keine Gewinne mit Geldwert";
+
+/** @typedef {"idle"|"betting"|"spinning"|"result"} GamePhase */
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -43,8 +44,7 @@ function animateCount(el, from, to, durationMs = 700) {
   return new Promise((resolve) => {
     function frame(now) {
       const t = Math.min(1, (now - start) / durationMs);
-      const value = Math.round(from + (to - from) * t);
-      el.textContent = formatAmount(value);
+      el.textContent = formatAmount(Math.round(from + (to - from) * t));
       if (t < 1) requestAnimationFrame(frame);
       else resolve();
     }
@@ -52,33 +52,62 @@ function animateCount(el, from, to, durationMs = 700) {
   });
 }
 
-/** Roulette-Hauptansicht (SPA-Seite). */
 export function createRouletteView() {
   const game = CASINO_GAMES.find((entry) => entry.id === GAME_ID);
-  setCasinoColors(game?.colors ?? { top: "#0a5c3a", bottom: "#2a2410" });
+  setCasinoColors(game?.colors ?? { top: "#0a5c3a", bottom: "#050807" });
 
   const view = createNode("section", "roulette-view");
   applyRouletteTheme(view);
 
+  // --- Header ---
   const backButton = createNode("button", "rou-back layered layered-button", "‹ Zurück");
   backButton.type = "button";
   backButton.addEventListener("click", () => navigateTo("casino"));
 
-  const title = createNode("h1", "rou-title", game?.name ?? "Roulette");
-  const notice = createNode("p", "rou-notice", NOTICE);
-  notice.setAttribute("role", "note");
+  const title = createNode("h1", "rou-title", "ROULETTE");
 
   const balanceWrap = createNode("div", "rou-balance");
   balanceWrap.append(createNode("span", "rou-balance-label", "Guthaben"));
-  const balanceValue = createNode("span", "rou-balance-value", formatAmount(getPlayer().currencies.coins ?? 0));
+  const balanceValue = createNode(
+    "span",
+    "rou-balance-value",
+    formatAmount(getPlayer().currencies.coins ?? 0),
+  );
   balanceWrap.append(balanceValue);
 
-  const header = createNode("header", "rou-header");
-  header.append(backButton, title, balanceWrap);
+  const muteBtn = createNode("button", "rou-icon-btn", "Ton");
+  muteBtn.type = "button";
+  muteBtn.setAttribute("aria-label", "Ton ein/aus");
+  muteBtn.setAttribute("aria-pressed", "false");
 
+  const fullscreenBtn = createFullscreenButton(view);
+  fullscreenBtn.classList.add("rou-icon-btn");
+
+  const headerActions = createNode("div", "rou-header-actions");
+  headerActions.append(muteBtn, fullscreenBtn, balanceWrap);
+
+  const header = createNode("header", "rou-header");
+  header.append(backButton, title, headerActions);
+
+  // --- Rad + Ergebnis darunter ---
+  const wheelHost = createNode("div", "rou-wheel-host");
+  const skipBtn = createNode("button", "rou-skip-btn", "Überspringen");
+  skipBtn.type = "button";
+  skipBtn.hidden = true;
+
+  const resultPanel = createNode("aside", "rou-result-panel");
+  resultPanel.setAttribute("aria-live", "polite");
+  const resultLabel = createNode("div", "rou-result-label", "Letzte Zahl");
+  const resultNumber = createNode("div", "rou-result-number", "–");
+  const resultMeta = createNode("div", "rou-result-meta", "Noch keine Runde");
+  resultPanel.append(resultLabel, resultNumber, resultMeta);
+
+  const wheelSection = createNode("div", "rou-wheel-section");
+  wheelSection.append(wheelHost, resultPanel, skipBtn);
+
+  // --- Status / Banner ---
   const status = createNode("div", "rou-status", "");
   status.setAttribute("role", "status");
-  status.setAttribute("aria-live", "polite");
 
   const winBanner = createNode("div", "rou-win-banner");
   winBanner.hidden = true;
@@ -86,49 +115,27 @@ export function createRouletteView() {
   const winFx = createNode("div", "rou-win-fx");
   winBanner.append(winBannerText, winFx);
 
-  const wheelHost = createNode("div", "rou-wheel-host");
-  const skipBtn = createNode("button", "rou-skip-btn", "Überspringen");
-  skipBtn.type = "button";
-  skipBtn.hidden = true;
-
-  const qualitySelect = createNode("select", "rou-quality");
-  qualitySelect.setAttribute("aria-label", "Grafikqualität");
-  for (const [value, label] of [
-    ["auto", "Auto"],
-    [QUALITY.HIGH, "Hoch (3D)"],
-    [QUALITY.MEDIUM, "Mittel"],
-    [QUALITY.LOW, "Niedrig (2D)"],
-  ]) {
-    const opt = createNode("option", "", label);
-    opt.value = value;
-    qualitySelect.append(opt);
-  }
-  qualitySelect.value = loadStoredQuality();
-
-  const muteBtn = createNode("button", "rou-mute-btn", "Ton");
-  muteBtn.type = "button";
-  muteBtn.setAttribute("aria-pressed", "false");
-
-  const controlsTop = createNode("div", "rou-controls-top");
-  controlsTop.append(qualitySelect, muteBtn, skipBtn);
-
+  // --- Tisch + Chip-Tray + Controls ---
   const boardHost = createNode("div", "rou-board-host");
-  const chipHost = createNode("div", "rou-chip-host");
-
-  const spinBtn = createNode("button", "rou-spin-btn layered layered-button", "Drehen");
+  const chipTraySlot = createNode("div", "rou-chip-tray-slot");
+  const actionsRow = createNode("div", "rou-actions-row");
+  const stakeInfo = createNode("div", "rou-stake-info", "Noch kein Einsatz");
+  const spinBtn = createNode("button", "rou-spin-btn layered layered-button", "DREHEN");
   spinBtn.type = "button";
   spinBtn.disabled = true;
 
-  const stakeInfo = createNode("div", "rou-stake-info", "Einsatz: 0");
-
   const footer = createNode("footer", "rou-footer");
-  footer.append(chipHost, stakeInfo, spinBtn);
+  footer.append(chipTraySlot, actionsRow);
+
+  const tableSection = createNode("div", "rou-table-section");
+  tableSection.append(status, winBanner, boardHost, footer);
 
   const body = createNode("div", "rou-body");
-  body.append(controlsTop, wheelHost, status, winBanner, boardHost);
+  body.append(wheelSection, tableSection);
 
-  view.append(notice, header, body, footer);
+  view.append(header, body);
 
+  // --- Runtime ---
   const audio = createRouletteAudio();
   const unlockAudio = () => {
     void audio.unlock();
@@ -142,81 +149,122 @@ export function createRouletteView() {
     muteBtn.setAttribute("aria-pressed", muted ? "true" : "false");
   });
 
+  /** @type {GamePhase} */
+  let phase = "idle";
   let config = null;
   let chips = null;
   let board = null;
   let wheel = null;
-  let spinning = false;
   let choreography = null;
   let displayedBalance = getPlayer().currencies.coins ?? 0;
   let pendingWallet = null;
+  /** @type {number|null} */
+  let authoritativeResult = null;
 
   const unsubPlayer = subscribe((player) => {
-    // Während Spin: Balance erst nach Animation aktualisieren
-    if (spinning || pendingWallet) return;
+    if (phase === "spinning" || pendingWallet) return;
     displayedBalance = player.currencies.coins ?? 0;
     balanceValue.textContent = formatAmount(displayedBalance);
   });
+
+  function setPhase(next) {
+    phase = next;
+    view.dataset.phase = next;
+    const locked = next === "spinning";
+    chips?.setDisabled(locked);
+    board?.setDisabled(locked);
+    spinBtn.disabled = locked || (chips?.totalStake() ?? 0) <= 0;
+    skipBtn.hidden = !locked;
+  }
 
   function setStatus(text) {
     status.textContent = text || "";
   }
 
+  function showResult(n, { banner = false, win = null, net = 0, payout = 0 } = {}) {
+    authoritativeResult = n;
+    const info = describeNumber(n);
+    resultNumber.textContent = String(n);
+    resultNumber.dataset.color = info.color;
+    resultMeta.textContent = `${info.colorLabel} · ${info.parity} · ${info.range}`;
+    wheel?.setHighlight?.(n);
+    board?.setWinningNumber?.(n);
+
+    if (!banner) return;
+    winBanner.hidden = false;
+    winBanner.classList.toggle("is-win", win === true);
+    winBanner.classList.toggle("is-lose", win === false);
+    if (win === true) {
+      winBannerText.textContent =
+        net > 0
+          ? `Gewinn +${formatAmount(net)} · Zahl ${n}`
+          : `Einsatz zurück · Zahl ${n}`;
+    } else if (win === false) {
+      winBannerText.textContent = `Kein Treffer · Zahl ${n}`;
+    } else {
+      winBannerText.textContent = `Zahl ${n}`;
+    }
+  }
+
   function updateStakeInfo() {
     const total = chips?.totalStake() ?? 0;
-    stakeInfo.textContent = `Einsatz: ${formatAmount(total)}`;
-    spinBtn.disabled = spinning || total <= 0;
+    stakeInfo.textContent = total > 0 ? `Einsatz ${formatAmount(total)}` : "Noch kein Einsatz";
+    if (phase !== "spinning") spinBtn.disabled = total <= 0;
   }
 
   function refreshBoardStacks() {
     board?.refreshStacks(
       (key) => chips.getAmountOnKey(key),
-      (amount) => chips.buildStackNode(amount),
+      (amount, opts) => chips.buildStackNode(amount, opts),
     );
+  }
+
+  const flyLayer = createNode("div", "rou-fly-layer");
+  flyLayer.setAttribute("aria-hidden", "true");
+  view.append(flyLayer);
+
+  let lastDeflectSound = 0;
+  async function animateChipPlace(spot, { stacked = false } = {}) {
+    const fromBtn = chips.getSelectedChipButton?.();
+    const key = spot.key || `${spot.type}:${[...spot.numbers].sort((a, b) => a - b).join(",")}`;
+    const toSlot = board.getChipSlot?.(key) || board.getSpotElement?.(key);
+    if (!fromBtn || !toSlot) {
+      audio.playChip?.({ stacked });
+      return;
+    }
+    const value = chips.getSelectedValue();
+    await flyChipToTarget({
+      fromEl: fromBtn,
+      toEl: toSlot,
+      textureUrl: chips.getTextureForValue(value),
+      valueLabel: formatAmount(value),
+      chipTone: chips.getChipTone(value),
+      layer: flyLayer,
+      durationMs: 280,
+      onLand: () => audio.playChip?.({ stacked }),
+    });
   }
 
   async function initWheel() {
     if (wheel?.destroy) wheel.destroy();
     wheel = null;
     wheelHost.replaceChildren();
-
-    const quality = resolveQuality(qualitySelect.value);
     const assets = config?._assets;
-    const coneUrl = assets
-      ? await resolveAsset([
-          assets.wheel?.center,
-          assets.wheel?.coneHub,
-          "wheel/wheel_center.webp",
-          "wheel/cone-hub.webp",
-        ])
-      : null;
+    // Kein Center-/Cone-Asset: Texturen sind asymmetrisch (weiß/grau) und wirken schief.
+    // Die Spindel wird rein prozedural, konzentrisch gezeichnet.
     const woodUrl = assets
       ? await resolveAsset([assets.wheel?.wood, assets.textures?.mahogany, "wheel/wheel_wood.webp"])
       : null;
-
-    if (quality === QUALITY.HIGH) {
-      wheel = await tryCreateWheel3d(wheelHost, { wheelOrder: config?.wheelOrder });
-    }
-    if (!wheel) {
-      wheel = createWheel2d(wheelHost, {
-        wheelOrder: config?.wheelOrder,
-        coneTextureUrl: coneUrl,
-        woodTextureUrl: woodUrl,
-      });
-    }
+    wheel = createWheel2d(wheelHost, {
+      wheelOrder: config?.wheelOrder,
+      woodTextureUrl: woodUrl,
+    });
   }
 
-  qualitySelect.addEventListener("change", () => {
-    storeQuality(qualitySelect.value);
-    if (!spinning) void initWheel();
-  });
-
-  skipBtn.addEventListener("click", () => {
-    choreography?.skip();
-  });
+  skipBtn.addEventListener("click", () => choreography?.skip());
 
   async function boot() {
-    setStatus("Lade Tisch …");
+    setStatus("Tisch wird vorbereitet …");
     try {
       const [cfg, manifest] = await Promise.all([fetchRouletteConfig(), loadAssetManifest()]);
       config = cfg;
@@ -226,7 +274,7 @@ export function createRouletteView() {
       view.style.setProperty("--rou-felt-image", `url("${feltUrl}")`);
 
       const applyBackdrop = async () => {
-        const portrait = window.matchMedia("(max-width: 720px), (orientation: portrait)").matches;
+        const portrait = window.matchMedia("(max-width: 820px), (orientation: portrait)").matches;
         const backdropRel = pickBackdropPath(manifest, portrait);
         const salon = await resolveAsset([
           backdropRel,
@@ -235,10 +283,9 @@ export function createRouletteView() {
         if (salon) view.style.setProperty("--rou-backdrop", `url("${salon}")`);
       };
       await applyBackdrop();
-      const mq = window.matchMedia("(max-width: 720px), (orientation: portrait)");
-      mq.addEventListener?.("change", () => {
-        void applyBackdrop();
-      });
+      window
+        .matchMedia("(max-width: 820px), (orientation: portrait)")
+        .addEventListener?.("change", () => void applyBackdrop());
 
       const railUrl = await resolveAsset([
         manifest.textures?.rail,
@@ -254,9 +301,6 @@ export function createRouletteView() {
       ]);
       if (trimUrl) view.style.setProperty("--rou-trim-image", `url("${trimUrl}")`);
 
-      const panelUrl = await resolveAsset([manifest.ui?.panelFrame, "ui/panel_frame.webp"]);
-      if (panelUrl) view.style.setProperty("--rou-panel-frame", `url("${panelUrl}")`);
-
       const bannerUrl = await resolveAsset([manifest.ui?.bannerWin, "ui/banner_win.webp"]);
       if (bannerUrl) view.style.setProperty("--rou-banner-image", `url("${bannerUrl}")`);
 
@@ -270,47 +314,65 @@ export function createRouletteView() {
         chipValues: cfg.chipValues,
         limits: cfg.limits,
         onChange: () => {
+          if (phase === "idle" || phase === "betting" || phase === "result") {
+            setPhase(chips.totalStake() > 0 ? "betting" : "idle");
+          }
           updateStakeInfo();
           refreshBoardStacks();
         },
       });
-      chipHost.replaceChildren(chips.tray, chips.actions);
+      chipTraySlot.replaceChildren(chips.trayPanel);
+      actionsRow.replaceChildren(chips.actions, stakeInfo, spinBtn);
 
       board = createRouletteBoard({
         multipliers: cfg.payoutMultipliers,
         onPlace: (spot) => {
+          if (phase === "spinning") return;
           void audio.unlock();
+          const key =
+            spot.key || `${spot.type}:${[...spot.numbers].sort((a, b) => a - b).join(",")}`;
+          const hadChips = (chips.getAmountOnKey(key) || 0) > 0;
           const result = chips.placeOnSpot(spot.type, spot.numbers);
           if (!result.ok) {
-            if (result.reason === "spot_max") setStatus("Maximaler Einsatz auf diesem Feld erreicht.");
+            if (result.reason === "spot_max") setStatus("Maximaler Einsatz auf diesem Feld.");
             else if (result.reason === "round_max") setStatus("Maximaler Gesamteinsatz erreicht.");
             else setStatus("Einsatz nicht möglich.");
             return;
           }
-          audio.play("chipPlace");
           setStatus("");
+          setPhase("betting");
+          // Sofort Stack (Autorität), Flug + Sound beim Landen
           refreshBoardStacks();
+          void animateChipPlace(spot, { stacked: hadChips });
         },
+      });
+
+      // Chip-Actions: weichere Sounds bei Undo/Clear
+      chips.actions?.querySelectorAll?.(".rou-action-btn")?.forEach((btn) => {
+        btn.addEventListener(
+          "click",
+          () => {
+            const label = (btn.textContent || "").toLowerCase();
+            if (label.includes("rückgängig") || label.includes("löschen")) {
+              audio.playChip?.({ remove: true });
+            }
+          },
+          { capture: true },
+        );
       });
       boardHost.replaceChildren(board.root);
 
       await initWheel();
 
-      // Letzte Runde nach Reload anzeigen – ohne neue Auslosung/Animation
       try {
         const payload = await fetchLastRound();
         const last = payload?.round ?? payload;
-        if (last?.result != null) {
-          wheel.setPose?.({
-            wheelRotation: 0,
-            ballRotation: wheel.pocketAngle?.(last.result) ?? 0,
-            ballRadius: 0.42,
-          });
-          wheel.setHighlight?.(last.result);
-          board.setWinningNumber(last.result);
-          winBanner.hidden = false;
-          winBanner.classList.remove("is-win");
-          winBannerText.textContent = `Letzte Zahl: ${last.result}`;
+        if (last?.result != null && wheel) {
+          const pose =
+            wheel.poseForResult?.(last.result) ??
+            idlePoseForResult(wheel.pocketCenter(last.result));
+          wheel.setPose(pose);
+          showResult(last.result);
           if (last.wallet) {
             applySession({ user: { username: getPlayer().name }, wallet: last.wallet });
             displayedBalance = last.wallet.coins ?? displayedBalance;
@@ -322,6 +384,7 @@ export function createRouletteView() {
       }
 
       setStatus("");
+      setPhase("idle");
       updateStakeInfo();
     } catch (error) {
       setStatus(error.message || "Roulette konnte nicht geladen werden.");
@@ -330,7 +393,7 @@ export function createRouletteView() {
   }
 
   async function runSpin() {
-    if (spinning || !chips || !wheel || !config) return;
+    if (phase === "spinning" || !chips || !wheel || !config) return;
     const bets = chips.getBetsArray();
     if (bets.length === 0) return;
 
@@ -341,18 +404,16 @@ export function createRouletteView() {
       return;
     }
 
-    spinning = true;
+    setPhase("spinning");
+    authoritativeResult = null;
     winBanner.hidden = true;
-    winBanner.textContent = "";
+    winBanner.classList.remove("is-win", "is-lose");
+    winBannerText.textContent = "";
     board.clearWinningNumber();
-    chips.setDisabled(true);
-    board.setDisabled(true);
-    spinBtn.disabled = true;
-    skipBtn.hidden = false;
+    wheel.setHighlight(null);
     setStatus("Runde wird abgerechnet …");
     audio.play("spinStart");
 
-    // Sofort optisch Einsatz abziehen (Server bestätigt gleich)
     displayedBalance = balance - stake;
     balanceValue.textContent = formatAmount(displayedBalance);
 
@@ -363,12 +424,8 @@ export function createRouletteView() {
         idempotencyKey: createIdempotencyKey(),
       });
     } catch (error) {
-      spinning = false;
-      chips.setDisabled(false);
-      board.setDisabled(false);
-      skipBtn.hidden = true;
+      setPhase("idle");
       updateStakeInfo();
-      // Balance neu vom Server
       try {
         const session = await fetchSession();
         applySession(session);
@@ -378,69 +435,71 @@ export function createRouletteView() {
         displayedBalance = getPlayer().currencies.coins ?? 0;
         balanceValue.textContent = formatAmount(displayedBalance);
       }
-      setStatus(error.message || "Spin fehlgeschlagen.");
+      setStatus(error.message || "Drehen fehlgeschlagen.");
       return;
     }
 
+    // Eine Wahrheit
+    authoritativeResult = round.result;
     pendingWallet = round.wallet;
     chips.rememberRound(bets);
-    // Chips einsammeln (optisch), ohne Undo-History
     chips.resetBets();
     refreshBoardStacks();
     setStatus("");
 
-    const durationMs = Math.min(
-      10000,
-      Math.max(7000, (config.animation?.suggestedSpinMs ?? 3500) + 4500),
-    );
-
-    audio.play("spinStart");
+    const durationMs = Math.min(9500, Math.max(7500, (config.animation?.suggestedSpinMs ?? 3500) + 4200));
     audio.play("ballRoll");
-    await new Promise((resolve) => {
-      choreography = createSpinChoreography({
-        result: round.result,
-        pocketAngle: (n) => wheel.pocketAngle(n),
-        durationMs,
-        onUpdate: (pose) => wheel.setPose(pose),
-        onDone: resolve,
+
+    wheel.setAnimating?.(true);
+    try {
+      await new Promise((resolve) => {
+        const startPose = wheel.getPose?.() ?? {
+          wheelAngle: wheel.getWheelAngle?.() ?? 0,
+          ballAngle: wheel.getBallAngle?.() ?? 0,
+        };
+        choreography = createSpinChoreography({
+          result: authoritativeResult,
+          pocketCenter: (n) => wheel.pocketCenter(n),
+          durationMs,
+          wheelStartAngle: startPose.wheelAngle,
+          ballStartAngle: startPose.ballAngle,
+          onUpdate: (pose) => wheel.setPose(pose),
+          onEvent: (name) => {
+            if (name === "deflect") {
+              const now = performance.now();
+              if (now - lastDeflectSound > 90) {
+                lastDeflectSound = now;
+                audio.play("ballDrop");
+              }
+            } else if (name === "ballDropStart") {
+              audio.play("ballDrop");
+            } else if (name === "settled") {
+              audio.play("ballDrop");
+            }
+          },
+          onDone: resolve,
+        });
+        choreography.start();
       });
-      choreography.start();
-    });
-    choreography = null;
-    skipBtn.hidden = true;
-    audio.play("ballDrop");
-
-    wheel.setHighlight?.(round.result);
-    board.setWinningNumber(round.result);
-
-    const net = round.totalPayout - round.totalStake;
-    if (round.totalPayout > 0) {
-      audio.play("win");
-      winBanner.hidden = false;
-      winBannerText.textContent =
-        net > 0
-          ? `Gewinn +${formatAmount(round.totalPayout)} (Zahl ${round.result})`
-          : `Einsatz zurück · Zahl ${round.result}`;
-      winBanner.classList.add("is-win");
-    } else {
-      audio.play("lose");
-      winBanner.hidden = false;
-      winBannerText.textContent = `Keine Treffer · Zahl ${round.result}`;
-      winBanner.classList.remove("is-win");
+    } finally {
+      wheel.setAnimating?.(false);
+      choreography = null;
     }
 
-    // Balance-Count-up erst nach Animation
+    const net = round.totalPayout - round.totalStake;
+    const won = round.totalPayout > 0;
+    showResult(authoritativeResult, { banner: true, win: won, net, payout: round.totalPayout });
+    if (won) audio.play("win");
+    else audio.play("lose");
+
     const targetCoins = pendingWallet?.coins ?? displayedBalance;
-    await animateCount(balanceValue, displayedBalance, targetCoins, 800);
+    await animateCount(balanceValue, displayedBalance, targetCoins, 750);
     displayedBalance = targetCoins;
     applySession({ user: { username: getPlayer().name }, wallet: pendingWallet });
     pendingWallet = null;
 
-    await sleep(config.animation?.suggestedSettleMs ?? 800);
-
-    spinning = false;
-    chips.setDisabled(false);
-    board.setDisabled(false);
+    await sleep(config.animation?.suggestedSettleMs ?? 700);
+    setPhase("result");
     updateStakeInfo();
   }
 
@@ -450,7 +509,6 @@ export function createRouletteView() {
 
   void boot();
 
-  // Cleanup-Hook: wenn die Seite ersetzt wird, Listener lösen
   const observer = new MutationObserver(() => {
     if (!document.body.contains(view)) {
       observer.disconnect();
