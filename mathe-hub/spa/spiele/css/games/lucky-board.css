@@ -19,10 +19,6 @@
   min-width: 0;
 }
 
-.lucky-board-header .game-fullscreen-btn {
-  margin-left: auto;
-}
-
 .lucky-board-back {
   --face: var(--panel-2);
   --base: var(--panel-3);

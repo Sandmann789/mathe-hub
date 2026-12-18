@@ -22,7 +22,6 @@
     "check-assets": "node scripts/check-roulette-assets.mjs",
     "check-assets:selftest": "node scripts/check-roulette-assets.mjs --self-test",
     "import:roulette-art": "node scripts/import-roulette-art.mjs",
-    "generate:roulette-audio": "node scripts/generate-roulette-audio.mjs",
     "generate:roulette-placeholders": "node scripts/generate-roulette-placeholders.mjs",
     "grant:test-coins": "node scripts/grant-test-coins.mjs",
     "roulette:perf": "node scripts/roulette-perf-measure.mjs"

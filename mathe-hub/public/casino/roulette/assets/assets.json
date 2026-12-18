@@ -44,14 +44,6 @@
     "sparkle": "ui/sparkle.webp",
     "coin": "ui/coin.webp"
   },
-  "audio": {
-    "chipPlace": "audio/chip-place.wav",
-    "spinStart": "audio/spin-start.wav",
-    "ballRoll": "audio/ball-roll.wav",
-    "ballDrop": "audio/ball-drop.wav",
-    "win": "audio/win.wav",
-    "lose": "audio/lose.wav"
-  },
   "models": {
     "wheel": "models/wheel.glb"
   },
@@ -63,7 +55,7 @@
   "theme": {
     "felt": "#0a5c3a",
     "wood": "#5c3018",
-    "brass": "#c4a35a",
+    "brass": "#ffc233",
     "ink": "#f4efe6",
     "danger": "#b01828"
   }

@@ -1,5 +1,6 @@
 /**
- * Premium Private-Casino-Theme für Roulette (scoped CSS-Variablen).
+ * Roulette-Theme – Filz/Tisch bleiben roulette-eigen,
+ * Chrome (Gold, Radius, Typo) folgt der Casino-Plattform.
  */
 
 export const ROULETTE_THEME = {
@@ -9,19 +10,20 @@ export const ROULETTE_THEME = {
   feltDeep: "#06281c",
   mahogany: "#2c1810",
   mahoganyLight: "#4a2c1c",
-  brass: "#c9a45c",
-  brassBright: "#e8c878",
-  brassDim: "#8a6a35",
-  ivory: "#f4ebe0",
+  /* Plattform-Akzent (#ffc233) als Goldton */
+  brass: "#ffc233",
+  brassBright: "#ffd56a",
+  brassDim: "#c48a1a",
+  ivory: "#f8f6ff",
   ink: "#0c0806",
   rouge: "#b91c2c",
   noir: "#141414",
   vert: "#0e7a48",
-  muted: "#a89880",
-  panel: "rgba(10, 14, 12, 0.82)",
-  panelBorder: "rgba(201, 164, 92, 0.38)",
-  glow: "rgba(232, 200, 120, 0.22)",
-  win: "#f0d878",
+  muted: "rgba(248, 246, 255, 0.72)",
+  panel: "rgba(10, 14, 12, 0.72)",
+  panelBorder: "rgba(255, 194, 51, 0.38)",
+  glow: "rgba(255, 194, 51, 0.22)",
+  win: "#ffd56a",
   danger: "#d4453a",
   rail: "#3a1520",
 };
@@ -51,8 +53,8 @@ export function applyRouletteTheme(root) {
   s.setProperty("--rou-win", t.win);
   s.setProperty("--rou-danger", t.danger);
   s.setProperty("--rou-rail", t.rail);
-  s.setProperty("--rou-font-display", '"Cinzel", "Palatino Linotype", Palatino, serif');
-  s.setProperty("--rou-font-ui", '"Source Sans 3", "Segoe UI", "Helvetica Neue", sans-serif');
+  s.setProperty("--rou-font-display", "var(--font)");
+  s.setProperty("--rou-font-ui", "var(--font)");
 }
 
 /** Deutsche Kurzinfos zur Gewinnzahl. */

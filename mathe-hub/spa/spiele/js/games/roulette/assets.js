@@ -58,14 +58,6 @@ const DEFAULT_MANIFEST = {
     sparkle: "ui/sparkle.webp",
     coin: "ui/coin.webp",
   },
-  audio: {
-    chipPlace: "audio/chip-place.wav",
-    spinStart: "audio/spin-start.wav",
-    ballRoll: "audio/ball-roll.wav",
-    ballDrop: "audio/ball-drop.wav",
-    win: "audio/win.wav",
-    lose: "audio/lose.wav",
-  },
   models: {
     wheel: "models/wheel.glb",
   },

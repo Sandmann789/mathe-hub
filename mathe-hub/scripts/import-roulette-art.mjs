@@ -386,16 +386,8 @@ function buildManifest(written) {
     hash.update(rel);
     hash.update(readFileSync(join(assetsRoot, rel)));
   }
-  // Audio/model optional mit einbeziehen falls vorhanden
-  for (const extra of [
-    "audio/chip-place.wav",
-    "audio/spin-start.wav",
-    "audio/ball-roll.wav",
-    "audio/ball-drop.wav",
-    "audio/win.wav",
-    "audio/lose.wav",
-    "models/wheel.glb",
-  ]) {
+  // Model optional mit einbeziehen falls vorhanden
+  for (const extra of ["models/wheel.glb"]) {
     const abs = join(assetsRoot, extra);
     if (existsSync(abs)) {
       hash.update(extra);
@@ -449,14 +441,6 @@ function buildManifest(written) {
       sparkle: "ui/sparkle.webp",
       coin: "ui/coin.webp",
     },
-    audio: {
-      chipPlace: "audio/chip-place.wav",
-      spinStart: "audio/spin-start.wav",
-      ballRoll: "audio/ball-roll.wav",
-      ballDrop: "audio/ball-drop.wav",
-      win: "audio/win.wav",
-      lose: "audio/lose.wav",
-    },
     models: {
       wheel: "models/wheel.glb",
     },
@@ -468,7 +452,7 @@ function buildManifest(written) {
     theme: {
       felt: "#0a5c3a",
       wood: "#5c3018",
-      brass: "#c4a35a",
+      brass: "#ffc233",
       ink: "#f4efe6",
       danger: "#b01828",
     },

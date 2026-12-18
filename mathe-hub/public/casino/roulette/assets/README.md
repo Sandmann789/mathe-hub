@@ -7,7 +7,6 @@ Der Client lädt `assets.json` und fällt bei fehlenden Dateien auf **programmat
 | Befehl | Zweck |
 |---|---|
 | `npm run import:roulette-art` | Echte Kunst aus `../assets` (oder `ROULETTE_ART_SRC`) → WebP/JPG + Alpha |
-| `npm run generate:roulette-audio` | Kurze, lizenzfreie WAV-SFX |
 | `npm run generate:roulette-placeholders` | Nur fehlende Neutrale anlegen – **überschreibt keine importierte Kunst** |
 | `npm run check-assets` | Existenz / Format / Dimensionen |
 | `npm run check-assets:selftest` | Checker-Selbsttest |
@@ -60,10 +59,6 @@ Budget Erstladen: Qualität Hoch ≈ 6 MB, Niedrig ≈ 1,5 MB (Rest nachladen).
 | `panel_frame.webp` | Goldrahmen (Status/Balance) |
 | `banner_win.webp` | Gewinn-Banner (Text im Zentrum) |
 | `sparkle.webp` / `coin.webp` | Gewinn-FX |
-
-### `audio/` (WAV)
-
-`chip-place`, `spin-start`, `ball-roll`, `ball-drop`, `win`, `lose`
 
 ### `env/`
 

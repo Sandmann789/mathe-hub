@@ -209,10 +209,10 @@ export function createChipController(options = {}) {
   }
 
   const actions = createNode("div", "rou-chip-actions");
-  const undoBtn = createNode("button", "rou-action-btn", "Rückgängig");
-  const clearBtn = createNode("button", "rou-action-btn", "Alles löschen");
-  const rebetBtn = createNode("button", "rou-action-btn", "Wie zuvor");
-  const doubleBtn = createNode("button", "rou-action-btn", "Verdoppeln");
+  const undoBtn = createNode("button", "rou-action-btn layered layered-button", "Rückgängig");
+  const clearBtn = createNode("button", "rou-action-btn layered layered-button", "Alles löschen");
+  const rebetBtn = createNode("button", "rou-action-btn layered layered-button", "Wie zuvor");
+  const doubleBtn = createNode("button", "rou-action-btn layered layered-button", "Verdoppeln");
   for (const btn of [undoBtn, clearBtn, rebetBtn, doubleBtn]) btn.type = "button";
   undoBtn.addEventListener("click", () => undo());
   clearBtn.addEventListener("click", () => clear());

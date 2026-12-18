@@ -15,7 +15,6 @@ const manifestPath = join(assetsRoot, "assets.json");
 const JPEG = new Set([".jpg", ".jpeg"]);
 const PNG = new Set([".png"]);
 const WEBP = new Set([".webp"]);
-const AUDIO = new Set([".ogg", ".mp3", ".wav"]);
 const MODEL = new Set([".glb", ".gltf"]);
 const HDR = new Set([".hdr", ".exr"]);
 
@@ -49,12 +48,6 @@ const EXPECTED = [
   { path: "ui/chip-edge.webp", kind: "image", minW: 64, minH: 8, maxBytes: 800_000 },
   { path: "ui/salon-backdrop.webp", kind: "image", minW: 320, minH: 180, maxBytes: 3_500_000 },
   { path: "ui/salon-backdrop-portrait.webp", kind: "image", minW: 180, minH: 320, maxBytes: 3_500_000 },
-  { path: "audio/chip-place.wav", kind: "audio", maxBytes: 200_000 },
-  { path: "audio/spin-start.wav", kind: "audio", maxBytes: 300_000 },
-  { path: "audio/ball-roll.wav", kind: "audio", maxBytes: 600_000 },
-  { path: "audio/ball-drop.wav", kind: "audio", maxBytes: 200_000 },
-  { path: "audio/win.wav", kind: "audio", maxBytes: 300_000 },
-  { path: "audio/lose.wav", kind: "audio", maxBytes: 200_000 },
   { path: "env/env.jpg", kind: "image", minW: 320, minH: 160, maxBytes: 8_000_000 },
   { path: "models/wheel.glb", kind: "model", maxBytes: 15_000_000, optional: true },
   { path: "env/salon.hdr", kind: "hdr", maxBytes: 20_000_000, optional: true },
@@ -272,8 +265,6 @@ function runCheck(rootOverride = assetsRoot) {
           continue;
         }
       }
-    } else if (spec.kind === "audio") {
-      if (![...AUDIO].includes(ext)) problems.push(`unerwartetes Audioformat ${ext}`);
     } else if (spec.kind === "model") {
       if (![...MODEL].includes(ext)) problems.push(`unerwartetes Modellformat ${ext}`);
     } else if (spec.kind === "hdr") {
