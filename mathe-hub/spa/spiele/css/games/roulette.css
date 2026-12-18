@@ -1,0 +1,636 @@
+/* Europäisches Roulette – nobles Casino-Theme (scoped unter .roulette-view) */
+
+.roulette-view {
+  --rou-gap: clamp(0.5rem, 1.2vw, 1rem);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--rou-gap);
+  height: 100%;
+  min-height: 0;
+  padding: var(--rou-gap);
+  overflow: auto;
+  font-family: var(--rou-font-ui, "Source Sans 3", "Segoe UI", sans-serif);
+  color: var(--rou-ivory, #f3e6d0);
+  background:
+    linear-gradient(180deg, rgba(10, 20, 14, 0.72), rgba(6, 14, 10, 0.88)),
+    var(--rou-backdrop, none),
+    radial-gradient(ellipse at 50% 0%, #1a3d2a 0%, #0a1410 70%);
+  background-size: cover;
+  background-position: center;
+  border-radius: 12px;
+}
+
+.rou-notice {
+  margin: 0;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--rou-panel-border);
+  border-radius: 8px;
+  background:
+    linear-gradient(180deg, rgba(20, 10, 8, 0.72), rgba(20, 10, 8, 0.82)),
+    var(--rou-panel-frame, none),
+    rgba(20, 10, 8, 0.65);
+  background-size: cover, 100% 100%, auto;
+  background-position: center;
+  background-repeat: no-repeat;
+  color: var(--rou-muted);
+  font-size: 0.85rem;
+  text-align: center;
+  letter-spacing: 0.02em;
+}
+
+.rou-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rou-gap);
+}
+
+.rou-back {
+  --face: var(--rou-mahogany-light, #5c2e1c);
+  --base: var(--rou-mahogany, #3a1c12);
+  min-height: 44px;
+  margin-bottom: var(--depth);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius);
+  font-weight: 700;
+}
+
+.rou-title {
+  flex: 1;
+  margin: 0;
+  font-family: var(--rou-font-display, "Cinzel", Palatino, serif);
+  font-size: clamp(1.35rem, 3vw, 1.85rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--rou-brass-bright);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+}
+
+.rou-balance {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--rou-panel-border);
+  border-radius: 8px;
+  background:
+    linear-gradient(180deg, rgba(20, 10, 8, 0.55), rgba(20, 10, 8, 0.75)),
+    var(--rou-panel-frame, none),
+    var(--rou-panel);
+  background-size: cover, 100% 100%, auto;
+  background-position: center;
+  background-repeat: no-repeat;
+  box-shadow: inset 0 0 0 1px rgba(196, 163, 90, 0.18);
+}
+
+.rou-balance-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--rou-muted);
+}
+
+.rou-balance-value {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--rou-brass-bright);
+}
+
+.rou-body {
+  display: grid;
+  grid-template-columns: minmax(160px, 32%) 1fr;
+  grid-template-areas:
+    "controls controls"
+    "wheel board"
+    "status status"
+    "banner banner";
+  gap: var(--rou-gap);
+  align-items: start;
+  min-height: 0;
+}
+
+.rou-controls-top {
+  grid-area: controls;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.rou-quality,
+.rou-mute-btn,
+.rou-skip-btn {
+  min-height: 40px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--rou-panel-border);
+  border-radius: 8px;
+  background: var(--rou-panel);
+  color: var(--rou-ivory);
+  font: inherit;
+  cursor: pointer;
+}
+
+.rou-wheel-host {
+  grid-area: wheel;
+  display: grid;
+  place-items: center;
+  min-height: 180px;
+  aspect-ratio: 1;
+  max-height: min(42vh, 420px);
+}
+
+.rou-wheel-canvas {
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 3px rgba(196, 163, 90, 0.35),
+    0 12px 28px rgba(0, 0, 0, 0.45);
+}
+
+.rou-board-host {
+  grid-area: board;
+  min-width: 0;
+}
+
+.rou-status {
+  grid-area: status;
+  min-height: 1.25rem;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.9rem;
+  color: var(--rou-muted);
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background:
+    linear-gradient(180deg, rgba(20, 10, 8, 0.35), rgba(20, 10, 8, 0.45)),
+    var(--rou-panel-frame, none);
+  background-size: cover, 100% 100%;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.rou-status:empty {
+  background: none;
+  border-color: transparent;
+  padding: 0;
+}
+
+.rou-win-banner {
+  grid-area: banner;
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 3.25rem;
+  padding: 0.85rem 2.5rem;
+  border-radius: 10px;
+  border: 1px solid var(--rou-panel-border);
+  background:
+    linear-gradient(180deg, rgba(12, 8, 4, 0.25), rgba(12, 8, 4, 0.35)),
+    var(--rou-banner-image, none),
+    rgba(20, 10, 8, 0.75);
+  background-size: cover, contain, auto;
+  background-position: center;
+  background-repeat: no-repeat;
+  font-weight: 700;
+  text-align: center;
+  animation: rou-banner-in 420ms ease-out;
+  overflow: hidden;
+}
+
+.rou-win-banner-text {
+  position: relative;
+  z-index: 1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+}
+
+.rou-win-fx {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: 0;
+}
+
+.rou-win-banner.is-win {
+  border-color: var(--rou-brass);
+  color: var(--rou-win);
+  box-shadow: 0 0 24px var(--rou-glow);
+}
+
+.rou-win-banner.is-win .rou-win-fx {
+  opacity: 1;
+  background:
+    var(--rou-sparkle-image, none) left 8% center / 48px no-repeat,
+    var(--rou-sparkle-image, none) right 8% center / 40px no-repeat,
+    var(--rou-coin-image, none) left 18% 70% / 28px no-repeat,
+    var(--rou-coin-image, none) right 18% 30% / 24px no-repeat;
+  animation: rou-win-fx 900ms ease-out;
+}
+
+@keyframes rou-banner-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes rou-win-fx {
+  from {
+    opacity: 0;
+    filter: brightness(1.4);
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+
+.rou-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rou-gap);
+  padding: 0.55rem 0.35rem 0.25rem;
+  border-top: 3px solid transparent;
+  border-image: var(--rou-trim-image, none) 12 stretch;
+  background:
+    linear-gradient(180deg, rgba(20, 8, 10, 0.35), transparent 70%),
+    var(--rou-rail-image, none);
+  background-size: auto, 100% 28px;
+  background-position: top, top;
+  background-repeat: no-repeat, repeat-x;
+}
+
+.rou-chip-host {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.rou-chip-tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.rou-chip-btn {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.rou-chip-btn.is-selected {
+  border-color: var(--rou-brass-bright);
+  box-shadow: 0 0 0 2px rgba(230, 201, 122, 0.35);
+}
+
+.rou-chip-face {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.rou-chip-value {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #fff8f0;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+  pointer-events: none;
+}
+
+.rou-chip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.rou-action-btn {
+  min-height: 36px;
+  padding: 0 0.65rem;
+  border: 1px solid var(--rou-panel-border);
+  border-radius: 8px;
+  background: rgba(58, 28, 18, 0.85);
+  color: var(--rou-ivory);
+  font: inherit;
+  cursor: pointer;
+}
+
+.rou-action-btn:disabled,
+.rou-chip-btn:disabled,
+.rou-spin-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.rou-stake-info {
+  font-weight: 700;
+  color: var(--rou-brass-bright);
+}
+
+.rou-spin-btn {
+  --face: #0d7a45;
+  --base: #063824;
+  min-height: 48px;
+  min-width: 120px;
+  padding: 0 1.25rem;
+  border-radius: var(--radius);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+/* --- Tisch --- */
+
+.rou-board {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.rou-board.is-disabled {
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+.rou-board-hint {
+  font-size: 0.85rem;
+  color: var(--rou-muted);
+  min-height: 1.2em;
+}
+
+.rou-bet-markers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  min-height: 0;
+}
+
+.rou-bet-marker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.rou-bet-marker-label {
+  font-size: 0.65rem;
+  color: var(--rou-muted);
+  text-transform: uppercase;
+}
+
+.rou-board-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  border-radius: 10px;
+  border: 2px solid rgba(196, 163, 90, 0.4);
+  background:
+    linear-gradient(180deg, rgba(6, 40, 24, 0.35), rgba(6, 40, 24, 0.55)),
+    var(--rou-felt-image, var(--rou-felt));
+  background-size: cover;
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.35);
+}
+
+.rou-board-main {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(36px, 0.7fr) 12fr minmax(40px, 0.85fr);
+  gap: 2px;
+  min-height: 160px;
+}
+
+.rou-zero {
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+  border: 1px solid rgba(243, 230, 208, 0.35);
+  border-radius: 4px;
+  background: var(--rou-vert);
+  color: #fff;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.rou-numbers {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(36px, 1fr));
+  gap: 2px;
+}
+
+.rou-columns {
+  display: grid;
+  grid-template-rows: repeat(3, minmax(36px, 1fr));
+  gap: 2px;
+}
+
+.rou-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 36px;
+  padding: 0.15rem;
+  border: 1px solid rgba(243, 230, 208, 0.28);
+  border-radius: 3px;
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  background: #1a1a1a;
+}
+
+.rou-cell.is-red,
+.rou-even-cell.is-red {
+  background: var(--rou-rouge);
+}
+
+.rou-cell.is-black,
+.rou-even-cell.is-black {
+  background: var(--rou-noir);
+}
+
+.rou-cell.is-hover,
+.rou-cell.rou-num.is-hover {
+  outline: 2px solid var(--rou-brass-bright);
+  outline-offset: -2px;
+  filter: brightness(1.15);
+  z-index: 2;
+}
+
+.rou-cell.is-winner {
+  box-shadow: 0 0 0 2px var(--rou-brass-bright), 0 0 18px var(--rou-glow);
+  animation: rou-winner-pulse 900ms ease-in-out infinite alternate;
+}
+
+@keyframes rou-winner-pulse {
+  from {
+    filter: brightness(1);
+  }
+  to {
+    filter: brightness(1.25);
+  }
+}
+
+.rou-cell-num,
+.rou-cell-label {
+  pointer-events: none;
+  font-size: clamp(0.65rem, 1.6vw, 0.9rem);
+}
+
+.rou-outside {
+  background: rgba(10, 60, 40, 0.85);
+  color: var(--rou-ivory);
+}
+
+.rou-dozens,
+.rou-even {
+  display: grid;
+  gap: 2px;
+}
+
+.rou-dozens {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.rou-even {
+  grid-template-columns: repeat(6, 1fr);
+}
+
+.rou-hit-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.rou-hit-zone {
+  pointer-events: auto;
+  fill: transparent;
+  cursor: pointer;
+}
+
+.rou-hit-zone.is-hover {
+  fill: rgba(230, 201, 122, 0.35);
+}
+
+.rou-spot-chips {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.rou-chip-stack {
+  position: relative;
+  width: 28px;
+  height: 28px;
+}
+
+.rou-stack-chip {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 26px;
+  height: 26px;
+  transform: translate(-50%, calc(-50% - var(--stack-i, 0) * 3px));
+}
+
+.rou-stack-chip .rou-chip-value {
+  font-size: 0.55rem;
+}
+
+.rou-stack-total {
+  position: absolute;
+  left: 50%;
+  bottom: -0.85rem;
+  transform: translateX(-50%);
+  font-size: 0.65rem;
+  font-weight: 800;
+  color: var(--rou-brass-bright);
+  text-shadow: 0 1px 2px #000;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .rou-body {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "controls"
+      "wheel"
+      "board"
+      "status"
+      "banner";
+  }
+
+  .rou-wheel-host {
+    max-height: min(36vh, 320px);
+    justify-self: center;
+    width: min(72vw, 320px);
+  }
+
+  .rou-even {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .roulette-view {
+    padding: 0.45rem;
+  }
+
+  .rou-chip-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .rou-numbers {
+    grid-template-rows: repeat(3, minmax(28px, 1fr));
+  }
+
+  .rou-cell {
+    min-height: 28px;
+  }
+
+  .rou-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .rou-spin-btn {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rou-win-banner,
+  .rou-cell.is-winner {
+    animation: none;
+  }
+}

@@ -18,7 +18,13 @@
     "db:migrate": "prisma migrate deploy --schema prisma/schema.postgres.prisma",
     "test": "vitest run",
     "test:watch": "vitest",
-    "audit": "npm audit --omit=dev"
+    "audit": "npm audit --omit=dev",
+    "check-assets": "node scripts/check-roulette-assets.mjs",
+    "check-assets:selftest": "node scripts/check-roulette-assets.mjs --self-test",
+    "import:roulette-art": "node scripts/import-roulette-art.mjs",
+    "generate:roulette-audio": "node scripts/generate-roulette-audio.mjs",
+    "generate:roulette-placeholders": "node scripts/generate-roulette-placeholders.mjs",
+    "roulette:perf": "node scripts/roulette-perf-measure.mjs"
   },
   "keywords": [
     "express",
@@ -34,6 +40,7 @@
     "@types/node": "^20.17.10",
     "@types/supertest": "^6.0.3",
     "esbuild": "^0.24.2",
+    "sharp": "^0.35.6",
     "supertest": "^7.0.0",
     "tsx": "^4.19.2",
     "typescript": "^5.6.3",
@@ -50,6 +57,7 @@
     "otplib": "^12.0.1",
     "prisma": "^6.16.3",
     "qrcode": "^1.5.4",
+    "three": "^0.170.0",
     "zod": "^4.6.7"
   }
 }

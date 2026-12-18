@@ -8,7 +8,7 @@ import {
 } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "../../db/prisma.js";
-import { env } from "../../config/env.js";
+import { env, isDevAutoLoginEnabled } from "../../config/env.js";
 import {
   COMMON_PASSWORDS,
   generateBackupCodes,
@@ -679,6 +679,69 @@ export async function logout(sessionId: string, actorId: string | null, ip: stri
       }),
     );
   }
+}
+
+const DEV_AUTO_LOGIN_USERNAME = "DevSpieler";
+
+/**
+ * Legt bei Bedarf einen lokalen Testspieler an und gibt eine Session aus.
+ * Nur mit DEV_AUTO_LOGIN=true und NODE_ENV=development.
+ */
+export async function issueDevAutoLoginSession(input: {
+  ip: string;
+  userAgent?: string;
+}) {
+  if (!isDevAutoLoginEnabled) {
+    throw new Error("Dev-Auto-Login ist nicht aktiv.");
+  }
+
+  const usernameLower = normalizeUsername(DEV_AUTO_LOGIN_USERNAME);
+  let user = await prisma.user.findUnique({
+    where: { usernameLower },
+  });
+
+  if (!user) {
+    const now = new Date();
+    user = await prisma.user.create({
+      data: {
+        username: DEV_AUTO_LOGIN_USERNAME,
+        usernameLower,
+        passwordHash: await hashPassword(
+          `dev-auto-login-${generateSessionToken()}`,
+        ),
+        role: UserRole.user,
+        status: UserStatus.active,
+        termsVersion: TERMS_VERSION,
+        privacyVersion: PRIVACY_VERSION,
+        acceptedAt: now,
+        ageGroupConfirmed: true,
+        ageConfirmedAt: now,
+      },
+    });
+  }
+
+  if (user.role !== UserRole.user || user.status !== UserStatus.active) {
+    throw new Error("Dev-Auto-Login-Spieler ist nicht nutzbar.");
+  }
+
+  invalidateCachedSessionsOfUser(user.id);
+  await prisma.session.updateMany({
+    where: { userId: user.id, revokedAt: null },
+    data: { revokedAt: new Date() },
+  });
+
+  const createdSession = await createSession({
+    user,
+    remember: true,
+    ip: input.ip,
+    userAgent: input.userAgent,
+  });
+
+  return {
+    user,
+    sessionToken: createdSession.rawToken,
+    csrfToken: createdSession.session.csrfToken,
+  };
 }
 
 export function cookieOptions(persistent: boolean) {

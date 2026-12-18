@@ -148,7 +148,14 @@ export function datenschutzBody(): string {
         `kurzlebige Zähler für Missbrauchsschutz (z. B. Anzahl der Suchanfragen pro Zeitfenster), ohne Inhalt der Suche`,
       ]),
       `Andere Spieler sehen niemals: Registrierungs-Label, IP-Daten, Aktivitätsverlauf, Notizen der Administratoren oder Sperrhistorie. Das Freundesprofil zeigt nur Benutzername, Mitglied seit, Online-Status (falls nicht verborgen) und Spielstatistiken; Coins, Gems und Items nur, wenn du das einschaltest.`,
-      h3("Abs. 8 – Nicht verarbeitete Daten"),
+      h3("Abs. 8 – Roulette-Rundendaten"),
+      ul([
+        `pro abgeschlossener Runde: JSON der platzierten Wetten (Typ, Zahlen, Einsatz), Würfelergebnis (0–36), Gesamteinsatz, Gesamtauszahlung, Zeitstempel`,
+        `kurzlebiger Spielerzustand für Sperre und Mindestabstand zwischen Runden (ohne Inhalt der Wetten)`,
+        `zugehörige Wallet-Buchungen mit Quelle „roulette“ im Buchungsjournal`,
+      ]),
+      `Diese Daten dienen der Abrechnung, dem Missbrauchsschutz und der Nachvollziehbarkeit. Sie haben keinen Echtgeldbezug.`,
+      h3("Abs. 9 – Nicht verarbeitete Daten"),
       `Nicht verarbeitet werden insbesondere: E-Mail-Adressen der Spieler, Telefonnummern und Anschriften der Spieler, Klartext-IP-Adressen, Zahlungs- oder Kontodaten sowie Tracking-Profile in localStorage oder sessionStorage zu Werbezwecken.`,
     ])}
 
@@ -360,6 +367,43 @@ export function virtuelleWaehrungBody(): string {
       `Im System bestehen keine Kauf-, Verkaufs- oder Zahlungswege für virtuelle Werte. Verdächtige Parameter mit Echtgeldbezug werden serverseitig abgewiesen.`,
       `Zufallsspiele können virtuelle Einsätze und Gewinne im Sinne des Spielregelwerks vorsehen; dies ändert nichts am fehlenden Echtgeldcharakter.`,
     ])}
+    ${section("§ 4 Europäische Roulette (Spielgeld)", [
+      `Europäisches Roulette nutzt ausschließlich Coins ohne Geldwert. Regeln und Auszahlungstabellen: <a href="/roulette-regeln">Roulette-Regeln</a>.`,
+      `Der mathematische Hausvorteil beträgt etwa <strong>2,7&nbsp;%</strong> (einheitlich über alle Wetten bei korrektem europäischen Rad mit einer Null).`,
+    ])}
+  `;
+}
+
+export function rouletteRegelnBody(): string {
+  return `
+    ${section("§ 1 Spielart", [
+      `Es handelt sich um <strong>europäisches Roulette</strong> mit den Feldern 0–36 (eine Null).`,
+      `Dauerhafter Hinweis: <strong>„Spielgeld – kein Echtgeld, keine Gewinne mit Geldwert.“</strong>`,
+      `Zufallsergebnisse werden ausschließlich serverseitig mit kryptographisch sicherem Zufall erzeugt.`,
+    ])}
+    ${section("§ 2 Auszahlungsquoten (Gewinn ohne Einsatzrückgabe)", [
+      ul([
+        `Plein (eine Zahl): <strong>35:1</strong>`,
+        `Cheval / Split (zwei Zahlen): <strong>17:1</strong>`,
+        `Transversale / Street (drei Zahlen): <strong>11:1</strong>`,
+        `Trio (0-1-2 bzw. 0-2-3): <strong>11:1</strong>`,
+        `Carré / Corner (vier Zahlen): <strong>8:1</strong>`,
+        `Basket (0-1-2-3): <strong>8:1</strong>`,
+        `Sixline (sechs Zahlen): <strong>5:1</strong>`,
+        `Colonne / Douzaine: <strong>2:1</strong>`,
+        `Rouge / Noir / Pair / Impair / Manque / Passe: <strong>1:1</strong>`,
+      ]),
+      `Bei Gewinn wird der Einsatz zurückgegeben und der Gewinn gutgeschrieben (Gutschrift = Einsatz × (Quote + 1)).`,
+      `Bei Ergebnis <strong>0</strong> verlieren alle Einfachen Chancen vollständig (kein La Partage).`,
+    ])}
+    ${section("§ 3 Hausvorteil", [
+      `Der Hausvorteil des europäischen Roulette beträgt rechnerisch etwa <strong>2,7&nbsp;%</strong> (Erwartungswert der Rückzahlung ≈ 97,3&nbsp;% des Einsatzes).`,
+      `Es gibt keinen Echtgeldbezug und keine Auszahlung in gesetzliche Zahlungsmittel.`,
+    ])}
+    ${section("§ 4 Weitere Hinweise", [
+      `Einsatzgrenzen und Chip-Hinweise liefert die Spiel-API; Manipulation von Ergebnis oder Auszahlung durch den Client ist wirkungslos.`,
+      `Ergänzend gelten die <a href="/virtuelle-waehrung">Hinweise zur virtuellen Währung</a> und die <a href="/jugendschutz">Jugendschutzhinweise</a>.`,
+    ])}
   `;
 }
 
@@ -462,7 +506,8 @@ export type LegalSlug =
   | "jugendschutz"
   | "virtuelle-waehrung"
   | "schulnutzung"
-  | "cookies";
+  | "cookies"
+  | "roulette-regeln";
 
 export function legalPageMeta(slug: LegalSlug): {
   title: string;
@@ -519,6 +564,13 @@ export function legalPageMeta(slug: LegalSlug): {
         heading: "Cookie- und Speicherhinweise",
         description: "Einwilligung und technisch notwendige Speicherung.",
         body: cookieInfoBody(),
+      };
+    case "roulette-regeln":
+      return {
+        title: "Roulette-Regeln",
+        heading: "Europäische Roulette – Regeln",
+        description: "Auszahlungen und Hausvorteil (Spielgeld).",
+        body: rouletteRegelnBody(),
       };
   }
 }

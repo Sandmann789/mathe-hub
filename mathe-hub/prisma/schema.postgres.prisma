@@ -75,6 +75,7 @@ enum AuditAction {
   multiplayer_setting_changed
   match_aborted
   match_settled
+  roulette_round_settled
 }
 
 /// Zustände einer Beziehung zwischen genau zwei Spielern (eine Zeile pro Paar).
@@ -168,6 +169,7 @@ enum EconomySource {
   system
   spiel
   shop
+  roulette
 }
 
 model User {
@@ -244,6 +246,8 @@ model User {
   duelInvitesSent    DuelInvite[]      @relation("DuelInviteFrom")
   duelInvitesReceived DuelInvite[]     @relation("DuelInviteTo")
   matchPlayers       MatchPlayer[]
+  rouletteRounds     RouletteRound[]
+  roulettePlayerState RoulettePlayerState?
 
   @@index([role])
   @@index([status])
@@ -690,4 +694,32 @@ model ServerRequestNonce {
 
   @@index([createdAt])
   @@map("server_request_nonces")
+}
+
+/// Abgeschlossene Roulette-Runde (eine Zeile = eine Abrechnung).
+model RouletteRound {
+  id             String   @id @default(cuid())
+  userId         String   @map("user_id")
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  idempotencyKey String   @unique @map("idempotency_key")
+  /// JSON der platzierten Wetten
+  betsJson       String   @map("bets_json")
+  result         Int
+  totalStake     Int      @map("total_stake")
+  totalPayout    Int      @map("total_payout")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@map("roulette_rounds")
+}
+
+/// Pro-Spieler-Zustand für Lock und Mindestabstand (kein RAM auf Neon).
+model RoulettePlayerState {
+  userId      String    @id @map("user_id")
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lockedUntil DateTime? @map("locked_until")
+  lastRoundAt DateTime? @map("last_round_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@map("roulette_player_states")
 }

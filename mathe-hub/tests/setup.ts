@@ -33,6 +33,10 @@ process.env.GAME_SERVER_INTERNAL_URL = "http://127.0.0.1:9";
 process.env.GAME_JOIN_SECRET = "test-game-join-secret-which-is-long-enough-1234";
 process.env.GAME_RESULT_SECRET = "test-game-result-secret-which-is-long-enough-123";
 process.env.CRON_SECRET = "test-cron-secret-1234567890";
+process.env.CASINO_ENABLED = "true";
+process.env.ROULETTE_MIN_ROUND_INTERVAL_MS = "0";
+process.env.ROULETTE_RATE_LIMIT_PER_MINUTE = "100";
+process.env.ROULETTE_LOCK_TTL_MS = "30000";
 
 async function resetDatabase() {
   const { prisma } = await import("../src/db/prisma.js");
@@ -50,6 +54,8 @@ async function resetDatabase() {
   await client.appSetting.deleteMany();
   await client.reAuthToken.deleteMany();
   await client.privacyRequest.deleteMany();
+  await client.rouletteRound.deleteMany();
+  await client.roulettePlayerState.deleteMany();
   await client.economyTransaction.deleteMany();
   await client.inventory.deleteMany();
   await client.item.deleteMany();

@@ -17,12 +17,16 @@ export function subscribe(listener) {
   return () => listeners.delete(listener);
 }
 
-/** Übernimmt Username und Wallet aus der Server-Session. */
-export function applySession({ user, wallet } = {}) {
+/** Übernimmt Username, Wallet und Feature-Flags aus der Server-Session. */
+export function applySession({ user, wallet, features } = {}) {
   if (!user?.username) return;
   updatePlayer({
     ...player,
     name: user.username,
+    features: {
+      ...(player.features ?? {}),
+      ...(features ?? {}),
+    },
     currencies: {
       ...player.currencies,
       coins: wallet?.coins ?? player.currencies.coins ?? 0,

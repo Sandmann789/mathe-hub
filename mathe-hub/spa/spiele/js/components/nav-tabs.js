@@ -1,6 +1,7 @@
 import { createNode } from "../core/dom.js";
 import { navigateTo } from "../core/router.js";
 import { NAV_ROUTES } from "../config/routes.js";
+import { getPlayer } from "../state/player-store.js";
 
 const navTabs = document.getElementById("nav-tabs");
 let friendsBadge = 0;
@@ -14,7 +15,9 @@ export function setFriendsNavBadge(count) {
 export function renderNavTabs(activeRouteId) {
   lastActiveRouteId = activeRouteId;
   navTabs.replaceChildren();
+  const casinoOn = getPlayer().features?.casino !== false;
   for (const route of NAV_ROUTES) {
+    if (route.id === "casino" && !casinoOn) continue;
     const tab = createNode("button", "nav-tab");
     tab.type = "button";
     tab.append(document.createTextNode(route.label));

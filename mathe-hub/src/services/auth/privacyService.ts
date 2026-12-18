@@ -120,6 +120,18 @@ export async function exportOwnData(userId: string) {
           createdAt: true,
         },
       },
+      rouletteRounds: {
+        orderBy: { createdAt: "desc" },
+        take: 500,
+        select: {
+          id: true,
+          betsJson: true,
+          result: true,
+          totalStake: true,
+          totalPayout: true,
+          createdAt: true,
+        },
+      },
       sessions: {
         where: { revokedAt: null },
         select: {
@@ -284,6 +296,9 @@ export async function deleteOwnAccount(input: {
       where: { userId: user.id },
       data: { coins: 0, gems: 0 },
     });
+
+    await tx.rouletteRound.deleteMany({ where: { userId: user.id } });
+    await tx.roulettePlayerState.deleteMany({ where: { userId: user.id } });
 
     await tx.activityEvent.deleteMany({ where: { userId: user.id } });
 

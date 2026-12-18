@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "contentHash": "da71b3ac4f44310f",
+  "note": "Importierte Kunst via scripts/import-roulette-art.mjs – nicht mit generate:roulette-placeholders überschreiben.",
+  "textures": {
+    "felt": "textures/felt.webp",
+    "rail": "textures/rail.webp",
+    "trimGold": "textures/trim_gold.webp",
+    "backgroundDesktop": "textures/background_desktop.webp",
+    "backgroundMobile": "textures/background_mobile.webp",
+    "mahogany": "textures/mahogany.webp",
+    "brass": "textures/brass.webp",
+    "feltEmerald": "textures/felt-emerald.webp",
+    "leatherRail": "textures/leather-rail.webp",
+    "goldTrim": "textures/gold-trim.webp"
+  },
+  "chips": {
+    "1": "chips/chip_1.webp",
+    "5": "chips/chip_5.webp",
+    "10": "chips/chip_10.webp",
+    "25": "chips/chip_25.webp",
+    "100": "chips/chip_100.webp",
+    "500": "chips/chip_500.webp",
+    "1000": "chips/chip_1000.webp",
+    "side": "chips/chip_side.webp"
+  },
+  "wheel": {
+    "wood": "wheel/wheel_wood.webp",
+    "metal": "wheel/wheel_metal.webp",
+    "center": "wheel/wheel_center.webp",
+    "coneHub": "wheel/wheel_center.webp"
+  },
+  "ball": {
+    "equirect": "ball/ball.webp"
+  },
+  "ui": {
+    "goldTrim": "ui/gold-trim.webp",
+    "leatherRail": "ui/leather-rail.webp",
+    "chipEdge": "ui/chip-edge.webp",
+    "salonBackdrop": "ui/salon-backdrop.webp",
+    "salonBackdropPortrait": "ui/salon-backdrop-portrait.webp",
+    "panelFrame": "ui/panel_frame.webp",
+    "bannerWin": "ui/banner_win.webp",
+    "sparkle": "ui/sparkle.webp",
+    "coin": "ui/coin.webp"
+  },
+  "audio": {
+    "chipPlace": "audio/chip-place.wav",
+    "spinStart": "audio/spin-start.wav",
+    "ballRoll": "audio/ball-roll.wav",
+    "ballDrop": "audio/ball-drop.wav",
+    "win": "audio/win.wav",
+    "lose": "audio/lose.wav"
+  },
+  "models": {
+    "wheel": "models/wheel.glb"
+  },
+  "env": {
+    "equirect": "env/env.jpg",
+    "equirect16x9": "env/env-16x9.jpg",
+    "hdr": "env/salon.hdr"
+  },
+  "theme": {
+    "felt": "#0a5c3a",
+    "wood": "#5c3018",
+    "brass": "#c4a35a",
+    "ink": "#f4efe6",
+    "danger": "#b01828"
+  }
+}

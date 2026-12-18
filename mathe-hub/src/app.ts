@@ -5,7 +5,7 @@ import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { UserRole } from "@prisma/client";
-import { env } from "./config/env.js";
+import { env, isDevAutoLoginEnabled } from "./config/env.js";
 import { isDatabaseUnavailable, prisma } from "./db/prisma.js";
 import {
   attachClientIp,
@@ -21,6 +21,7 @@ import {
   adminExists,
   clearCookieOptions,
   cookieOptions,
+  issueDevAutoLoginSession,
   login,
   logout,
   registerUser,
@@ -82,7 +83,7 @@ import {
   updatePrivacyRequest,
 } from "./services/auth/privacyService.js";
 import { legalPageMeta, type LegalSlug } from "./legal/pages.js";
-import { casinoNoticeHtml } from "./legal/casino.js";
+import { canAccessCasino, casinoNoticeHtml, isCasinoEnabled } from "./legal/casino.js";
 import { LEGAL_MIN_AGE_PLACEHOLDER } from "./legal/versions.js";
 import {
   renderErrorPage,
@@ -100,6 +101,7 @@ import { HttpError } from "./utils/httpError.js";
 import { registerSocialRoutes } from "./routes/freunde/socialRoutes.js";
 import { registerAdminSocialRoutes } from "./routes/admin/adminSocialRoutes.js";
 import { registerMultiplayerRoutes } from "./routes/duelle/multiplayerRoutes.js";
+import { registerRouletteRoutes } from "./routes/casino/rouletteRoutes.js";
 import { registerInternalRoutes } from "./routes/intern/internalRoutes.js";
 import { getSocialCounters } from "./services/freunde/notificationService.js";
 import { isMultiplayerEnabled } from "./services/einstellungen/appSettingsService.js";
@@ -1157,7 +1159,12 @@ export function createApp() {
   app.use(
     express.static(publicDir, {
       extensions: ["html"],
-      setHeaders: (response) => {
+      setHeaders: (response, filePath) => {
+        // Roulette-Assets: lange Cache-Zeit; Client versioniert über assets.json contentHash.
+        if (filePath.replace(/\\/g, "/").includes("/casino/roulette/assets/")) {
+          response.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+          return;
+        }
         response.setHeader("Cache-Control", "public, max-age=0, must-revalidate");
       },
     }),
@@ -1237,7 +1244,31 @@ export function createApp() {
   });
   app.use(globalRateLimit);
 
-  app.get("/", (request, response) => {
+  async function tryDevAutoLogin(request: Request, response: Response): Promise<boolean> {
+    if (!isDevAutoLoginEnabled || request.authUser) {
+      return false;
+    }
+
+    const result = await issueDevAutoLoginSession({
+      ip: getClientIp(request),
+      userAgent: request.get("user-agent") ?? undefined,
+    });
+    response.cookie(getSessionCookieName(), result.sessionToken, cookieOptions(true));
+    response.cookie("mathehub-csrf", result.csrfToken, {
+      httpOnly: false,
+      sameSite: "strict",
+      secure: env.COOKIE_SECURE,
+      path: "/",
+    });
+    response.redirect(PLAYER_HOME);
+    return true;
+  }
+
+  app.get("/", asyncRoute(async (request, response) => {
+    if (await tryDevAutoLogin(request, response)) {
+      return;
+    }
+
     if (request.authUser?.role === UserRole.admin) {
       response.redirect("/admin");
       return;
@@ -1249,7 +1280,7 @@ export function createApp() {
     }
 
     response.type("html").send(homePage());
-  });
+  }));
 
   app.get("/setup", asyncRoute(async (request, response) => {
     if ((await adminExists()) || request.query.token !== env.SETUP_TOKEN) {
@@ -1264,9 +1295,12 @@ export function createApp() {
     response.type("html").send(registerPage());
   });
 
-  app.get("/login", (_request, response) => {
+  app.get("/login", asyncRoute(async (request, response) => {
+    if (await tryDevAutoLogin(request, response)) {
+      return;
+    }
     response.type("html").send(loginPage(false));
-  });
+  }));
 
   app.get("/admin-login", (_request, response) => {
     response.type("html").send(loginPage(true));
@@ -1280,6 +1314,7 @@ export function createApp() {
     "virtuelle-waehrung",
     "schulnutzung",
     "cookies",
+    "roulette-regeln",
   ];
 
   for (const slug of publicLegalSlugs) {
@@ -1334,7 +1369,10 @@ export function createApp() {
         isMultiplayerEnabled(),
       ]);
       wallet = { coins: row?.coins ?? 0, gems: row?.gems ?? 0 };
-      features = { multiplayer };
+      features = {
+        multiplayer,
+        casino: isCasinoEnabled() && canAccessCasino(request.authUser),
+      };
     }
 
     response.json({
@@ -1859,6 +1897,7 @@ export function createApp() {
 
   registerSocialRoutes(app);
   registerMultiplayerRoutes(app);
+  registerRouletteRoutes(app);
   registerAdminSocialRoutes(app);
 
   app.use((_request, response) => {

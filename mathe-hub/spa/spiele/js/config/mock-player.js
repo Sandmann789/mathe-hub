@@ -3,6 +3,10 @@ export const MOCK_PLAYER = {
   level: 7,
   xp: 340,
   xpForNextLevel: 500,
+  features: {
+    casino: true,
+    multiplayer: false,
+  },
   currencies: {
     coins: 0,
     gems: 5,

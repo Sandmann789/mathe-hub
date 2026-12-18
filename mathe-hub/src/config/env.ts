@@ -47,14 +47,22 @@ const envSchema = z.object({
    * 0 = nur Bestätigung der Platzhalter-Altersgruppe, keine numerische Sperre.
    */
   LEGAL_MIN_AGE: z.coerce.number().int().min(0).max(25).default(0),
-  /** Casino-/Zufallsspiele zentral (derzeit keine Spiele im Code) */
+  /** Casino-/Zufallsspiele zentral (Default an) */
   CASINO_ENABLED: z
     .string()
-    .default("false")
+    .default("true")
     .transform((value) => value === "true"),
   CASINO_MIN_AGE: z.coerce.number().int().min(0).max(25).default(0),
   CASINO_PAUSE_HINT_MINUTES: z.coerce.number().int().min(0).default(30),
   CASINO_DAILY_LIMIT_MINUTES: z.coerce.number().int().min(0).default(0),
+
+  /* ---------- Roulette ---------- */
+  /** Mindestabstand zwischen zwei Runden desselben Spielers (ms) */
+  ROULETTE_MIN_ROUND_INTERVAL_MS: z.coerce.number().int().min(0).default(4000),
+  /** Play-Anfragen pro Spieler und Minute */
+  ROULETTE_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(20),
+  /** DB-Sperre während einer laufenden Rundenbuchung (ms) */
+  ROULETTE_LOCK_TTL_MS: z.coerce.number().int().min(1000).default(30_000),
 
   /* ---------- Freunde-System ---------- */
   /** Sperrfrist nach abgelehnter Anfrage, bevor derselbe Absender erneut anfragen darf */
@@ -103,7 +111,17 @@ const envSchema = z.object({
     .string()
     .default("false")
     .transform((value) => value === "true"),
+  /**
+   * Lokal ohne Login direkt ins Hauptmenü (/app/).
+   * Nur wirksam bei NODE_ENV=development — in Produktion/Tests immer aus.
+   */
+  DEV_AUTO_LOGIN: z
+    .string()
+    .default("false")
+    .transform((value) => value === "true"),
 });
 
 export const env = envSchema.parse(process.env);
 export const isProduction = env.NODE_ENV === "production";
+export const isDevAutoLoginEnabled =
+  env.NODE_ENV === "development" && env.DEV_AUTO_LOGIN;

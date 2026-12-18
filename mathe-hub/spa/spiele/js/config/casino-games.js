@@ -7,11 +7,11 @@ export const CASINO_GAMES = [
       isAvailable: true,
     },
     {
-      id: "soon-teal",
-      name: "Neues Spiel",
+      id: "roulette",
+      name: "Roulette",
       image: null,
-      colors: { top: "#0f8f8a", bottom: "#064643" },
-      isAvailable: false,
+      colors: { top: "#0a5c3a", bottom: "#2a2410" },
+      isAvailable: true,
     },
     {
       id: "soon-purple",

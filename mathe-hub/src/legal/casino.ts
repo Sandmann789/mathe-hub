@@ -1,35 +1,36 @@
 import { randomInt } from "node:crypto";
-import { CASINO_FEATURE } from "./versions.js";
+import { env } from "../config/env.js";
 
 /**
- * Zentraler Hinweis für alle (späteren) Zufalls-/Casino-Oberflächen.
+ * Zentraler Hinweis für alle Zufalls-/Casino-Oberflächen.
  * Dauerhaft sichtbar, sobald solche Spiele existieren.
  */
 export const VIRTUAL_CURRENCY_NOTICE =
   "Spielgeld – kein Echtgeld, keine Gewinne mit Geldwert.";
 
-/** Ob Casino-Spiele grundsätzlich erlaubt sind (Feature-Flag). */
+/** Ob Casino-Spiele grundsätzlich erlaubt sind (Feature-Flag, live aus env). */
 export function isCasinoEnabled(): boolean {
-  return CASINO_FEATURE.enabled;
-}
-
-/** Altersprüfung für Casino – bei konfigurierter Mindestalter-Gruppe. */
-export function canAccessCasino(ageConfirmedMinYears: number | null): boolean {
-  if (!isCasinoEnabled()) {
-    return false;
-  }
-
-  if (CASINO_FEATURE.minAgeGroup != null) {
-    if (ageConfirmedMinYears == null || ageConfirmedMinYears < CASINO_FEATURE.minAgeGroup) {
-      return false;
-    }
-  }
-
-  return true;
+  return env.CASINO_ENABLED;
 }
 
 /**
- * Serverseitiger, kryptographisch sicherer Zufall für künftige Spiele.
+ * Casino-Zugang: Feature an, Nutzer-Objekt vorhanden, Status aktiv.
+ * Kein Alters-Gate – das bleibt separat über CASINO_MIN_AGE / UI-Hinweise.
+ */
+export function canAccessCasino(
+  user: { id: string; status: string } | null | undefined,
+): boolean {
+  if (!isCasinoEnabled()) {
+    return false;
+  }
+  if (!user?.id) {
+    return false;
+  }
+  return user.status === "active";
+}
+
+/**
+ * Serverseitiger, kryptographisch sicherer Zufall.
  * Nie clientseitig nachbauen.
  */
 export function secureGameRoll(maxExclusive: number): number {
