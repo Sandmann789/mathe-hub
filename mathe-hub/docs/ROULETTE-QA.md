@@ -19,7 +19,7 @@ Orientation Portrait + Landscape je einmal.
 - [ ] Chip wählen, Plein / Außenwetten / Split-Linien setzen
 - [ ] Undo / Löschen / Erneut / Verdoppeln
 - [ ] Tastatur: Fokus auf Felder, Enter/Space setzt Chip
-- [ ] Spin: Server-Ergebnis, Animation 7–10 s, Skip springt zum Ende **ohne** Ergebniswechsel
+- [ ] Spin: Server-Ergebnis, Kugel startet außen, dreht nach innen und fällt nach ca. 9 s, Skip springt zum Ende **ohne** Ergebniswechsel
 - [ ] Nach Animation: Zahl highlight, Win-Banner, Balance-Count-up
 - [ ] Kein „Nochmal spielen“-Nag
 

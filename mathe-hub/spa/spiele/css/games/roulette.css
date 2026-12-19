@@ -1,6 +1,8 @@
 /* Roulette – Filz/Rad/Chips bleiben eigen; Chrome wie Glücksbrett (cartoon) */
 
 .roulette-view {
+  --rou-wheel-shift-x: 3.9rem;
+  --rou-wheel-shift-y: -0.15rem;
   --rou-gap: var(--space-3, 12px);
   --rou-radius: var(--radius, 14px);
   --rou-panel-bg: rgba(10, 4, 20, 0.5);
@@ -121,6 +123,7 @@
 }
 
 .rou-wheel-section {
+  --rou-stage-scale: 1;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -136,36 +139,54 @@
   background: var(--rou-panel-bg);
   box-shadow: inset 0 4px 14px rgba(0, 0, 0, 0.4);
   overflow: hidden;
+  isolation: isolate;
 }
 
 .rou-wheel-host {
+  position: absolute;
+  left: 50%;
+  top: 50%;
   display: grid;
   place-items: center;
-  width: 100%;
-  flex: 1 1 auto;
-  aspect-ratio: auto;
-  height: auto;
-  max-height: none;
-  min-height: 0;
-  margin-top: -7.2rem;
-  overflow: hidden;
+  justify-items: center;
+  width: min(72%, 540px);
+  height: min(72%, 540px);
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 3;
 }
 
 .rou-maestro {
-  width: 100%;
+  position: absolute;
+  top: 0.15rem;
+  left: 0.1rem;
+  width: auto;
+  max-width: calc(100% - 0.4rem);
   display: flex;
   align-items: flex-start;
   justify-content: flex-start;
-  gap: 0.7rem;
+  gap: calc(0.55rem * var(--rou-stage-scale, 1));
   margin: 0;
-  padding: 0.1rem 0.2rem 0 3.6rem;
+  padding: 0.1rem 0.2rem 0 0.25rem;
   min-height: 0;
   flex: 0 0 auto;
+  pointer-events: none;
+}
+
+.rou-maestro-figure-btn,
+.rou-maestro-bubble {
+  pointer-events: auto;
 }
 
 .rou-maestro-figure-btn {
+  position: relative;
+  z-index: 1;
   flex: 0 0 auto;
-  max-width: min(52%, 300px);
+  width: max-content;
+  max-width: none;
   margin: 0;
   padding: 0;
   border: 0;
@@ -174,11 +195,15 @@
   line-height: 0;
 }
 
+.rou-maestro.is-collecting .rou-maestro-figure {
+  opacity: 0;
+}
+
 .rou-maestro-figure {
   display: block;
-  height: clamp(240px, 30vh, 340px);
+  height: calc(clamp(240px, 30vh, 340px) * var(--rou-stage-scale, 1));
   width: auto;
-  max-width: 100%;
+  max-width: none;
   object-fit: contain;
   object-position: left bottom;
   filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.46));
@@ -198,12 +223,16 @@
 
 .rou-maestro-bubble {
   position: relative;
+  z-index: 4;
   flex: 1 1 auto;
   align-self: flex-start;
-  max-width: 18.5rem;
-  margin-top: 1.15rem;
+  max-width: calc(15.2rem * var(--rou-stage-scale, 1));
+  margin-top: calc(0.2rem * var(--rou-stage-scale, 1));
   margin-bottom: 0;
-  padding: 0.55rem 0.8rem 0.65rem;
+  padding:
+    calc(0.32rem * var(--rou-stage-scale, 1))
+    calc(0.62rem * var(--rou-stage-scale, 1))
+    calc(0.38rem * var(--rou-stage-scale, 1));
   border-radius: 16px 16px 16px 6px;
   border: 1px solid rgba(255, 214, 140, 0.45);
   background: linear-gradient(180deg, rgba(255, 248, 236, 0.96), rgba(244, 226, 196, 0.94));
@@ -230,7 +259,7 @@
 }
 
 .rou-maestro-name {
-  font-size: 0.68rem;
+  font-size: calc(0.68rem * var(--rou-stage-scale, 1));
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -238,9 +267,9 @@
 }
 
 .rou-maestro-speech {
-  margin: 0.2rem 0 0;
-  font-size: 0.95rem;
-  line-height: 1.35;
+  margin: calc(0.2rem * var(--rou-stage-scale, 1)) 0 0;
+  font-size: calc(0.78rem * var(--rou-stage-scale, 1));
+  line-height: 1.25;
   font-weight: 650;
 }
 
@@ -264,99 +293,146 @@
   filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.45));
 }
 
-.rou-skip-btn {
-  --face: var(--panel-2, #7d5fea);
-  --base: var(--panel-3, #4731a8);
+.rou-collect-note {
   position: absolute;
-  right: 0.7rem;
-  bottom: 0.7rem;
-  z-index: 2;
-  min-height: 36px;
-  margin-bottom: var(--depth, 4px);
-  padding: 0 0.85rem;
-  border: 0;
-  border-radius: var(--radius, 14px);
-  color: var(--text, #f8f6ff);
-  font: inherit;
-  font-size: 0.78rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-/* Ergebnis-Panel */
-
-.rou-result-panel {
-  position: static;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-areas:
-    "label label"
-    "number meta";
+  left: 50%;
+  top: 0;
+  bottom: auto;
+  z-index: 8;
+  display: inline-flex;
   align-items: center;
-  align-self: center;
-  gap: 0.1rem 0.75rem;
-  width: min(100%, 260px);
-  margin: 0.35rem auto 0;
-  padding: 0.4rem 0.75rem 0.45rem;
-  border: 2px solid rgba(255, 194, 51, 0.55);
-  border-radius: var(--radius, 14px);
-  background: rgba(10, 4, 20, 0.55);
-  box-shadow:
-    inset 0 3px 0 rgba(255, 255, 255, 0.12),
-    0 4px 0 rgba(0, 0, 0, 0.28);
+  gap: 0.45rem;
+  transform: translateX(-50%);
+  max-width: calc(100% - 1.2rem);
+  padding: 0.38rem 0.75rem 0.38rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 214, 140, 0.5);
+  background: rgba(12, 7, 10, 0.9);
+  color: #ffe7b0;
+  font-size: 0.8rem;
+  font-weight: 750;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.38);
+  pointer-events: none;
 }
 
-.rou-result-label {
-  grid-area: label;
-  font-size: 0.7rem;
+.rou-collect-note[hidden] {
+  display: none;
+}
+
+.rou-collect-spinner {
+  width: 0.85rem;
+  height: 0.85rem;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 226, 164, 0.28);
+  border-top-color: #ffe7a8;
+  animation: rou-collect-spin 700ms linear infinite;
+}
+
+@keyframes rou-collect-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Verlauf der letzten Runden */
+
+.rou-history {
+  position: absolute;
+  left: 50%;
+  bottom: 1.95rem;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(0.28rem * var(--rou-stage-scale, 1));
+  max-width: calc(100% - 0.8rem);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.rou-history-caption {
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--muted, #b8aeee);
-  font-weight: 700;
+  color: rgba(255, 226, 164, 0.82);
 }
 
-.rou-result-number {
-  grid-area: number;
+.rou-history-row {
+  display: flex;
+  align-items: center;
+  gap: calc(0.3rem * var(--rou-stage-scale, 1));
+  max-width: 100%;
+  padding:
+    calc(0.4rem * var(--rou-stage-scale, 1))
+    calc(0.58rem * var(--rou-stage-scale, 1));
+  border-radius: 999px;
+  border: 1px solid rgba(255, 214, 128, 0.42);
+  background:
+    linear-gradient(180deg, rgba(42, 22, 14, 0.88), rgba(12, 7, 8, 0.92));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 180, 0.16),
+    0 8px 16px rgba(0, 0, 0, 0.28);
+}
+
+.rou-history-slot {
   display: grid;
   place-items: center;
-  width: 3rem;
-  height: 3rem;
-  border-radius: calc(var(--radius, 14px) * 0.7);
-  border: 0;
-  font-family: var(--font, system-ui, sans-serif);
-  font-size: 1.45rem;
+  flex: 0 0 auto;
+  width: calc(2.05rem * var(--rou-stage-scale, 1));
+  height: calc(2.05rem * var(--rou-stage-scale, 1));
+  border-radius: 50%;
+  border: 1px solid rgba(255, 220, 150, 0.2);
+  background: radial-gradient(circle at 50% 32%, #1c4334, #0b1d16 72%);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.5);
+  color: transparent;
+  font-size: calc(0.78rem * var(--rou-stage-scale, 1));
   font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.rou-history-slot.is-filled {
   color: #fff;
-  background: #1a1a1a;
-  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.2), 0 3px 0 rgba(0, 0, 0, 0.35);
-  transition: background 280ms ease, box-shadow 280ms ease;
+  border-color: rgba(255, 236, 190, 0.35);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
 }
 
-.rou-result-number[data-color="red"] {
-  background: linear-gradient(180deg, #d02538, var(--rou-rouge, #b91c2c));
-  box-shadow: 0 0 16px rgba(185, 28, 44, 0.35);
+.rou-history-slot[data-color="red"] {
+  background: linear-gradient(180deg, #e23a4c, #a41628);
 }
 
-.rou-result-number[data-color="black"] {
-  background: linear-gradient(180deg, #2a2a2a, var(--rou-noir, #141414));
+.rou-history-slot[data-color="black"] {
+  background: linear-gradient(180deg, #3a3a3a, #141414);
 }
 
-.rou-result-number[data-color="green"] {
-  background: linear-gradient(180deg, #12965a, var(--rou-vert, #0e7a48));
-  box-shadow: 0 0 16px rgba(14, 122, 72, 0.35);
+.rou-history-slot[data-color="green"] {
+  background: linear-gradient(180deg, #1aaa66, #0d7a48);
 }
 
-.rou-result-meta {
-  grid-area: meta;
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: var(--rou-ivory, #f4ebe0);
-  letter-spacing: 0.02em;
+.rou-history-slot.is-latest {
+  box-shadow:
+    0 0 0 2px #ffe7a4,
+    0 0 12px rgba(255, 206, 90, 0.42);
+  animation: rou-history-pop 280ms ease;
+}
+
+@keyframes rou-history-pop {
+  from {
+    transform: scale(0.82);
+  }
+  to {
+    transform: none;
+  }
 }
 
 /* Tisch-Sektion */
 
 .rou-table-section {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
@@ -366,6 +442,11 @@
 }
 
 .rou-status {
+  position: absolute;
+  top: 0.35rem;
+  left: 0.35rem;
+  right: 0.35rem;
+  z-index: 6;
   min-height: 0;
   padding: 0.45rem 0.85rem;
   font-size: 0.9rem;
@@ -375,6 +456,7 @@
   border: 2px solid var(--rou-panel-border);
   background: var(--rou-panel-bg);
   box-shadow: inset 0 4px 14px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
 }
 
 .rou-status:empty {
@@ -458,6 +540,7 @@
 }
 
 .rou-board-host {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -470,6 +553,7 @@
 /* ——— Footer: Chip-Tray + Actions ——— */
 
 .rou-footer {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
@@ -613,7 +697,8 @@
 .rou-chip-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem;
+  align-items: center;
+  gap: 0.48rem;
 }
 
 .rou-action-btn {
@@ -631,11 +716,63 @@
   cursor: pointer;
 }
 
-.rou-action-btn:disabled,
-.rou-chip-btn:disabled,
-.rou-spin-btn:disabled {
-  opacity: 0.42;
+.roulette-view .rou-action-icon {
+  --face: transparent;
+  --base: transparent;
+  width: 56px;
+  min-width: 56px;
+  height: 56px;
+  min-height: 56px;
+  margin-bottom: 0;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  transition: transform 120ms ease, filter 120ms ease;
+}
+
+.roulette-view .rou-action-face {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+}
+
+.roulette-view .rou-action-icon:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.roulette-view .rou-action-icon:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.roulette-view .rou-action-icon:focus-visible {
+  outline: 2px solid #ffe7a8;
+  outline-offset: 3px;
+}
+
+.roulette-view .rou-action-double {
+  --face: transparent;
+  --base: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.roulette-view .rou-action-btn:disabled,
+.roulette-view .rou-chip-btn:disabled {
+  opacity: 0.78;
   cursor: not-allowed;
+  filter: saturate(0.88);
+}
+
+.roulette-view .rou-action-icon:disabled {
+  opacity: 0.7;
+  filter: grayscale(0.9) brightness(0.78);
 }
 
 .rou-stake-info {
@@ -649,18 +786,38 @@
 }
 
 .rou-spin-btn {
-  --face: #ffc233;
-  --base: #b87400;
-  min-height: 52px;
+  --face: transparent;
+  --base: transparent;
+  width: 168px;
   min-width: 148px;
-  margin-bottom: var(--depth, 4px);
-  padding: 0 1.4rem;
-  border-radius: var(--radius, 14px);
-  font-family: var(--font, system-ui, sans-serif);
-  font-weight: 800;
-  font-size: 1.05rem;
-  letter-spacing: 0.04em;
-  color: #3a2200;
+  height: 58px;
+  min-height: 58px;
+  margin-bottom: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  box-shadow: none;
+  display: inline-grid;
+  place-items: center;
+}
+
+.roulette-view .rou-spin-face {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+}
+
+.roulette-view .rou-spin-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.roulette-view .rou-spin-btn:disabled {
+  opacity: 1;
+  cursor: not-allowed;
+  filter: grayscale(1) brightness(0.72);
 }
 
 .roulette-view[data-phase="betting"] .rou-spin-btn:not(:disabled) {
@@ -1195,6 +1352,58 @@
   overflow: hidden;
 }
 
+.rou-maestro-walker {
+  position: fixed;
+  left: 0;
+  top: 0;
+  height: 132px;
+  width: auto;
+  max-width: none;
+  transform: translate(-50%, -62%);
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.42));
+  pointer-events: none;
+  z-index: 2;
+}
+
+.rou-maestro-walker.is-facing-left {
+  transform: translate(-50%, -62%) scaleX(-1);
+}
+
+.rou-maestro-walker.is-walking {
+  animation: rou-maestro-step 280ms ease-in-out infinite;
+}
+
+.rou-maestro-walker.is-facing-left.is-walking {
+  animation-name: rou-maestro-step-left;
+}
+
+@keyframes rou-maestro-step {
+  0%,
+  100% {
+    transform: translate(-50%, -62%);
+  }
+  50% {
+    transform: translate(-50%, calc(-62% - 5px));
+  }
+}
+
+@keyframes rou-maestro-step-left {
+  0%,
+  100% {
+    transform: translate(-50%, -62%) scaleX(-1);
+  }
+  50% {
+    transform: translate(-50%, calc(-62% - 5px)) scaleX(-1);
+  }
+}
+
+.rou-chip-pile.is-raked,
+.rou-chip-stack.is-raked {
+  opacity: 0;
+  transform: scale(0.72);
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+
 .rou-chip-fly {
   position: fixed;
   left: 0;
@@ -1270,25 +1479,50 @@
   }
 
   .rou-wheel-host {
+    position: relative;
+    left: auto;
+    top: auto;
     width: min(78vw, 340px);
     height: min(78vw, 340px);
     max-height: none;
     aspect-ratio: auto;
     flex: 0 0 auto;
     margin-top: 0.15rem;
+    padding-right: 0;
+    justify-items: center;
+    transform: none;
     overflow: hidden;
   }
 
   .rou-maestro {
+    position: relative;
+    top: auto;
+    left: auto;
     justify-content: flex-start;
     max-width: 620px;
     margin-inline: auto;
-    padding-left: 1.6rem;
+    padding-left: 0.4rem;
+    pointer-events: auto;
   }
 
-  .rou-result-panel {
-    width: min(100%, 280px);
-    margin-top: 0.25rem;
+  .rou-history {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    transform: none;
+    margin: 0.35rem auto 0.2rem;
+  }
+
+  .rou-history-row {
+    flex-wrap: wrap;
+    justify-content: center;
+    border-radius: 18px;
+  }
+
+  .rou-history-slot {
+    width: 1.45rem;
+    height: 1.45rem;
+    font-size: 0.64rem;
   }
 }
 
@@ -1389,14 +1623,16 @@
 }
 
 @media (max-height: 860px) and (min-width: 861px) {
-  .rou-wheel-host {
-    margin-top: -4.2rem;
+  .rou-history-slot {
+    width: calc(1.5rem * var(--rou-stage-scale, 1));
+    height: calc(1.5rem * var(--rou-stage-scale, 1));
+    font-size: calc(0.64rem * var(--rou-stage-scale, 1));
   }
 }
 
 @media (max-height: 860px) {
   .rou-maestro-figure {
-    height: clamp(170px, 22vh, 220px);
+    height: calc(clamp(170px, 22vh, 220px) * var(--rou-stage-scale, 1));
   }
 
   .rou-maestro-bubble {
@@ -1432,7 +1668,7 @@
   }
 
   .rou-maestro-figure {
-    height: clamp(150px, 22vh, 220px);
+    height: calc(clamp(150px, 22vh, 220px) * var(--rou-stage-scale, 1));
   }
 }
 
@@ -1441,7 +1677,8 @@
   .rou-cell.is-winner,
   .rou-chip-btn.is-selected,
   .rou-chip-pile,
-  .rou-chip-stack {
+  .rou-chip-stack,
+  .rou-history-slot.is-latest {
     animation: none;
   }
 
@@ -1450,7 +1687,8 @@
   .rou-cell,
   .rou-spin-btn,
   .rou-maestro-figure,
-  .rou-maestro-bubble {
+  .rou-maestro-bubble,
+  .rou-collect-spinner {
     transition: none;
     animation: none;
   }

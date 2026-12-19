@@ -1,304 +1,330 @@
 /**
- * Fixed-timestep Roulette-Physik (Rad + Kugel).
+ * Rad- und Kugeldrehung.
  *
- * θ = 0 oben; θ > 0 gegen den Uhrzeigersinn.
- * Ergebnis kommt vom Server – Simulation visualisiert nur und endet exakt im Ziel-Pocket.
+ * Richtung und 3×-Gegenlauf stammen aus mativallej/casino-roulette-game:
+ *   wheel.Rotate(forward * speed * dt)
+ *   ball.Rotate(back * speed * 3 * dt)
  *
- * Integration: Semi-implizites Euler, DT = 1/120, Render-Interpolation.
+ * Die Vorlage setzt die Kugel danach direkt ins Pocket. Hier startet sie
+ * ganz außen, dreht mit abnehmender Geschwindigkeit nach innen und fällt
+ * anschließend in das Server-Pocket.
  */
 
-const DT = 1 / 120;
-const TAU = Math.PI * 2;
+import {
+  BALL_ALIGN_S,
+  BALL_DROP_LEAD,
+  BALL_DROP_S,
+  BALL_POCKET,
+  BALL_SETTLE_S,
+  BALL_SPEED_FACTOR,
+  BALL_SPIRAL_S,
+  BALL_TRACK,
+  DEFAULT_SPEED_DEG,
+  FIXED_DT,
+  SPIN_DURATION_S,
+  ballRadiusAt,
+  pocketLocalAngle,
+  pocketLocalRadius,
+  speedAt,
+  trackBallLocal,
+  trackRadius,
+} from "./unityWheel.js";
 
-function clamp(v, a, b) {
-  return v < a ? a : v > b ? b : v;
+const DEG = Math.PI / 180;
+
+function pocketAngleOf(options, result) {
+  const fn = options.pocketCenter || options.pocketAngle;
+  if (typeof fn === "function") return fn(result);
+  return pocketLocalAngle(result);
 }
 
-function lerp(a, b, t) {
-  return a + (b - a) * t;
-}
-
-function wrapDelta(a, b) {
-  let d = (b - a) % TAU;
-  if (d > Math.PI) d -= TAU;
-  if (d < -Math.PI) d += TAU;
+/** Wie weit `from` noch abnehmen muss, um `to` in Laufrichtung zu erreichen. */
+function forwardAmount(from, to) {
+  const tau = Math.PI * 2;
+  let d = (from - to) % tau;
+  if (d < 0) d += tau;
   return d;
 }
 
-/** Deterministische Variation aus Ergebnis + Salt (keine zweite Zufallszahl für den Gewinn). */
-function spinSeed(result, salt = 0) {
-  let h = (Math.imul(result + 1, 2654435761) ^ Math.imul(salt + 17, 1597334677)) >>> 0;
-  return () => {
-    h ^= h << 13;
-    h ^= h >>> 17;
-    h ^= h << 5;
-    return (h >>> 0) / 4294967296;
+function smooth(t) {
+  const u = Math.max(0, Math.min(1, t));
+  return u * u * (3 - 2 * u);
+}
+
+function poseOf(state) {
+  const pocket = state.pocketAngle;
+  const trackAngle = state.trackAngle;
+  const freeAngle = state.wheelAngle + state.ballLocalAngle + trackAngle;
+  const lockedAngle = state.wheelAngle + pocket;
+  const ballAngle = state.settled
+    ? lockedAngle
+    : Number.isFinite(state.ballAngle)
+      ? state.ballAngle
+      : freeAngle;
+  return {
+    wheelAngle: state.wheelAngle,
+    ballAngle,
+    ballLocalAngle: state.ballLocalAngle,
+    ballRadiusT: state.settled ? 0 : state.ballRadiusT,
+    ballRadius: state.settled ? state.pocketRadius ?? 0 : state.ballRadius,
+    ballScale: state.settled ? BALL_POCKET.worldScale : state.ballScale ?? BALL_TRACK.worldScale,
+    phase: state.settled ? "settle" : state.falling ? "falling" : state.spinning ? "track" : "idle",
+    wheelOmega: state.speed * DEG,
+    ballOmega: state.settled
+      ? state.speed * DEG
+      : (state.speed - state.speed * BALL_SPEED_FACTOR) * DEG,
+    settled: state.settled,
+    result: state.result,
+  };
+}
+
+/**
+ * Dauerlauf: Rad mit defaultSpeed, Kugel gegenläufig
+ * bzw. nach dem Fall fest im Pocket.
+ */
+export function createIdleChoreography(options = {}) {
+  const track = trackBallLocal();
+  const state = {
+    wheelAngle: options.wheelAngle ?? 0,
+    ballLocalAngle: options.ballLocalAngle ?? 0,
+    trackAngle: options.trackAngle ?? Math.atan2(track.y, track.x),
+    settled: Boolean(options.settled),
+    falling: false,
+    captureBlend: options.settled ? 1 : 0,
+    ballRadiusT: options.settled ? 0 : 1,
+    result: options.result ?? null,
+    pocketAngle:
+      options.pocketAngle ??
+      (options.result != null ? pocketLocalAngle(options.result) : 0),
+    speed: DEFAULT_SPEED_DEG,
+    spinning: false,
+  };
+
+  let raf = 0;
+  let last = 0;
+  let acc = 0;
+  let running = false;
+
+  function publish() {
+    options.onUpdate?.(poseOf(state));
+  }
+
+  function step(dt) {
+    const delta = state.speed * DEG * dt;
+    state.wheelAngle += delta;
+    if (!state.settled) state.ballLocalAngle -= delta * BALL_SPEED_FACTOR;
+  }
+
+  function frame(now) {
+    if (!running) return;
+    if (!last) last = now;
+    let dt = (now - last) / 1000;
+    last = now;
+    dt = Math.min(dt, 0.05);
+    acc += dt;
+    while (acc >= FIXED_DT) {
+      step(FIXED_DT);
+      acc -= FIXED_DT;
+    }
+    publish();
+    raf = requestAnimationFrame(frame);
+  }
+
+  return {
+    start() {
+      if (running) return;
+      running = true;
+      last = 0;
+      acc = 0;
+      publish();
+      raf = requestAnimationFrame(frame);
+    },
+    cancel() {
+      running = false;
+      cancelAnimationFrame(raf);
+      raf = 0;
+    },
+    getPose: () => poseOf(state),
   };
 }
 
 /**
  * @param {{
  *   result: number,
- *   pocketCenter: (n: number) => number,
+ *   pocketCenter?: (n: number) => number,
+ *   pocketAngle?: (n: number) => number,
  *   wheelStartAngle?: number,
  *   ballStartAngle?: number,
- *   durationHintMs?: number,
- *   onUpdate: (pose: {
- *     wheelAngle: number,
- *     ballAngle: number,
- *     ballRadiusT: number,
- *     phase: string,
- *     wheelOmega?: number,
- *     ballOmega?: number,
- *   }) => void,
+ *   ballLocalAngle?: number,
+ *   onUpdate: (pose: object) => void,
  *   onEvent?: (name: string, data?: object) => void,
  *   onDone?: () => void,
  * }} options
  */
 export function createSpinPhysics(options) {
-  const pocketCenter = options.pocketCenter(options.result);
-  const rand = spinSeed(options.result, Math.floor(performance.now()) % 10007);
+  const result = options.result;
+  const pocketAngle = pocketAngleOf(options, result);
+  const track = trackBallLocal();
+  const trackAngle = Math.atan2(track.y, track.x);
 
-  const wheelStart = options.wheelStartAngle ?? 0;
-  const ballStartIn = options.ballStartAngle;
+  const pocketRadius = pocketLocalRadius(result);
+  const startLocal =
+    options.ballLocalAngle ??
+    (options.ballStartAngle != null
+      ? options.ballStartAngle - (options.wheelStartAngle ?? 0) - trackAngle
+      : 0);
 
-  // Ziel: Gewinn-Pocket unter Marker; mehrere volle Umdrehungen
-  const wheelTurns = 6.2 + rand() * 1.6;
-  let wheelTarget = -pocketCenter + wheelTurns * TAU;
-  while (wheelTarget < wheelStart + 5.5 * TAU) wheelTarget += TAU;
+  const state = {
+    wheelAngle: options.wheelStartAngle ?? 0,
+    ballLocalAngle: startLocal,
+    ballAngle: (options.wheelStartAngle ?? 0) + startLocal + trackAngle,
+    trackAngle,
+    settled: false,
+    falling: false,
+    ballRadiusT: 1,
+    ballRadius: trackRadius(1),
+    ballScale: BALL_TRACK.worldScale,
+    pocketRadius,
+    result,
+    pocketAngle,
+    speed: DEFAULT_SPEED_DEG,
+    spinning: true,
+  };
 
-  // Anfangsgeschwindigkeiten (Rad CCW +, Kugel CW −)
-  const wheelOmega0 = 9.5 + rand() * 2.8; // rad/s
-  const ballOmega0 = -(14.5 + rand() * 3.5);
-
-  // Reibung / Trägheit
-  const wheelFriction = 0.42 + rand() * 0.12; // 1/s
-  const ballTrackFriction = 0.55 + rand() * 0.18;
-  const ballAirFriction = 0.75 + rand() * 0.2;
-
-  // Radien (ballRadiusT: 1 = Track, 0 = Pocket)
-  const R_TRACK = 0.975;
-  const R_LIP = 0.72;
-  const R_DEFLECT = 0.48;
-  const R_POCKET = 0.05;
-
-  // Deflektoren in Weltwinkel (feste Schalen-Positionen)
-  const deflectors = Array.from({ length: 8 }, (_, i) => (i / 8) * TAU + 0.11);
-
-  let wheelθ = wheelStart;
-  let wheelω = wheelOmega0;
-  let ballθ =
-    ballStartIn != null && Number.isFinite(ballStartIn)
-      ? ballStartIn
-      : wheelStart + pocketCenter + (8 + rand() * 4) * TAU;
-  let ballω = ballOmega0;
-  let ballR = R_TRACK;
-  let ballVr = 0;
-
-  /** @type {"track"|"falling"|"deflect"|"capture"|"settle"} */
-  let phase = "track";
   let simTime = 0;
-  let captureBlend = 0;
-  let settleT = 0;
-  let lastDeflectHit = -1;
-  let deflectCooldown = 0;
-
   let finished = false;
   let skipped = false;
   let raf = 0;
   let lastFrame = 0;
   let accumulator = 0;
-
-  // Vorheriger Zustand für Interpolation
-  let prev = snapshot();
-  let curr = snapshot();
-
-  function snapshot() {
-    return {
-      wheelθ,
-      ballθ,
-      ballR,
-      phase,
-      wheelω,
-      ballω,
-    };
-  }
+  let doneNotified = false;
+  let dropEmitted = false;
+  let freeLocal = startLocal;
+  let alignCorrection = 0;
+  let dropLocal = 0;
+  let dropRadius = trackRadius(ballRadiusAt(BALL_DROP_S));
+  let fallPrepared = false;
 
   function emit(name, data) {
     options.onEvent?.(name, data);
   }
 
+  function settleBall() {
+    state.settled = true;
+    state.falling = false;
+    state.ballRadiusT = 0;
+    state.ballRadius = pocketRadius;
+    state.ballScale = BALL_POCKET.worldScale;
+    state.ballLocalAngle = pocketAngle - trackAngle;
+    state.ballAngle = state.wheelAngle + pocketAngle;
+  }
+
+  function prepareAlignment() {
+    let t = 0;
+    let local = startLocal;
+    while (t + 1e-9 < BALL_DROP_S) {
+      t += FIXED_DT;
+      local -= speedAt(t) * DEG * FIXED_DT * BALL_SPEED_FACTOR;
+    }
+    const freeAtDrop = local + trackAngle;
+    const desiredAtDrop = pocketAngle + BALL_DROP_LEAD;
+    alignCorrection = forwardAmount(freeAtDrop, desiredAtDrop);
+  }
+
+  function prepareFall() {
+    if (fallPrepared) return;
+    fallPrepared = true;
+    dropLocal = state.ballLocalAngle + trackAngle;
+    dropRadius = trackRadius(ballRadiusAt(BALL_DROP_S));
+  }
+
+  function applyTrackPose() {
+    const local = state.ballLocalAngle + trackAngle;
+    state.ballAngle = state.wheelAngle + local;
+    state.ballRadiusT = ballRadiusAt(simTime);
+    state.ballRadius = trackRadius(state.ballRadiusT);
+    state.ballScale = BALL_TRACK.worldScale;
+  }
+
+  function applyFallPose() {
+    const span = Math.max(0.001, BALL_SETTLE_S - BALL_DROP_S);
+    const p = simTime + FIXED_DT * 0.5 >= BALL_SETTLE_S ? 1 : smooth((simTime - BALL_DROP_S) / span);
+    const local = dropLocal - BALL_DROP_LEAD * p;
+    state.ballLocalAngle = local - trackAngle;
+    state.ballAngle = state.wheelAngle + local;
+    state.ballRadius = dropRadius + (pocketRadius - dropRadius) * p;
+    state.ballRadiusT = ballRadiusAt(simTime);
+    state.ballScale =
+      BALL_TRACK.worldScale + (BALL_POCKET.worldScale - BALL_TRACK.worldScale) * p;
+  }
+
   function step(dt) {
     if (skipped) {
-      // Sofort Endzustand
-      wheelθ = wheelTarget;
-      wheelω = 0;
-      ballθ = wheelTarget + pocketCenter;
-      ballω = 0;
-      ballR = R_POCKET;
-      ballVr = 0;
-      phase = "settle";
-      settleT = 1;
+      simTime = SPIN_DURATION_S;
+      state.speed = DEFAULT_SPEED_DEG;
+      settleBall();
+      finished = true;
       return;
     }
 
     simTime += dt;
-    deflectCooldown = Math.max(0, deflectCooldown - dt);
+    state.speed = speedAt(simTime);
+    const delta = state.speed * DEG * dt;
+    state.wheelAngle += delta;
 
-    // --- Rad: Trägheit + Reibung, später weiches Lenken zum Ziel ---
-    const wheelRemain = wheelTarget - wheelθ;
-    if (phase === "settle" || settleT > 0) {
-      // Finales Einbremsen zum exakten Ziel
-      const k = 4.5;
-      wheelω = lerp(wheelω, wheelRemain * k, clamp(dt * 6, 0, 1));
-      wheelθ += wheelω * dt;
-      if (Math.abs(wheelTarget - wheelθ) < 0.002 && Math.abs(wheelω) < 0.05) {
-        wheelθ = wheelTarget;
-        wheelω = 0;
+    freeLocal -= delta * BALL_SPEED_FACTOR;
+    if (simTime < BALL_DROP_S) {
+      const alignU =
+        simTime <= BALL_ALIGN_S
+          ? 0
+          : smooth((simTime - BALL_ALIGN_S) / (BALL_DROP_S - BALL_ALIGN_S));
+      state.ballLocalAngle = freeLocal - alignCorrection * alignU;
+      state.falling = false;
+      applyTrackPose();
+    } else if (simTime < BALL_SETTLE_S) {
+      if (!fallPrepared) {
+        state.ballLocalAngle = freeLocal - alignCorrection;
+        prepareFall();
       }
+      state.falling = true;
+      applyFallPose();
+      emitOnceCapture();
     } else {
-      wheelω *= Math.exp(-wheelFriction * dt);
-      // Leichte Korrektur, damit wir das Ziel nicht verfehlen (weiche Führung)
-      const progress = 1 - Math.exp(-wheelFriction * simTime);
-      const guided = lerp(wheelStart, wheelTarget, Math.min(0.92, progress * 1.05));
-      const guidePull = (guided - wheelθ) * 0.35;
-      wheelω += guidePull * dt;
-      wheelθ += wheelω * dt;
+      settleBall();
     }
 
-    // --- Kugel ---
-    if (phase === "track") {
-      ballω *= Math.exp(-ballTrackFriction * dt);
-      // Mikro-Variation
-      ballω += Math.sin(simTime * 7.3 + ballθ) * 0.15 * dt;
-      ballθ += ballω * dt;
-      ballR = R_TRACK + Math.sin(simTime * 11) * 0.004;
-      ballVr = 0;
-
-      // Drop, wenn langsam genug oder genug Zeit
-      if (Math.abs(ballω) < 5.2 || simTime > 5.8 + rand() * 0.8) {
-        phase = "falling";
-        ballVr = -0.55 - rand() * 0.25;
-        emit("ballDropStart");
-      }
-    } else if (phase === "falling" || phase === "deflect") {
-      ballω *= Math.exp(-ballAirFriction * dt);
-      ballθ += ballω * dt;
-
-      // Nach innen fallen
-      ballVr += -1.8 * dt; // „Schwerkraft“ radial
-      ballVr *= Math.exp(-1.2 * dt);
-      ballR += ballVr * dt;
-
-      // Deflektor-Kollisionen
-      if (ballR < R_LIP && ballR > R_DEFLECT - 0.08 && deflectCooldown <= 0) {
-        let hit = -1;
-        let best = 0.12;
-        for (let i = 0; i < deflectors.length; i += 1) {
-          const d = Math.abs(wrapDelta(ballθ, deflectors[i]));
-          if (d < best) {
-            best = d;
-            hit = i;
-          }
-        }
-        if (hit >= 0 && hit !== lastDeflectHit) {
-          phase = "deflect";
-          lastDeflectHit = hit;
-          deflectCooldown = 0.09 + rand() * 0.05;
-          // Bounce: Winkelgeschwindigkeit und Radius stoßen
-          const sign = ballω >= 0 ? 1 : -1;
-          ballω += -sign * (2.8 + rand() * 3.2);
-          ballVr = Math.abs(ballVr) * (0.35 + rand() * 0.45) + 0.4 + rand() * 0.35;
-          ballR = Math.min(R_LIP + 0.05, ballR + 0.04 + rand() * 0.05);
-          emit("deflect", { index: hit });
-        }
-      }
-
-      if (ballR <= R_DEFLECT + 0.06) {
-        phase = "capture";
-        captureBlend = 0;
-        emit("ballCapture");
-      }
-      ballR = clamp(ballR, R_POCKET, R_TRACK);
-    } else if (phase === "capture" || phase === "settle") {
-      // Einfangen: Kugel → exakt wheelθ + pocketCenter (kontinuierlich, kein Sprung)
-      captureBlend = Math.min(1, captureBlend + dt * (0.9 + rand() * 0.15));
-      settleT = Math.min(1, settleT + dt * 0.75);
-
-      const delta = wheelθ + pocketCenter - ballθ;
-      const nearest = delta - Math.round(delta / TAU) * TAU;
-      const desired = ballθ + nearest;
-
-      const pull = lerp(1.2, 9.5, captureBlend * captureBlend);
-      ballω = lerp(ballω, (desired - ballθ) * pull + wheelω, clamp(dt * 5.5, 0, 1));
-      ballθ += ballω * dt;
-
-      // Radius: abklingende Bounces → Pocket
-      const bounce =
-        Math.sin(settleT * Math.PI * 4.5) * (1 - settleT) * (1 - settleT) * 0.075;
-      const rTarget = lerp(Math.max(ballR, 0.18), R_POCKET, easeOut(settleT));
-      ballR = clamp(rTarget + Math.abs(bounce) * (1 - captureBlend), R_POCKET, R_LIP);
-      ballVr = 0;
-
-      if (captureBlend > 0.5) phase = "settle";
-
-      if (
-        settleT >= 0.97 &&
-        Math.abs(nearest) < 0.035 &&
-        Math.abs(wheelTarget - wheelθ) < 0.05 &&
-        Math.abs(ballR - R_POCKET) < 0.045
-      ) {
-        wheelθ = wheelTarget;
-        wheelω = 0;
-        ballθ = wheelTarget + pocketCenter;
-        ballω = 0;
-        ballR = R_POCKET;
-        finished = true;
-      }
+    if (simTime >= BALL_SPIRAL_S && !dropEmitted) {
+      dropEmitted = true;
+      emit("ballDropStart");
     }
 
-    // Sicherheits-Timeout
-    if (simTime > 14) {
-      wheelθ = wheelTarget;
-      ballθ = wheelTarget + pocketCenter;
-      ballR = R_POCKET;
-      wheelω = 0;
-      ballω = 0;
-      phase = "settle";
+    if (simTime + 1e-9 >= SPIN_DURATION_S) {
+      state.speed = DEFAULT_SPEED_DEG;
+      settleBall();
       finished = true;
     }
   }
 
-  function easeOut(t) {
-    const u = clamp(t, 0, 1);
-    return 1 - (1 - u) ** 3;
+  let captureEmitted = false;
+  function emitOnceCapture() {
+    if (captureEmitted) return;
+    captureEmitted = true;
+    emit("ballCapture", { result });
   }
 
-  function publish(alpha) {
-    const a = clamp(alpha, 0, 1);
-    options.onUpdate({
-      wheelAngle: lerp(prev.wheelθ, curr.wheelθ, a),
-      ballAngle: lerp(prev.ballθ, curr.ballθ, a),
-      ballRadiusT: lerp(prev.ballR, curr.ballR, a),
-      phase: curr.phase,
-      wheelOmega: curr.wheelω,
-      ballOmega: curr.ballω,
-    });
+  prepareAlignment();
+
+  function publish() {
+    options.onUpdate(poseOf(state));
   }
 
-  let doneNotified = false;
   function finish() {
     finished = true;
     cancelAnimationFrame(raf);
     raf = 0;
-    options.onUpdate({
-      wheelAngle: wheelTarget,
-      ballAngle: wheelTarget + pocketCenter,
-      ballRadiusT: R_POCKET,
-      phase: "settle",
-      wheelOmega: 0,
-      ballOmega: 0,
-    });
+    settleBall();
+    state.speed = DEFAULT_SPEED_DEG;
+    publish();
     if (doneNotified) return;
     doneNotified = true;
     emit("settled");
@@ -309,23 +335,18 @@ export function createSpinPhysics(options) {
     if (!lastFrame) lastFrame = now;
     let frameDt = (now - lastFrame) / 1000;
     lastFrame = now;
-    // Clamp, damit Tab-Wechsel keinen Riesenschritt macht
     frameDt = Math.min(frameDt, 0.05);
     accumulator += frameDt;
 
     let steps = 0;
-    while (accumulator >= DT && steps < 10) {
-      prev = snapshot();
-      step(DT);
-      curr = snapshot();
-      accumulator -= DT;
+    while (accumulator >= FIXED_DT && steps < 8) {
+      step(FIXED_DT);
+      accumulator -= FIXED_DT;
       steps += 1;
       if (finished) break;
     }
 
-    const alpha = finished ? 1 : accumulator / DT;
-    publish(alpha);
-
+    publish();
     if (finished) {
       finish();
       return;
@@ -337,10 +358,24 @@ export function createSpinPhysics(options) {
     start() {
       finished = false;
       skipped = false;
+      doneNotified = false;
+      dropEmitted = false;
+      captureEmitted = false;
+      simTime = 0;
+      freeLocal = startLocal;
+      fallPrepared = false;
+      state.wheelAngle = options.wheelStartAngle ?? 0;
+      state.ballLocalAngle = startLocal;
+      state.settled = false;
+      state.falling = false;
+      state.ballRadiusT = 1;
+      state.ballRadius = trackRadius(1);
+      state.ballScale = BALL_TRACK.worldScale;
+      state.spinning = true;
+      applyTrackPose();
+      state.speed = DEFAULT_SPEED_DEG;
       lastFrame = 0;
       accumulator = 0;
-      prev = snapshot();
-      curr = snapshot();
       emit("spinStart");
       raf = requestAnimationFrame(frame);
     },
@@ -348,7 +383,6 @@ export function createSpinPhysics(options) {
       if (doneNotified) return;
       skipped = true;
       finished = true;
-      // Nächsten Frame erzwingen, falls wir mitten im Warten sind
       if (!raf) raf = requestAnimationFrame(frame);
     },
     cancel() {
@@ -356,16 +390,21 @@ export function createSpinPhysics(options) {
       cancelAnimationFrame(raf);
       raf = 0;
     },
-    getFinalPose: () => ({
-      wheelAngle: wheelTarget,
-      ballAngle: wheelTarget + pocketCenter,
-      ballRadiusT: R_POCKET,
-      phase: "settle",
-    }),
+    getFinalPose: () =>
+      poseOf({
+        ...state,
+        settled: true,
+        falling: false,
+        ballRadiusT: 0,
+        ballRadius: pocketRadius,
+        ballScale: BALL_POCKET.worldScale,
+        ballLocalAngle: pocketAngle - trackAngle,
+        speed: DEFAULT_SPEED_DEG,
+        spinning: false,
+      }),
   };
 }
 
-/** Kompatibilität: gleicher Einstieg wie frühere Choreografie. */
 export function createSpinChoreography(options) {
   return createSpinPhysics({
     ...options,
@@ -374,11 +413,15 @@ export function createSpinChoreography(options) {
 }
 
 export function idlePoseForResult(pocketCenter, wheelTurnsOffset = 0) {
-  const wheelAngle = -pocketCenter + wheelTurnsOffset * TAU;
+  const pocket =
+    typeof pocketCenter === "function" ? pocketCenter(0) : Number(pocketCenter) || 0;
+  const wheelAngle = wheelTurnsOffset * Math.PI * 2;
   return {
     wheelAngle,
-    ballAngle: wheelAngle + pocketCenter,
-    ballRadiusT: 0.05,
+    ballAngle: wheelAngle + pocket,
+    ballLocalAngle: 0,
+    ballRadiusT: 0,
     phase: "idle",
+    settled: true,
   };
 }

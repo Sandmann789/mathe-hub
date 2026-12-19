@@ -18,6 +18,7 @@ import {
 } from "./api.js";
 import { applyRouletteTheme, describeNumber } from "./theme.js";
 import {
+  ASSET_BASE,
   loadAssetManifest,
   resolveAsset,
   createFeltPlaceholderDataUrl,
@@ -25,11 +26,25 @@ import {
 import { createChipController } from "./chips.js";
 import { createRouletteBoard } from "./board.js";
 import { createWheel2d } from "./wheel2d.js";
-import { createSpinChoreography, idlePoseForResult } from "./choreography.js";
+import {
+  createIdleChoreography,
+  createSpinChoreography,
+  idlePoseForResult,
+} from "./choreography.js";
 import { flyChipToTarget } from "./chipFlight.js";
 import { createCroupier, outcomePose } from "./croupier.js";
 
 const GAME_ID = "roulette";
+const HISTORY_LIMIT = 20;
+
+/** Neueste Zahl steht vorn links, die älteste hinten rechts. */
+function historySlots(rounds) {
+  const newestFirst = rounds.slice().reverse();
+  const slots = Array(HISTORY_LIMIT).fill(null);
+  const start = HISTORY_LIMIT - newestFirst.length;
+  for (let i = 0; i < newestFirst.length; i += 1) slots[start + i] = newestFirst[i];
+  return slots;
+}
 
 /** @typedef {"idle"|"betting"|"spinning"|"result"} GamePhase */
 
@@ -81,21 +96,32 @@ export function createRouletteView() {
 
   // --- Croupier oben, Rad darunter ---
   const wheelHost = createNode("div", "rou-wheel-host");
-  const skipBtn = createNode("button", "rou-skip-btn layered layered-button", "Überspringen");
-  skipBtn.type = "button";
-  skipBtn.hidden = true;
+  const collectNote = createNode("div", "rou-collect-note");
+  collectNote.hidden = true;
+  collectNote.setAttribute("role", "status");
+  const collectSpinner = createNode("span", "rou-collect-spinner");
+  collectSpinner.setAttribute("aria-hidden", "true");
+  const collectLabel = createNode("span", "rou-collect-label", "Die Chips wandern zurück.");
+  collectNote.append(collectSpinner, collectLabel);
 
-  const resultPanel = createNode("aside", "rou-result-panel");
-  resultPanel.setAttribute("aria-live", "polite");
-  const resultLabel = createNode("div", "rou-result-label", "Letzte Zahl");
-  const resultNumber = createNode("div", "rou-result-number", "–");
-  const resultMeta = createNode("div", "rou-result-meta", "Noch keine Runde");
-  resultPanel.append(resultLabel, resultNumber, resultMeta);
+  const historyPanel = createNode("aside", "rou-history");
+  historyPanel.setAttribute("aria-live", "polite");
+  historyPanel.setAttribute("aria-label", "Letzte Runden");
+  const historyCaption = createNode("div", "rou-history-caption", "Letzte Runden");
+  const historyRow = createNode("div", "rou-history-row");
+  const historySlotsEls = [];
+  for (let i = 0; i < HISTORY_LIMIT; i += 1) {
+    const slot = createNode("div", "rou-history-slot");
+    slot.setAttribute("aria-hidden", "true");
+    historyRow.append(slot);
+    historySlotsEls.push(slot);
+  }
+  historyPanel.append(historyCaption, historyRow);
 
   const croupier = createCroupier();
 
   const wheelSection = createNode("div", "rou-wheel-section");
-  wheelSection.append(croupier.root, wheelHost, resultPanel, skipBtn);
+  wheelSection.append(croupier.root, wheelHost, historyPanel);
 
   // --- Status / Banner ---
   const status = createNode("div", "rou-status", "");
@@ -112,12 +138,18 @@ export function createRouletteView() {
   const chipTraySlot = createNode("div", "rou-chip-tray-slot");
   const actionsRow = createNode("div", "rou-actions-row");
   const stakeInfo = createNode("div", "rou-stake-info", "Noch kein Einsatz");
-  const spinBtn = createNode("button", "rou-spin-btn layered layered-button", "DREHEN");
+  const spinBtn = createNode("button", "rou-spin-btn layered layered-button");
   spinBtn.type = "button";
   spinBtn.disabled = true;
+  spinBtn.setAttribute("aria-label", "Drehen");
+  const spinFace = createNode("img", "rou-spin-face");
+  spinFace.alt = "";
+  spinFace.draggable = false;
+  spinFace.src = `${ASSET_BASE}ui/btn-spin.webp`;
+  spinBtn.append(spinFace);
 
   const footer = createNode("footer", "rou-footer");
-  footer.append(chipTraySlot, actionsRow);
+  footer.append(collectNote, chipTraySlot, actionsRow);
 
   const tableSection = createNode("div", "rou-table-section");
   tableSection.append(status, winBanner, boardHost, footer);
@@ -135,10 +167,14 @@ export function createRouletteView() {
   let board = null;
   let wheel = null;
   let choreography = null;
+  let idleMotion = null;
   let displayedBalance = getPlayer().currencies.coins ?? 0;
   let pendingWallet = null;
   /** @type {number|null} */
   let authoritativeResult = null;
+  /** @type {number[]} */
+  const recentRounds = [];
+  let alignFrame = 0;
 
   const unsubPlayer = subscribe((player) => {
     if (phase === "spinning" || pendingWallet) return;
@@ -153,19 +189,97 @@ export function createRouletteView() {
     chips?.setDisabled(locked);
     board?.setDisabled(locked);
     spinBtn.disabled = locked || (chips?.totalStake() ?? 0) <= 0;
-    skipBtn.hidden = !locked;
   }
 
   function setStatus(text) {
     status.textContent = text || "";
   }
 
-  function showResult(n, { banner = false, win = null, net = 0, payout = 0 } = {}) {
+  function renderHistory() {
+    const slots = historySlots(recentRounds);
+    const latestIndex = recentRounds.length ? HISTORY_LIMIT - recentRounds.length : -1;
+    slots.forEach((n, index) => {
+      const slot = historySlotsEls[index];
+      slot.classList.toggle("is-filled", n != null);
+      slot.classList.toggle("is-latest", index === latestIndex);
+      if (n == null) {
+        slot.textContent = "";
+        delete slot.dataset.color;
+        slot.removeAttribute("title");
+        return;
+      }
+      const info = describeNumber(n);
+      slot.textContent = String(n);
+      slot.dataset.color = info.color;
+      slot.title = `${n} · ${info.colorLabel}`;
+    });
+    historyPanel.dataset.count = String(recentRounds.length);
+  }
+
+  function rememberRound(n) {
+    recentRounds.push(n);
+    if (recentRounds.length > HISTORY_LIMIT) recentRounds.shift();
+    renderHistory();
+  }
+
+  function baseMaestroHeight() {
+    const height = window.innerHeight;
+    const width = window.innerWidth;
+    if (width <= 560) return 160;
+    if (height <= 860) return Math.min(220, Math.max(150, height * 0.22));
+    return Math.min(340, Math.max(240, height * 0.3));
+  }
+
+  function alignWheel() {
+    alignFrame = 0;
+    if (window.matchMedia("(max-width: 860px)").matches) {
+      wheelSection.style.removeProperty("--rou-stage-scale");
+      wheelHost.style.width = "";
+      wheelHost.style.height = "";
+      wheelHost.style.transform = "";
+      historyPanel.style.transform = "";
+      historyPanel.style.bottom = "";
+      return;
+    }
+    const boardRect = boardHost.getBoundingClientRect();
+    const sectionRect = wheelSection.getBoundingClientRect();
+    if (boardRect.height < 80 || sectionRect.height < 80) return;
+    const comfortable = Math.max(
+      240,
+      Math.min(Math.round(boardRect.height), Math.round(sectionRect.height - 96)),
+    );
+    // Auf dem breiten Tisch sitzt die Radkante etwa 0,62 Maestro-Höhen vom linken Rand.
+    const maestroBase = baseMaestroHeight();
+    const clearance = maestroBase * 0.62;
+    const fitScale = sectionRect.width / (comfortable + clearance * 2);
+    const widthScale = (sectionRect.width - 28) / comfortable;
+    const scale = Math.min(1, Math.max(0.42, fitScale), Math.max(0.42, widthScale));
+    wheelSection.style.setProperty("--rou-stage-scale", scale.toFixed(4));
+    const size = Math.max(180, Math.round(comfortable * scale));
+    wheelHost.style.width = `${size}px`;
+    wheelHost.style.height = `${size}px`;
+    wheelHost.style.transform = "translate(-50%, -50%)";
+    wheel?.resize?.();
+    const canvas = wheelHost.querySelector("canvas");
+    if (!canvas) return;
+    const canvasRect = canvas.getBoundingClientRect();
+    const targetCy = boardRect.top + boardRect.height / 2;
+    const dy = targetCy - (canvasRect.top + canvasRect.height / 2);
+    const targetCx = sectionRect.left + sectionRect.width / 2;
+    const dx = targetCx - (canvasRect.left + canvasRect.width / 2);
+    wheelHost.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+    historyPanel.style.transform = `translateX(calc(-50% + ${dx}px))`;
+    historyPanel.style.bottom = "";
+  }
+
+  function scheduleAlign() {
+    if (alignFrame) return;
+    alignFrame = requestAnimationFrame(() => alignWheel());
+  }
+
+  function showResult(n, { banner = false, win = null, net = 0, payout = 0, record = false } = {}) {
     authoritativeResult = n;
-    const info = describeNumber(n);
-    resultNumber.textContent = String(n);
-    resultNumber.dataset.color = info.color;
-    resultMeta.textContent = `${info.colorLabel} · ${info.parity} · ${info.range}`;
+    if (record) rememberRound(n);
     wheel?.setHighlight?.(n);
     board?.setWinningNumber?.(n);
 
@@ -219,23 +333,159 @@ export function createRouletteView() {
     });
   }
 
+  function stopIdleMotion() {
+    idleMotion?.cancel?.();
+    idleMotion = null;
+  }
+
+  function startIdleMotion() {
+    stopIdleMotion();
+    if (!wheel) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return;
+    const pose = wheel.getPose?.() ?? {};
+    idleMotion = createIdleChoreography({
+      wheelAngle: pose.wheelAngle ?? 0,
+      ballLocalAngle: pose.ballLocalAngle ?? 0,
+      settled: Boolean(pose.settled),
+      result: pose.result ?? authoritativeResult,
+      pocketAngle:
+        pose.result != null || authoritativeResult != null
+          ? wheel.pocketCenter(pose.result ?? authoritativeResult)
+          : 0,
+      onUpdate: (next) => wheel.setPose(next),
+    });
+    idleMotion.start();
+  }
+
+  function easeInOut(t) {
+    return t < 0.5 ? 2 * t * t : 1 - ((-2 * t + 2) ** 2) / 2;
+  }
+
+  function chipSweepStops() {
+    const chipsOnBoard = [...boardHost.querySelectorAll(".rou-chip-pile")];
+    const points = chipsOnBoard.map((el) => {
+      const rect = el.getBoundingClientRect();
+      return { el, x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    });
+    points.sort((a, b) => a.y - b.y || a.x - b.x);
+    const rows = [];
+    for (const point of points) {
+      const row = rows.find((entry) => Math.abs(entry.y - point.y) < 34);
+      if (row) row.points.push(point);
+      else rows.push({ y: point.y, points: [point] });
+    }
+    const stops = [];
+    rows.forEach((row, index) => {
+      row.points.sort((a, b) => a.x - b.x);
+      if (index % 2 === 1) row.points.reverse();
+      stops.push(...row.points);
+    });
+    return stops;
+  }
+
+  function moveWalker(walker, from, to) {
+    const distance = Math.hypot(to.x - from.x, to.y - from.y);
+    const duration = Math.max(220, Math.min(520, distance * 0.82));
+    const faceLeft = to.x < from.x - 2;
+    const fromH = from.h;
+    const toH = to.h;
+    walker.classList.toggle("is-facing-left", faceLeft);
+    walker.classList.add("is-walking");
+    return new Promise((resolve) => {
+      const start = performance.now();
+      function frame(now) {
+        const t = Math.min(1, (now - start) / duration);
+        const e = easeInOut(t);
+        const x = from.x + (to.x - from.x) * e;
+        const y = from.y + (to.y - from.y) * e;
+        const h = fromH + (toH - fromH) * e;
+        walker.style.left = `${x}px`;
+        walker.style.top = `${y}px`;
+        walker.style.height = `${h}px`;
+        if (t < 1) requestAnimationFrame(frame);
+        else {
+          walker.classList.remove("is-walking");
+          resolve({ x: to.x, y: to.y, h: to.h });
+        }
+      }
+      requestAnimationFrame(frame);
+    });
+  }
+
+  async function sweepBoardChips() {
+    const stops = chipSweepStops();
+    const homeFigure = croupier.root.querySelector(".rou-maestro-figure");
+    const homeRect = homeFigure?.getBoundingClientRect();
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    if (!stops.length || !homeRect || reduceMotion) {
+      await sleep(reduceMotion ? 180 : 420);
+      return;
+    }
+
+    const walker = createNode("img", "rou-maestro-walker");
+    walker.alt = "";
+    walker.draggable = false;
+    walker.src = homeFigure?.src || croupier.figureSrc();
+    walker.style.height = `${homeRect.height}px`;
+    flyLayer.append(walker);
+    if (typeof walker.decode === "function") {
+      try {
+        await walker.decode();
+      } catch {
+        /* Die Figur bleibt trotzdem sichtbar. */
+      }
+    }
+    const liveRect = homeFigure.getBoundingClientRect();
+    const home = {
+      x: liveRect.left + liveRect.width / 2,
+      y: liveRect.top + liveRect.height * 0.62,
+      h: liveRect.height,
+    };
+    const tableHeight = Math.min(home.h, Math.max(124, Math.round(home.h * 0.5)));
+    walker.style.height = `${home.h}px`;
+    walker.style.left = `${home.x}px`;
+    walker.style.top = `${home.y}px`;
+    croupier.root.classList.add("is-collecting");
+
+    let cursor = home;
+    const entry = {
+      x: stops[0].x,
+      y: stops[0].y,
+      h: tableHeight,
+    };
+    cursor = await moveWalker(walker, cursor, entry);
+    for (const stop of stops) {
+      const target = { x: stop.x, y: stop.y, h: tableHeight };
+      if (Math.hypot(stop.x - cursor.x, stop.y - cursor.y) > 8) {
+        cursor = await moveWalker(walker, cursor, target);
+      }
+      stop.el.classList.add("is-raked");
+      await sleep(150);
+      stop.el.remove();
+    }
+    await moveWalker(walker, cursor, home);
+    walker.remove();
+    croupier.root.classList.remove("is-collecting");
+  }
+
   async function initWheel() {
+    stopIdleMotion();
     if (wheel?.destroy) wheel.destroy();
     wheel = null;
     wheelHost.replaceChildren();
     const assets = config?._assets;
-    // Kein Center-/Cone-Asset: Texturen sind asymmetrisch (weiß/grau) und wirken schief.
-    // Die Spindel wird rein prozedural, konzentrisch gezeichnet.
-    const woodUrl = assets
-      ? await resolveAsset([assets.wheel?.wood, assets.textures?.mahogany, "wheel/wheel_wood.webp"])
-      : null;
+    const [bowl, numbers, turret, ball] = await Promise.all([
+      resolveAsset([assets?.wheel?.unityBowl, "wheel/unity/bowl.png"]),
+      resolveAsset([assets?.wheel?.unityNumbers, "wheel/unity/numbers.png"]),
+      resolveAsset([assets?.wheel?.unityTurret, "wheel/unity/turret.png"]),
+      resolveAsset([assets?.ball?.unity, "ball/unity_ball.png"]),
+    ]);
     wheel = createWheel2d(wheelHost, {
       wheelOrder: config?.wheelOrder,
-      woodTextureUrl: woodUrl,
+      sprites: { bowl, numbers, turret, ball },
     });
+    startIdleMotion();
   }
-
-  skipBtn.addEventListener("click", () => choreography?.skip());
 
   async function boot() {
     setStatus("Tisch wird vorbereitet …");
@@ -297,6 +547,7 @@ export function createRouletteView() {
             idlePoseForResult(wheel.pocketCenter(last.result));
           wheel.setPose(pose);
           showResult(last.result);
+          startIdleMotion();
           if (last.wallet) {
             applySession({ user: { username: getPlayer().name }, wallet: last.wallet });
             displayedBalance = last.wallet.coins ?? displayedBalance;
@@ -310,6 +561,7 @@ export function createRouletteView() {
       setStatus("");
       setPhase("idle");
       updateStakeInfo();
+      scheduleAlign();
     } catch (error) {
       setStatus(error.message || "Roulette konnte nicht geladen werden.");
       spinBtn.disabled = true;
@@ -337,7 +589,7 @@ export function createRouletteView() {
     winBannerText.textContent = "";
     board.clearWinningNumber();
     wheel.setHighlight(null);
-    setStatus("Runde wird abgerechnet …");
+    setStatus("");
 
     displayedBalance = balance - stake;
     balanceValue.textContent = formatAmount(displayedBalance);
@@ -377,11 +629,13 @@ export function createRouletteView() {
     croupier.spinning();
 
     wheel.setAnimating?.(true);
+    stopIdleMotion();
     try {
       await new Promise((resolve) => {
         const startPose = wheel.getPose?.() ?? {
           wheelAngle: wheel.getWheelAngle?.() ?? 0,
           ballAngle: wheel.getBallAngle?.() ?? 0,
+          ballLocalAngle: wheel.getBallLocalAngle?.() ?? 0,
         };
         choreography = createSpinChoreography({
           result: authoritativeResult,
@@ -389,7 +643,8 @@ export function createRouletteView() {
           durationMs,
           wheelStartAngle: startPose.wheelAngle,
           ballStartAngle: startPose.ballAngle,
-          onUpdate: (pose) => wheel.setPose(pose),
+          ballLocalAngle: startPose.ballLocalAngle,
+          onUpdate: (pose) => wheel.setPose({ ...pose, result: authoritativeResult }),
           onDone: resolve,
         });
         choreography.start();
@@ -397,12 +652,18 @@ export function createRouletteView() {
     } finally {
       wheel.setAnimating?.(false);
       choreography = null;
-      skipBtn.hidden = true;
+      startIdleMotion();
     }
 
     const net = round.totalPayout - round.totalStake;
     const won = round.totalPayout > 0;
-    showResult(authoritativeResult, { banner: true, win: won, net, payout: round.totalPayout });
+    showResult(authoritativeResult, {
+      banner: true,
+      win: won,
+      net,
+      payout: round.totalPayout,
+      record: true,
+    });
 
     const targetCoins = pendingWallet?.coins ?? displayedBalance;
     await animateCount(balanceValue, displayedBalance, targetCoins, 750);
@@ -425,28 +686,46 @@ export function createRouletteView() {
     await sleep(2400);
 
     croupier.collect();
-    chips.resetBets();
-    refreshBoardStacks();
-    board.clearWinningNumber();
-    await sleep(1700);
-
-    setPhase("result");
-    updateStakeInfo();
-    croupier.ready();
+    collectNote.hidden = false;
+    const boardBox = boardHost.getBoundingClientRect();
+    const footerBox = footer.getBoundingClientRect();
+    collectNote.style.top = `${Math.round(boardBox.bottom - footerBox.top + 4)}px`;
+    collectNote.style.bottom = "auto";
+    try {
+      await sweepBoardChips();
+      chips.resetBets();
+      refreshBoardStacks();
+      board.clearWinningNumber();
+      setPhase("result");
+      updateStakeInfo();
+      croupier.ready();
+    } finally {
+      collectNote.hidden = true;
+    }
   }
 
   spinBtn.addEventListener("click", () => {
     void runSpin();
   });
 
+  renderHistory();
+  const layoutObserver = new ResizeObserver(() => scheduleAlign());
+  layoutObserver.observe(wheelSection);
+  layoutObserver.observe(boardHost);
+  window.addEventListener("resize", scheduleAlign);
+
   void boot();
 
   const observer = new MutationObserver(() => {
     if (!document.body.contains(view)) {
       observer.disconnect();
+      layoutObserver.disconnect();
+      window.removeEventListener("resize", scheduleAlign);
+      if (alignFrame) cancelAnimationFrame(alignFrame);
       unsubPlayer();
       wheel?.destroy?.();
       choreography?.cancel?.();
+      stopIdleMotion();
       croupier.destroy();
     }
   });

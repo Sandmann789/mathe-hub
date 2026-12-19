@@ -33,12 +33,14 @@ const t1 = performance.now();
 await new Promise((resolve) => {
   const spin = createSpinChoreography({
     result: 17,
+    pocketCenter: (n) => (n / 37) * Math.PI * 2,
     pocketAngle: (n) => (n / 37) * Math.PI * 2,
     durationMs: 100,
     onUpdate: (pose) => poses.push(pose),
     onDone: resolve,
   });
   spin.start();
+  spin.skip();
 });
 console.log(`choreography 100ms Lauf: ${ms(t1)} ms, Frames≈${poses.length}`);
 

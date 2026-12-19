@@ -1,6 +1,7 @@
 import { createNode } from "../../core/dom.js";
 import { formatAmount } from "../../core/format.js";
 import {
+  ASSET_BASE,
   createChipPlaceholderDataUrl,
   resolveChipTexture,
 } from "./assets.js";
@@ -36,6 +37,19 @@ export function createChipController(options = {}) {
   const listeners = new Set();
 
   if (typeof options.onChange === "function") listeners.add(options.onChange);
+
+  function actionButton(label, assetName) {
+    const btn = createNode("button", "rou-action-btn rou-action-icon layered layered-button");
+    btn.type = "button";
+    btn.title = label;
+    btn.setAttribute("aria-label", label);
+    const face = createNode("img", "rou-action-face");
+    face.alt = "";
+    face.draggable = false;
+    face.src = `${ASSET_BASE}ui/${assetName}`;
+    btn.append(face);
+    return btn;
+  }
 
   function cloneBets(source = bets) {
     return new Map([...source.entries()].map(([k, v]) => [k, { ...v, numbers: [...v.numbers] }]));
@@ -209,10 +223,11 @@ export function createChipController(options = {}) {
   }
 
   const actions = createNode("div", "rou-chip-actions");
-  const undoBtn = createNode("button", "rou-action-btn layered layered-button", "Rückgängig");
-  const clearBtn = createNode("button", "rou-action-btn layered layered-button", "Alles löschen");
-  const rebetBtn = createNode("button", "rou-action-btn layered layered-button", "Wie zuvor");
-  const doubleBtn = createNode("button", "rou-action-btn layered layered-button", "Verdoppeln");
+  const undoBtn = actionButton("Rückgängig", "btn-undo.webp");
+  const clearBtn = actionButton("Alles löschen", "btn-clear.webp");
+  const rebetBtn = actionButton("Wie zuvor", "btn-rebet.webp");
+  const doubleBtn = actionButton("Verdoppeln", "btn-double.webp");
+  doubleBtn.classList.add("rou-action-double");
   for (const btn of [undoBtn, clearBtn, rebetBtn, doubleBtn]) btn.type = "button";
   undoBtn.addEventListener("click", () => undo());
   clearBtn.addEventListener("click", () => clear());

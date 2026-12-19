@@ -43,9 +43,13 @@ const DEFAULT_MANIFEST = {
     metal: "wheel/wheel_metal.webp",
     center: "wheel/wheel_center.webp",
     coneHub: "wheel/wheel_center.webp",
+    unityBowl: "wheel/unity/bowl.png",
+    unityNumbers: "wheel/unity/numbers.png",
+    unityTurret: "wheel/unity/turret.png",
   },
   ball: {
     equirect: "ball/ball.webp",
+    unity: "ball/unity_ball.png",
   },
   croupier: {
     idle: "croupier/idle.webp",
@@ -73,6 +77,11 @@ const DEFAULT_MANIFEST = {
     bannerWin: "ui/banner_win.webp",
     sparkle: "ui/sparkle.webp",
     coin: "ui/coin.webp",
+    btnUndo: "ui/btn-undo.webp",
+    btnClear: "ui/btn-clear.webp",
+    btnRebet: "ui/btn-rebet.webp",
+    btnDouble: "ui/btn-double.webp",
+    btnSpin: "ui/btn-spin.webp",
   },
   models: {
     wheel: "models/wheel.glb",

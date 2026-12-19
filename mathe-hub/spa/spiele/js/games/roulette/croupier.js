@@ -261,6 +261,7 @@ export function createCroupier() {
   }
 
   figureBtn.addEventListener("click", () => {
+    if (scene === "collect") return;
     const now = Date.now();
     if (now - lastClickAt < 1800) return;
     lastClickAt = now;
@@ -275,6 +276,9 @@ export function createCroupier() {
 
   return {
     root,
+    figureSrc() {
+      return figure.currentSrc || figure.src;
+    },
     setManifest(manifest) {
       hash = manifest?.contentHash || "";
       preloaded.clear();
@@ -315,9 +319,11 @@ export function createCroupier() {
     collect() {
       clearTimers();
       scene = "collect";
-      applyPose("rake", true);
+      applyPose("rake", false);
+      bubble.hidden = true;
     },
     ready() {
+      bubble.hidden = false;
       enter("idle");
     },
     destroy() {

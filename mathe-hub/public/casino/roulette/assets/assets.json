@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "contentHash": "croupier-maestro-1",
+  "contentHash": "unity-wheel-1",
   "note": "Importierte Kunst via scripts/import-roulette-art.mjs – nicht mit generate:roulette-placeholders überschreiben.",
   "textures": {
     "felt": "textures/felt.webp",
@@ -28,10 +28,14 @@
     "wood": "wheel/wheel_wood.webp",
     "metal": "wheel/wheel_metal.webp",
     "center": "wheel/wheel_center.webp",
-    "coneHub": "wheel/wheel_center.webp"
+    "coneHub": "wheel/wheel_center.webp",
+    "unityBowl": "wheel/unity/bowl.png",
+    "unityNumbers": "wheel/unity/numbers.png",
+    "unityTurret": "wheel/unity/turret.png"
   },
   "ball": {
-    "equirect": "ball/ball.webp"
+    "equirect": "ball/ball.webp",
+    "unity": "ball/unity_ball.png"
   },
   "croupier": {
     "idle": "croupier/idle.webp",
@@ -58,7 +62,12 @@
     "panelFrame": "ui/panel_frame.webp",
     "bannerWin": "ui/banner_win.webp",
     "sparkle": "ui/sparkle.webp",
-    "coin": "ui/coin.webp"
+    "coin": "ui/coin.webp",
+    "btnUndo": "ui/btn-undo.webp",
+    "btnClear": "ui/btn-clear.webp",
+    "btnRebet": "ui/btn-rebet.webp",
+    "btnDouble": "ui/btn-double.webp",
+    "btnSpin": "ui/btn-spin.webp"
   },
   "models": {
     "wheel": "models/wheel.glb"
