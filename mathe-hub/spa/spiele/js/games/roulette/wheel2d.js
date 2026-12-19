@@ -95,6 +95,102 @@ function tintedBowl(img) {
   return canvas;
 }
 
+function rgbToHsl(r, g, b) {
+  r /= 255;
+  g /= 255;
+  b /= 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const light = (max + min) / 2;
+  if (max === min) return [0, 0, light];
+  const delta = max - min;
+  const sat = light > 0.5 ? delta / (2 - max - min) : delta / (max + min);
+  let hue = 0;
+  if (max === r) hue = ((g - b) / delta + (g < b ? 6 : 0)) / 6;
+  else if (max === g) hue = ((b - r) / delta + 2) / 6;
+  else hue = ((r - g) / delta + 4) / 6;
+  return [hue * 360, sat, light];
+}
+
+function hueToRgb(p, q, t) {
+  if (t < 0) t += 1;
+  if (t > 1) t -= 1;
+  if (t < 1 / 6) return p + (q - p) * 6 * t;
+  if (t < 1 / 2) return q;
+  if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+  return p;
+}
+
+function hslToRgb(h, s, l) {
+  h = ((h % 360) + 360) % 360 / 360;
+  if (s <= 0) {
+    const v = Math.max(0, Math.min(255, Math.round(l * 255)));
+    return [v, v, v];
+  }
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+  const p = 2 * l - q;
+  return [
+    Math.max(0, Math.min(255, Math.round(hueToRgb(p, q, h + 1 / 3) * 255))),
+    Math.max(0, Math.min(255, Math.round(hueToRgb(p, q, h) * 255))),
+    Math.max(0, Math.min(255, Math.round(hueToRgb(p, q, h - 1 / 3) * 255))),
+  ];
+}
+
+/** Nur die Farben Richtung Cartoon, Form und Schattierung bleiben. */
+function cartoonPixel(r, g, b, a) {
+  if (a === 0) return [r, g, b, a];
+  let [h, s, l] = rgbToHsl(r, g, b);
+  if (l < 0.08) return [r, g, b, a];
+  if (s < 0.14) {
+    if (l > 0.62) {
+      l = Math.min(0.96, l * 1.03 + 0.02);
+      return [...hslToRgb(0, 0, l), a];
+    }
+    return [r, g, b, a];
+  }
+  if (h < 16 || h >= 345) {
+    h = 354;
+    s = Math.min(1, Math.max(s, 0.72) * 1.05);
+    l = Math.min(0.58, l * 1.04 + 0.03);
+  } else if (h >= 68 && h <= 165) {
+    h = 132;
+    s = Math.min(1, Math.max(s, 0.55) * 1.08);
+    l = Math.min(0.52, l * 1.1 + 0.04);
+  } else if (h >= 36 && h <= 62 && l >= 0.46) {
+    h = 43;
+    s = Math.min(1, Math.max(s, 0.62) * 1.06);
+    l = Math.min(0.74, l * 1.06 + 0.03);
+  } else if (h >= 10 && h <= 40) {
+    h = 26;
+    s = Math.min(1, Math.max(s, 0.55) * 1.08);
+    l = Math.min(0.58, l * 1.04 + 0.015);
+  } else {
+    s = Math.min(1, s * 1.12);
+  }
+  return [...hslToRgb(h, s, l), a];
+}
+
+function cartoonize(img) {
+  if (!img) return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = img.naturalWidth || img.width;
+  canvas.height = img.naturalHeight || img.height;
+  if (!canvas.width || !canvas.height) return img;
+  const c = canvas.getContext("2d");
+  c.drawImage(img, 0, 0);
+  const image = c.getImageData(0, 0, canvas.width, canvas.height);
+  const data = image.data;
+  for (let i = 0; i < data.length; i += 4) {
+    const next = cartoonPixel(data[i], data[i + 1], data[i + 2], data[i + 3]);
+    data[i] = next[0];
+    data[i + 1] = next[1];
+    data[i + 2] = next[2];
+    data[i + 3] = next[3];
+  }
+  c.putImageData(image, 0, 0);
+  return canvas;
+}
+
 /**
  * @param {HTMLElement} container
  * @param {{ wheelOrder?: number[], sprites?: { bowl?: string, numbers?: string, turret?: string, ball?: string } }} options
@@ -142,10 +238,10 @@ export function createWheel2d(container, options = {}) {
     loadImage(urls.ball),
   ]).then(([bowl, numbers, turret, ball]) => {
     sprites.bowl = bowl;
-    sprites.numbers = numbers;
-    sprites.turret = turret;
-    sprites.ball = ball;
-    sprites.bowlTinted = tintedBowl(bowl);
+    sprites.numbers = cartoonize(numbers) || numbers;
+    sprites.turret = cartoonize(turret) || turret;
+    sprites.ball = cartoonize(ball) || ball;
+    sprites.bowlTinted = cartoonize(tintedBowl(bowl)) || tintedBowl(bowl);
     needsDraw = true;
   });
 
