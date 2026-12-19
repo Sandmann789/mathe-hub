@@ -142,12 +142,12 @@
   display: grid;
   place-items: center;
   width: 100%;
-  flex: 0 1 auto;
-  aspect-ratio: 1 / 1;
+  flex: 1 1 auto;
+  aspect-ratio: auto;
   height: auto;
-  max-height: 100%;
+  max-height: none;
   min-height: 0;
-  margin-top: -5.5rem;
+  margin-top: -7.2rem;
   overflow: hidden;
 }
 
@@ -362,6 +362,7 @@
   gap: 0.55rem;
   min-width: 0;
   min-height: 0;
+  height: 100%;
 }
 
 .rou-status {
@@ -460,9 +461,10 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
   width: 100%;
-  flex: 1;
-  overflow: auto;
+  flex: 1 1 auto;
+  overflow: hidden;
 }
 
 /* ——— Footer: Chip-Tray + Actions ——— */
@@ -504,15 +506,15 @@
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 0.7rem 0.85rem;
-  min-height: 96px;
-  padding: 0.55rem 0.35rem 0.65rem;
+  gap: clamp(0.35rem, 1vh, 0.7rem) clamp(0.4rem, 1vw, 0.85rem);
+  min-height: 0;
+  padding: clamp(0.3rem, 0.8vh, 0.55rem) 0.35rem clamp(0.35rem, 0.9vh, 0.65rem);
 }
 
 .rou-chip-btn {
   position: relative;
-  width: 76px;
-  height: 76px;
+  width: clamp(46px, 7.2vh, 76px);
+  height: clamp(46px, 7.2vh, 76px);
   padding: 0;
   border: none;
   border-radius: 50%;
@@ -672,6 +674,8 @@
   flex-direction: column;
   gap: 0.4rem;
   min-width: 0;
+  min-height: 0;
+  height: 100%;
 }
 
 .rou-board.is-disabled {
@@ -722,7 +726,10 @@
   display: flex;
   flex-direction: column;
   gap: 0;
-  padding: 14px 14px 12px;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  padding: clamp(6px, 1.1vh, 14px) clamp(6px, 1vw, 14px) clamp(6px, 1vh, 12px);
   border-radius: calc(var(--radius, 14px) * 0.35);
   border: 2px solid rgba(255, 194, 51, 0.5);
   background:
@@ -739,9 +746,10 @@
 .rou-board-main {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(48px, 0.7fr) 12fr minmax(64px, 1fr);
+  grid-template-columns: minmax(28px, 0.62fr) minmax(0, 12fr) minmax(42px, 0.92fr);
   gap: 0;
-  min-height: clamp(240px, 32vh, 430px);
+  flex: 1 1 auto;
+  min-height: 0;
   border: 1px solid var(--rou-line-strong);
 }
 
@@ -764,14 +772,16 @@
 .rou-numbers {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  grid-template-rows: repeat(3, minmax(58px, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
   gap: 0;
+  min-height: 0;
 }
 
 .rou-columns {
   display: grid;
-  grid-template-rows: repeat(3, minmax(58px, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
   gap: 0;
+  min-width: 0;
   border-left: 1px solid var(--rou-line-strong);
 }
 
@@ -779,7 +789,8 @@
   position: relative;
   display: grid;
   place-items: center;
-  min-height: 56px;
+  min-width: 0;
+  min-height: 0;
   margin: 0;
   padding: 0.15rem;
   border: none;
@@ -841,7 +852,7 @@
 .rou-cell-num,
 .rou-cell-label {
   pointer-events: none;
-  font-size: clamp(0.92rem, 1.9vw, 1.22rem);
+  font-size: clamp(0.62rem, 1.15vw, 1.18rem);
   letter-spacing: 0.02em;
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
 }
@@ -849,7 +860,7 @@
 .rou-cell-sub {
   pointer-events: none;
   display: block;
-  font-size: 0.7rem;
+  font-size: clamp(0.48rem, 0.85vw, 0.7rem);
   font-weight: 600;
   opacity: 0.85;
   letter-spacing: 0.04em;
@@ -878,7 +889,10 @@
 }
 
 .rou-columns .rou-cell-label {
-  white-space: nowrap;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.05;
+  padding: 0 0.1rem;
 }
 
 .rou-columns .rou-col:last-child {
@@ -887,8 +901,9 @@
 
 .rou-board-under {
   display: grid;
-  grid-template-columns: minmax(44px, 0.7fr) 12fr minmax(52px, 0.9fr);
+  grid-template-columns: minmax(28px, 0.62fr) minmax(0, 12fr) minmax(42px, 0.92fr);
   gap: 0;
+  flex: 0 0 auto;
 }
 
 .rou-under-spacer {
@@ -930,7 +945,7 @@
 
 .rou-dozen,
 .rou-even-cell {
-  min-height: clamp(56px, 6.2vh, 72px);
+  min-height: clamp(26px, 4.6vh, 58px);
   border: none;
   border-right: 1px solid var(--rou-line);
   background: rgba(8, 40, 26, 0.28);
@@ -1223,19 +1238,21 @@
 
 /* ——— Responsive ——— */
 
-@media (max-width: 1100px) {
+@media (max-width: 860px) {
   .rou-body {
     grid-template-columns: 1fr;
-    grid-template-rows: auto auto;
+    grid-template-rows: auto minmax(0, 1fr);
   }
 
   .rou-table-section {
-    min-height: auto;
+    min-height: 0;
+    height: auto;
   }
 
   .rou-board-host {
-    flex: 0 0 auto;
-    overflow: visible;
+    flex: 1 1 auto;
+    min-height: 220px;
+    overflow: hidden;
   }
 
   .rou-wheel-section {
@@ -1249,17 +1266,17 @@
 
   .rou-wheel-section {
     height: auto;
-    overflow: visible;
+    overflow: hidden;
   }
 
   .rou-wheel-host {
-    width: min(92vw, 520px);
-    height: min(92vw, 520px);
+    width: min(78vw, 340px);
+    height: min(78vw, 340px);
     max-height: none;
     aspect-ratio: auto;
     flex: 0 0 auto;
-    margin-top: 0.2rem;
-    overflow: visible;
+    margin-top: 0.15rem;
+    overflow: hidden;
   }
 
   .rou-maestro {
@@ -1321,12 +1338,12 @@
   }
 
   .rou-wheel-host {
-    width: min(92vw, 400px);
-    height: min(92vw, 400px);
+    width: min(72vw, 280px);
+    height: min(72vw, 280px);
   }
 
   .rou-maestro-figure {
-    height: 220px;
+    height: 160px;
   }
 
   .rou-maestro-speech {
@@ -1334,34 +1351,35 @@
   }
 
   .rou-chip-btn {
-    width: 64px;
-    height: 64px;
+    width: clamp(40px, 11vw, 56px);
+    height: clamp(40px, 11vw, 56px);
   }
 
   .rou-chip-value {
-    font-size: 0.8rem;
+    font-size: 0.72rem;
   }
 
   .rou-chip-tray {
-    min-height: 84px;
-    gap: 0.55rem;
+    min-height: 0;
+    gap: 0.4rem;
   }
 
   .rou-board-main {
-    min-height: 220px;
+    min-height: 0;
   }
 
-  .rou-numbers {
-    grid-template-rows: repeat(3, minmax(48px, 1fr));
+  .rou-numbers,
+  .rou-columns {
+    grid-template-rows: repeat(3, minmax(0, 1fr));
   }
 
   .rou-cell {
-    min-height: 46px;
+    min-height: 0;
   }
 
   .rou-even-cell,
   .rou-dozen {
-    min-height: 44px;
+    min-height: 28px;
   }
 
   .rou-title {
@@ -1370,9 +1388,15 @@
   }
 }
 
+@media (max-height: 860px) and (min-width: 861px) {
+  .rou-wheel-host {
+    margin-top: -4.2rem;
+  }
+}
+
 @media (max-height: 860px) {
   .rou-maestro-figure {
-    height: clamp(200px, 26vh, 260px);
+    height: clamp(170px, 22vh, 220px);
   }
 
   .rou-maestro-bubble {
@@ -1381,30 +1405,34 @@
   }
 
   .rou-board-main {
-    min-height: 180px;
+    min-height: 0;
   }
 
   .rou-numbers,
   .rou-columns {
-    grid-template-rows: repeat(3, minmax(40px, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
   }
 
   .rou-cell {
-    min-height: 38px;
+    min-height: 0;
   }
 
   .rou-dozen,
   .rou-even-cell {
-    min-height: 36px;
+    min-height: 26px;
   }
 
   .rou-chip-btn {
-    width: 64px;
-    height: 64px;
+    width: clamp(42px, 6.4vh, 58px);
+    height: clamp(42px, 6.4vh, 58px);
   }
 
   .rou-chip-tray {
-    min-height: 80px;
+    min-height: 0;
+  }
+
+  .rou-maestro-figure {
+    height: clamp(150px, 22vh, 220px);
   }
 }
 

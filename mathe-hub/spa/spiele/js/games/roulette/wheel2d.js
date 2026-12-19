@@ -16,12 +16,12 @@ const RED = new Set([
 /** Gemeinsames Radius-Modell (Anteil am äußeren Holzradius). */
 export const WHEEL_GEOMETRY = {
   woodOuter: 1,
-  brassRim: 0.965,
-  bowlLip: 0.93,
-  trackOuter: 0.91,
-  trackCenter: 0.885,
-  trackInner: 0.855,
-  pocketOuter: 0.835,
+  brassRim: 0.97,
+  bowlLip: 0.938,
+  trackOuter: 0.922,
+  trackCenter: 0.886,
+  trackInner: 0.842,
+  pocketOuter: 0.824,
   pocketInner: 0.48,
   hubOuter: 0.455,
   settle: 0.64,
