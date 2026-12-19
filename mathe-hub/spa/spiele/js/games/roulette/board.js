@@ -252,6 +252,7 @@ export function createRouletteBoard(options = {}) {
   const overlay = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   overlay.classList.add("rou-hit-overlay");
   overlay.setAttribute("viewBox", "0 0 1200 390");
+  overlay.setAttribute("preserveAspectRatio", "none");
   overlay.setAttribute("aria-hidden", "true");
   const hitLayer = document.createElementNS("http://www.w3.org/2000/svg", "g");
   overlay.append(hitLayer);

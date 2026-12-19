@@ -98,7 +98,7 @@ export function createWheel2d(container, options = {}) {
 
   function resize() {
     const size = Math.max(
-      300,
+      180,
       Math.floor(Math.min(container.clientWidth || 0, container.clientHeight || 0) || 580),
     );
     dpr = Math.min(window.devicePixelRatio || 1, 2.5);

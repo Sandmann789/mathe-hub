@@ -27,6 +27,7 @@ import { createRouletteBoard } from "./board.js";
 import { createWheel2d } from "./wheel2d.js";
 import { createSpinChoreography, idlePoseForResult } from "./choreography.js";
 import { flyChipToTarget } from "./chipFlight.js";
+import { createCroupier, outcomePose } from "./croupier.js";
 
 const GAME_ID = "roulette";
 
@@ -78,7 +79,7 @@ export function createRouletteView() {
   const header = createNode("header", "rou-header");
   header.append(backButton, title, headerActions);
 
-  // --- Rad + Ergebnis darunter ---
+  // --- Croupier oben, Rad darunter ---
   const wheelHost = createNode("div", "rou-wheel-host");
   const skipBtn = createNode("button", "rou-skip-btn layered layered-button", "Überspringen");
   skipBtn.type = "button";
@@ -91,8 +92,10 @@ export function createRouletteView() {
   const resultMeta = createNode("div", "rou-result-meta", "Noch keine Runde");
   resultPanel.append(resultLabel, resultNumber, resultMeta);
 
+  const croupier = createCroupier();
+
   const wheelSection = createNode("div", "rou-wheel-section");
-  wheelSection.append(wheelHost, resultPanel, skipBtn);
+  wheelSection.append(croupier.root, wheelHost, resultPanel, skipBtn);
 
   // --- Status / Banner ---
   const status = createNode("div", "rou-status", "");
@@ -240,6 +243,8 @@ export function createRouletteView() {
       const [cfg, manifest] = await Promise.all([fetchRouletteConfig(), loadAssetManifest()]);
       config = cfg;
       config._assets = manifest;
+      croupier.setManifest(manifest);
+      croupier.welcome();
 
       const feltUrl = (await resolveAsset(manifest.textures?.felt)) || createFeltPlaceholderDataUrl();
       view.style.setProperty("--rou-felt-image", `url("${feltUrl}")`);
@@ -249,7 +254,10 @@ export function createRouletteView() {
         limits: cfg.limits,
         onChange: () => {
           if (phase === "idle" || phase === "betting" || phase === "result") {
-            setPhase(chips.totalStake() > 0 ? "betting" : "idle");
+            const hasStake = chips.totalStake() > 0;
+            setPhase(hasStake ? "betting" : "idle");
+            if (hasStake) croupier.betting();
+            else croupier.idle();
           }
           updateStakeInfo();
           refreshBoardStacks();
@@ -271,6 +279,7 @@ export function createRouletteView() {
           }
           setStatus("");
           setPhase("betting");
+          croupier.betting();
           refreshBoardStacks();
           void animateChipPlace(spot);
         },
@@ -320,6 +329,8 @@ export function createRouletteView() {
     }
 
     setPhase("spinning");
+    croupier.closed();
+    const closedAt = Date.now();
     authoritativeResult = null;
     winBanner.hidden = true;
     winBanner.classList.remove("is-win", "is-lose");
@@ -339,6 +350,7 @@ export function createRouletteView() {
       });
     } catch (error) {
       setPhase("idle");
+      croupier.idle();
       updateStakeInfo();
       try {
         const session = await fetchSession();
@@ -357,11 +369,12 @@ export function createRouletteView() {
     authoritativeResult = round.result;
     pendingWallet = round.wallet;
     chips.rememberRound(bets);
-    chips.resetBets();
-    refreshBoardStacks();
     setStatus("");
 
     const durationMs = Math.min(9500, Math.max(7500, (config.animation?.suggestedSpinMs ?? 3500) + 4200));
+    const closeHold = 800 - (Date.now() - closedAt);
+    if (closeHold > 0) await sleep(closeHold);
+    croupier.spinning();
 
     wheel.setAnimating?.(true);
     try {
@@ -384,6 +397,7 @@ export function createRouletteView() {
     } finally {
       wheel.setAnimating?.(false);
       choreography = null;
+      skipBtn.hidden = true;
     }
 
     const net = round.totalPayout - round.totalStake;
@@ -397,8 +411,28 @@ export function createRouletteView() {
     pendingWallet = null;
 
     await sleep(config.animation?.suggestedSettleMs ?? 700);
+
+    const minChip = Math.min(...(config.chipValues || [1]));
+    const nextPose = outcomePose({
+      result: authoritativeResult,
+      payout: round.totalPayout,
+      net,
+      stake: round.totalStake,
+      balance: targetCoins,
+      minChip,
+    });
+    croupier.react(nextPose);
+    await sleep(2400);
+
+    croupier.collect();
+    chips.resetBets();
+    refreshBoardStacks();
+    board.clearWinningNumber();
+    await sleep(1700);
+
     setPhase("result");
     updateStakeInfo();
+    croupier.ready();
   }
 
   spinBtn.addEventListener("click", () => {
@@ -413,6 +447,7 @@ export function createRouletteView() {
       unsubPlayer();
       wheel?.destroy?.();
       choreography?.cancel?.();
+      croupier.destroy();
     }
   });
   observer.observe(document.body, { childList: true, subtree: true });

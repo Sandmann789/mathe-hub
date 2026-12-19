@@ -12,7 +12,7 @@
   height: 100%;
   min-height: 0;
   padding: 0;
-  overflow: auto;
+  overflow: hidden;
   font-family: var(--font, system-ui, sans-serif);
   color: var(--text, #f8f6ff);
   background: transparent;
@@ -113,7 +113,7 @@
 
 .rou-body {
   display: grid;
-  grid-template-columns: minmax(300px, 0.88fr) minmax(360px, 1.22fr);
+  grid-template-columns: minmax(340px, 1.02fr) minmax(380px, 1.08fr);
   gap: clamp(0.75rem, 1.6vw, 1.4rem);
   align-items: stretch;
   min-height: 0;
@@ -126,22 +126,133 @@
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  gap: 0.85rem;
+  gap: 0.45rem;
   min-width: 0;
-  padding: var(--space-3, 12px);
+  min-height: 0;
+  height: 100%;
+  padding: 0.55rem 0.7rem 0.65rem;
   border-radius: var(--radius, 14px);
   border: 2px solid var(--rou-panel-border);
   background: var(--rou-panel-bg);
   box-shadow: inset 0 4px 14px rgba(0, 0, 0, 0.4);
+  overflow: hidden;
 }
 
 .rou-wheel-host {
   display: grid;
   place-items: center;
-  width: min(100%, 560px);
-  aspect-ratio: 1;
-  max-height: min(62vh, 600px);
+  width: 100%;
   flex: 0 1 auto;
+  aspect-ratio: 1 / 1;
+  height: auto;
+  max-height: 100%;
+  min-height: 0;
+  margin-top: -5.5rem;
+  overflow: hidden;
+}
+
+.rou-maestro {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 0.7rem;
+  margin: 0;
+  padding: 0.1rem 0.2rem 0 3.6rem;
+  min-height: 0;
+  flex: 0 0 auto;
+}
+
+.rou-maestro-figure-btn {
+  flex: 0 0 auto;
+  max-width: min(52%, 300px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  line-height: 0;
+}
+
+.rou-maestro-figure {
+  display: block;
+  height: clamp(240px, 30vh, 340px);
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: left bottom;
+  filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.46));
+  transition: transform 180ms ease;
+}
+
+.rou-maestro-figure-btn:hover .rou-maestro-figure,
+.rou-maestro-figure-btn:focus-visible .rou-maestro-figure {
+  transform: translateY(-2px);
+}
+
+.rou-maestro-figure-btn:focus-visible {
+  outline: 2px solid rgba(255, 210, 120, 0.8);
+  outline-offset: 3px;
+  border-radius: 12px;
+}
+
+.rou-maestro-bubble {
+  position: relative;
+  flex: 1 1 auto;
+  align-self: flex-start;
+  max-width: 18.5rem;
+  margin-top: 1.15rem;
+  margin-bottom: 0;
+  padding: 0.55rem 0.8rem 0.65rem;
+  border-radius: 16px 16px 16px 6px;
+  border: 1px solid rgba(255, 214, 140, 0.45);
+  background: linear-gradient(180deg, rgba(255, 248, 236, 0.96), rgba(244, 226, 196, 0.94));
+  color: #2a1a12;
+  box-shadow: 0 10px 18px rgba(0, 0, 0, 0.28);
+}
+
+.rou-maestro-bubble::before {
+  content: "";
+  position: absolute;
+  left: -7px;
+  top: 1.05rem;
+  bottom: auto;
+  width: 12px;
+  height: 12px;
+  background: rgba(244, 226, 196, 0.96);
+  border-left: 1px solid rgba(255, 214, 140, 0.45);
+  border-bottom: 1px solid rgba(255, 214, 140, 0.45);
+  transform: rotate(45deg);
+}
+
+.rou-maestro-bubble.is-fresh {
+  animation: rou-maestro-pop 220ms ease;
+}
+
+.rou-maestro-name {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8a4b12;
+}
+
+.rou-maestro-speech {
+  margin: 0.2rem 0 0;
+  font-size: 0.95rem;
+  line-height: 1.35;
+  font-weight: 650;
+}
+
+@keyframes rou-maestro-pop {
+  from {
+    transform: translateY(4px);
+    opacity: 0.35;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
 }
 
 .rou-wheel-canvas {
@@ -156,7 +267,10 @@
 .rou-skip-btn {
   --face: var(--panel-2, #7d5fea);
   --base: var(--panel-3, #4731a8);
-  align-self: flex-end;
+  position: absolute;
+  right: 0.7rem;
+  bottom: 0.7rem;
+  z-index: 2;
   min-height: 36px;
   margin-bottom: var(--depth, 4px);
   padding: 0 0.85rem;
@@ -172,15 +286,18 @@
 /* Ergebnis-Panel */
 
 .rou-result-panel {
+  position: static;
   display: grid;
   grid-template-columns: auto 1fr;
   grid-template-areas:
     "label label"
     "number meta";
   align-items: center;
-  gap: 0.15rem 0.85rem;
-  width: min(100%, 280px);
-  padding: 0.55rem 0.85rem 0.65rem;
+  align-self: center;
+  gap: 0.1rem 0.75rem;
+  width: min(100%, 260px);
+  margin: 0.35rem auto 0;
+  padding: 0.4rem 0.75rem 0.45rem;
   border: 2px solid rgba(255, 194, 51, 0.55);
   border-radius: var(--radius, 14px);
   background: rgba(10, 4, 20, 0.55);
@@ -340,6 +457,8 @@
 }
 
 .rou-board-host {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   width: 100%;
   flex: 1;
@@ -603,7 +722,7 @@
   display: flex;
   flex-direction: column;
   gap: 0;
-  padding: 12px 12px 10px;
+  padding: 14px 14px 12px;
   border-radius: calc(var(--radius, 14px) * 0.35);
   border: 2px solid rgba(255, 194, 51, 0.5);
   background:
@@ -620,9 +739,9 @@
 .rou-board-main {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(44px, 0.7fr) 12fr minmax(52px, 0.9fr);
+  grid-template-columns: minmax(48px, 0.7fr) 12fr minmax(64px, 1fr);
   gap: 0;
-  min-height: 236px;
+  min-height: clamp(240px, 32vh, 430px);
   border: 1px solid var(--rou-line-strong);
 }
 
@@ -637,7 +756,7 @@
   background: #0c6b3f;
   color: #fff;
   font-weight: 800;
-  font-size: 1.15rem;
+  font-size: 1.35rem;
   cursor: pointer;
   box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.25);
 }
@@ -645,13 +764,13 @@
 .rou-numbers {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  grid-template-rows: repeat(3, minmax(50px, 1fr));
+  grid-template-rows: repeat(3, minmax(58px, 1fr));
   gap: 0;
 }
 
 .rou-columns {
   display: grid;
-  grid-template-rows: repeat(3, minmax(50px, 1fr));
+  grid-template-rows: repeat(3, minmax(58px, 1fr));
   gap: 0;
   border-left: 1px solid var(--rou-line-strong);
 }
@@ -660,7 +779,7 @@
   position: relative;
   display: grid;
   place-items: center;
-  min-height: 48px;
+  min-height: 56px;
   margin: 0;
   padding: 0.15rem;
   border: none;
@@ -722,7 +841,7 @@
 .rou-cell-num,
 .rou-cell-label {
   pointer-events: none;
-  font-size: clamp(0.78rem, 1.7vw, 1rem);
+  font-size: clamp(0.92rem, 1.9vw, 1.22rem);
   letter-spacing: 0.02em;
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
 }
@@ -730,7 +849,7 @@
 .rou-cell-sub {
   pointer-events: none;
   display: block;
-  font-size: 0.62rem;
+  font-size: 0.7rem;
   font-weight: 600;
   opacity: 0.85;
   letter-spacing: 0.04em;
@@ -756,6 +875,10 @@
   border: none;
   border-bottom: 1px solid var(--rou-line);
   background: rgba(8, 40, 26, 0.35);
+}
+
+.rou-columns .rou-cell-label {
+  white-space: nowrap;
 }
 
 .rou-columns .rou-col:last-child {
@@ -807,7 +930,7 @@
 
 .rou-dozen,
 .rou-even-cell {
-  min-height: 42px;
+  min-height: clamp(56px, 6.2vh, 72px);
   border: none;
   border-right: 1px solid var(--rou-line);
   background: rgba(8, 40, 26, 0.28);
@@ -1103,7 +1226,16 @@
 @media (max-width: 1100px) {
   .rou-body {
     grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto auto;
+  }
+
+  .rou-table-section {
+    min-height: auto;
+  }
+
+  .rou-board-host {
+    flex: 0 0 auto;
+    overflow: visible;
   }
 
   .rou-wheel-section {
@@ -1111,13 +1243,35 @@
     align-items: center;
   }
 
+  .roulette-view {
+    overflow: auto;
+  }
+
+  .rou-wheel-section {
+    height: auto;
+    overflow: visible;
+  }
+
   .rou-wheel-host {
-    width: min(70vw, 440px);
-    max-height: min(48vh, 460px);
+    width: min(92vw, 520px);
+    height: min(92vw, 520px);
+    max-height: none;
+    aspect-ratio: auto;
+    flex: 0 0 auto;
+    margin-top: 0.2rem;
+    overflow: visible;
+  }
+
+  .rou-maestro {
+    justify-content: flex-start;
+    max-width: 620px;
+    margin-inline: auto;
+    padding-left: 1.6rem;
   }
 
   .rou-result-panel {
     width: min(100%, 280px);
+    margin-top: 0.25rem;
   }
 }
 
@@ -1167,8 +1321,16 @@
   }
 
   .rou-wheel-host {
-    width: min(92vw, 340px);
-    max-height: min(42vh, 360px);
+    width: min(92vw, 400px);
+    height: min(92vw, 400px);
+  }
+
+  .rou-maestro-figure {
+    height: 220px;
+  }
+
+  .rou-maestro-speech {
+    font-size: 0.88rem;
   }
 
   .rou-chip-btn {
@@ -1186,10 +1348,44 @@
   }
 
   .rou-board-main {
-    min-height: 190px;
+    min-height: 220px;
   }
 
   .rou-numbers {
+    grid-template-rows: repeat(3, minmax(48px, 1fr));
+  }
+
+  .rou-cell {
+    min-height: 46px;
+  }
+
+  .rou-even-cell,
+  .rou-dozen {
+    min-height: 44px;
+  }
+
+  .rou-title {
+    font-size: 1.2rem;
+    letter-spacing: 0.1em;
+  }
+}
+
+@media (max-height: 860px) {
+  .rou-maestro-figure {
+    height: clamp(200px, 26vh, 260px);
+  }
+
+  .rou-maestro-bubble {
+    margin-top: 0.7rem;
+    padding: 0.45rem 0.7rem 0.55rem;
+  }
+
+  .rou-board-main {
+    min-height: 180px;
+  }
+
+  .rou-numbers,
+  .rou-columns {
     grid-template-rows: repeat(3, minmax(40px, 1fr));
   }
 
@@ -1197,14 +1393,18 @@
     min-height: 38px;
   }
 
-  .rou-even-cell,
-  .rou-dozen {
-    min-height: 38px;
+  .rou-dozen,
+  .rou-even-cell {
+    min-height: 36px;
   }
 
-  .rou-title {
-    font-size: 1.2rem;
-    letter-spacing: 0.1em;
+  .rou-chip-btn {
+    width: 64px;
+    height: 64px;
+  }
+
+  .rou-chip-tray {
+    min-height: 80px;
   }
 }
 
@@ -1220,7 +1420,10 @@
   .rou-chip-btn,
   .rou-action-btn,
   .rou-cell,
-  .rou-spin-btn {
+  .rou-spin-btn,
+  .rou-maestro-figure,
+  .rou-maestro-bubble {
     transition: none;
+    animation: none;
   }
 }

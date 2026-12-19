@@ -47,6 +47,22 @@ const DEFAULT_MANIFEST = {
   ball: {
     equirect: "ball/ball.webp",
   },
+  croupier: {
+    idle: "croupier/idle.webp",
+    place_bets: "croupier/place_bets.webp",
+    no_more_bets: "croupier/no_more_bets.webp",
+    suspense: "croupier/suspense.webp",
+    win_small: "croupier/win_small.webp",
+    win_big: "croupier/win_big.webp",
+    loss: "croupier/loss.webp",
+    zero: "croupier/zero.webp",
+    welcome: "croupier/welcome.webp",
+    waiting: "croupier/waiting.webp",
+    spinning: "croupier/spinning.webp",
+    broke: "croupier/broke.webp",
+    break: "croupier/break.webp",
+    rake: "croupier/rake.webp",
+  },
   ui: {
     goldTrim: "ui/gold-trim.webp",
     leatherRail: "ui/leather-rail.webp",
