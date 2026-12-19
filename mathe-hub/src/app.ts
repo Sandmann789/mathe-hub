@@ -140,11 +140,14 @@ function renderConnectingPage(): string {
 
 /**
  * App-Index: In Entwicklung immer die Quell-SPA (kein veraltetes dist/).
- * In Produktion/Test die gebündelte Fassung, falls vorhanden.
+ * Auf Vercel ebenfalls die Quell-SPA: dist/ ist gitignored und kann im
+ * Function-Bundle fehlen oder von einem älteren Build stammen, während die
+ * gepushten Quelldateien schon aktuell sind.
+ * Sonst die gebündelte Fassung, falls vorhanden.
  */
 function appIndexFile(): string {
   const source = join(spieleDir, "index.html");
-  if (env.NODE_ENV === "development") {
+  if (env.NODE_ENV === "development" || process.env.VERCEL) {
     return source;
   }
   const bundled = join(spieleDir, "dist", "index.html");
