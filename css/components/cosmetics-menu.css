@@ -14,7 +14,7 @@
   
   .cosmetics-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
     gap: var(--space-3);
   }
   
@@ -29,6 +29,7 @@
     min-height: 88px;
     padding: var(--space-3);
     border-radius: var(--radius);
+    overflow: visible;
   }
   
   .cosmetic-tile.is-locked.lock-gray {
@@ -60,6 +61,26 @@
     width: 100%;
     height: auto;
     border-radius: var(--radius);
+  }
+
+  .cosmetic-avatar-preview {
+    width: 96px;
+    height: 96px;
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: #241a52;
+  }
+
+  .cosmetic-frame-preview {
+    width: 72px;
+    height: 72px;
+    margin: 22px 22px 8px;
+  }
+
+  .cosmetic-name {
+    font-size: 0.78rem;
+    font-weight: 800;
+    line-height: 1.2;
   }
   
   .cosmetics-empty {

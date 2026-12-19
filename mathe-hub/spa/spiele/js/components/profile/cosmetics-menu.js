@@ -2,6 +2,7 @@ import { createNode } from "../../core/dom.js";
 import { createTabs } from "../tabs.js";
 import { openModal } from "../modal.js";
 import { createTitleText } from "../title-text.js";
+import { createAvatarImage, createFramedAvatar, findCosmetic } from "../../core/cosmetics.js";
 import { COSMETIC_CATEGORIES, COSMETICS } from "../../config/cosmetics.js";
 import { getPlayer, equipCosmetic } from "../../state/player-store.js";
 
@@ -12,6 +13,20 @@ export function openCosmeticsMenu({ onChange }) {
 
   function createPreview(categoryId, item) {
     if (categoryId === "title") return createTitleText(item, "cosmetic-title");
+    if (categoryId === "avatar") {
+      const preview = createNode("div", "cosmetic-avatar-preview");
+      const image = createAvatarImage(item);
+      if (image) preview.append(image);
+      return preview;
+    }
+    if (categoryId === "frame") {
+      const player = getPlayer();
+      return createFramedAvatar(
+        findCosmetic("avatar", player.equipped.avatar),
+        item,
+        "cosmetic-frame-preview",
+      );
+    }
     const image = createNode("img", "cosmetic-image");
     image.src = item.image;
     image.alt = item.name;
@@ -52,6 +67,7 @@ export function openCosmeticsMenu({ onChange }) {
         tile.classList.toggle(`lock-${category.lockedStyle}`, !isOwned);
         tile.classList.toggle("is-equipped", player.equipped[category.id] === item.id);
         tile.append(createPreview(category.id, item));
+        if (category.id !== "title") tile.append(createNode("span", "cosmetic-name", item.name));
         if (!isOwned) tile.append(createNode("span", "cosmetic-lock-label", "Gesperrt"));
         tile.addEventListener("click", () => selectItem(category.id, item, isOwned));
         grid.append(tile);

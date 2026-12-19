@@ -1,5 +1,5 @@
 import { createNode } from "../../core/dom.js";
-import { findCosmetic } from "../../core/cosmetics.js";
+import { createAvatarImage, createFramedAvatar, findCosmetic } from "../../core/cosmetics.js";
 import { ICONS } from "../../config/icons.js";
 import { createProgressBar } from "../progress-bar.js";
 import { createTitleText } from "../title-text.js";
@@ -8,7 +8,17 @@ import { logoutSession } from "../../auth-session.js";
 export function createProfileCard(profile, { isOwn, onEditAvatar }) {
   const card = createNode("aside", "profile-card layered");
   const frame = createNode(isOwn ? "button" : "div", "profile-card-avatar-frame");
-  frame.append(createNode("div", "profile-card-avatar"));
+  const avatarItem = findCosmetic("avatar", profile.equipped.avatar);
+  const frameItem = findCosmetic("frame", profile.equipped.frame);
+  if (frameItem) {
+    frame.classList.add("has-cosmetic-frame");
+    frame.append(createFramedAvatar(avatarItem, frameItem, "profile-card-framed-avatar"));
+  } else {
+    const avatar = createNode("div", "profile-card-avatar");
+    const avatarImage = createAvatarImage(avatarItem);
+    if (avatarImage) avatar.append(avatarImage);
+    frame.append(avatar);
+  }
   if (isOwn) {
     frame.type = "button";
     frame.setAttribute("aria-label", "Profil anpassen");
@@ -30,7 +40,7 @@ export function createProfileCard(profile, { isOwn, onEditAvatar }) {
   );
 
   if (isOwn) {
-    const logoutButton = createNode("button", "profile-logout-button", "Abmelden");
+    const logoutButton = createNode("button", "profile-logout-button layered layered-button", "Abmelden");
     logoutButton.type = "button";
     logoutButton.addEventListener("click", async () => {
       logoutButton.disabled = true;

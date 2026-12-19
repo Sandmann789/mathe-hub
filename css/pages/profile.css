@@ -1,6 +1,6 @@
 .profile-view {
   display: grid;
-  grid-template-columns: 320px minmax(0, 1fr);
+  grid-template-columns: 340px minmax(0, 1fr);
   gap: var(--space-4);
   height: 100%;
   min-height: 0;
@@ -16,6 +16,7 @@
   padding: var(--space-4) var(--space-4) calc(var(--space-4) + var(--space-2));
   border-radius: var(--radius);
   text-align: center;
+  overflow: visible;
 }
 
 .profile-card-avatar-frame {
@@ -25,8 +26,27 @@
   height: 200px;
   padding: 8px;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--radius);
   background: linear-gradient(135deg, var(--accent), #ff7ab8);
+  overflow: visible;
+  isolation: isolate;
+}
+
+.profile-card-avatar-frame.has-cosmetic-frame {
+  display: grid;
+  place-items: center;
+  width: 300px;
+  height: 300px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.profile-card-framed-avatar {
+  position: relative;
+  z-index: 1;
+  width: 184px;
+  height: 184px;
 }
 
 button.profile-card-avatar-frame {
@@ -41,8 +61,9 @@ button.profile-card-avatar-frame:active {
 .profile-card-avatar {
   width: 100%;
   height: 100%;
-  border-radius: 50%;
-  background: var(--muted);
+  overflow: hidden;
+  border-radius: calc(var(--radius) - 4px);
+  background: #241a52;
 }
 
 .profile-card-edit-badge {
@@ -51,11 +72,17 @@ button.profile-card-avatar-frame:active {
   position: absolute;
   right: -6px;
   bottom: -6px;
+  z-index: 5;
   display: grid;
   place-items: center;
   width: 48px;
   height: 48px;
   border-radius: var(--radius);
+}
+
+.profile-card-avatar-frame.has-cosmetic-frame .profile-card-edit-badge {
+  right: -4px;
+  bottom: -4px;
 }
 
 .profile-card-edit-icon {

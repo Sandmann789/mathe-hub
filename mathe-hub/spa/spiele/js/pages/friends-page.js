@@ -31,7 +31,6 @@ const TABS = [
   { id: "requests", label: "Anfragen" },
   { id: "search", label: "Suchen" },
   { id: "blocked", label: "Blockiert" },
-  { id: "leaderboard", label: "Bestenliste" },
   { id: "settings", label: "Einstellungen" },
 ];
 
@@ -566,6 +565,17 @@ async function renderSettingsTab(host) {
   try {
     const settings = await socialSettings();
     const form = createNode("form", "social-settings");
+    const intro = createNode("div", "social-settings-intro layered");
+    intro.append(
+      createNode("h2", "social-settings-title", "Privatsphäre"),
+      createNode(
+        "p",
+        "social-settings-lead",
+        "Lege fest, wer dich findet, was Freunde sehen und ob du in der Bestenliste erscheinst.",
+      ),
+    );
+    form.append(intro);
+
     const fields = [
       {
         key: "searchVisible",
@@ -589,41 +599,47 @@ async function renderSettingsTab(host) {
       },
     ];
 
-    const status = createNode("p", "social-hint");
+    const status = createNode("p", "social-settings-status");
     status.hidden = true;
+    status.setAttribute("role", "status");
 
     for (const field of fields) {
-      const row = createNode("label", "social-check");
+      const row = createNode("label", "social-check layered");
       const input = createNode("input", "");
       input.type = "checkbox";
       input.checked = Boolean(settings[field.key]);
       input.name = field.key;
       const text = createNode("span", "social-check-text");
-      text.append(createNode("strong", "", field.label));
+      text.append(createNode("strong", "social-check-label", field.label));
       text.append(createNode("span", "social-check-hint", field.hint));
-      row.append(input, text);
+      const toggle = createNode("span", "social-switch");
+      toggle.setAttribute("aria-hidden", "true");
+      row.append(input, text, toggle);
       form.append(row);
     }
 
-    form.append(
-      actionButton("Speichern", "", async (event) => {
-        event.preventDefault();
-        status.hidden = true;
-        const next = {};
-        for (const field of fields) {
-          next[field.key] = Boolean(form.elements[field.key]?.checked);
-        }
-        try {
-          await saveSocialSettings(next);
-          status.textContent = "Gespeichert.";
-          status.hidden = false;
-        } catch (err) {
-          status.textContent = err.message;
-          status.hidden = false;
-        }
-      }),
-      status,
-    );
+    const saveButton = actionButton("Speichern", "social-settings-save", async (event) => {
+      event.preventDefault();
+      status.hidden = true;
+      status.classList.remove("is-error");
+      const next = {};
+      for (const field of fields) {
+        next[field.key] = Boolean(form.elements[field.key]?.checked);
+      }
+      try {
+        await saveSocialSettings(next);
+        status.textContent = "Gespeichert.";
+        status.hidden = false;
+      } catch (err) {
+        status.textContent = err.message;
+        status.classList.add("is-error");
+        status.hidden = false;
+      }
+    });
+
+    const actions = createNode("div", "social-settings-actions");
+    actions.append(saveButton, status);
+    form.append(actions);
 
     host.replaceChildren(form);
   } catch (err) {
@@ -632,21 +648,27 @@ async function renderSettingsTab(host) {
 }
 
 /**
- * Freunde-Bereich inkl. Bestenliste-Reiter.
- * route.id === "leaderboard" öffnet direkt die Bestenliste.
+ * Freunde-Bereich. Die Bestenliste liegt in der Hauptnavigation.
+ * route.id === "leaderboard" öffnet die Bestenliste als eigene Seite.
  */
 export function createFriendsPage(route) {
   const page = createNode("section", "page social-page");
-  page.append(createNode("h1", "page-title", route.id === "leaderboard" ? "Bestenliste" : "Freunde"));
-
-  let activeTab = route.id === "leaderboard" ? "leaderboard" : "friends";
-  const toolbar = createNode("div", "social-toolbar");
   const panel = createNode("div", "social-panel");
+
+  if (route.id === "leaderboard") {
+    page.append(createNode("h1", "page-title", "Bestenliste"), panel);
+    renderLeaderboardTab(panel);
+    return page;
+  }
+
+  page.append(createNode("h1", "page-title", "Freunde"));
+
+  let activeTab = "friends";
+  const toolbar = createNode("div", "social-toolbar");
   const filterInput = createNode("input", "social-input social-filter-input");
   filterInput.type = "search";
   filterInput.placeholder = "Freunde filtern …";
   filterInput.setAttribute("aria-label", "Freundesliste filtern");
-  filterInput.hidden = activeTab !== "friends";
 
   const badgeState = { requests: 0 };
 
@@ -692,10 +714,6 @@ export function createFriendsPage(route) {
     }
     if (activeTab === "blocked") {
       await renderBlockedTab(panel);
-      return;
-    }
-    if (activeTab === "leaderboard") {
-      await renderLeaderboardTab(panel);
       return;
     }
     await renderSettingsTab(panel);

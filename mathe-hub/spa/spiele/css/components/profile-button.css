@@ -8,13 +8,24 @@
   margin-bottom: var(--depth);
   padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
   border-radius: var(--radius);
+  overflow: visible;
 }
 
 .profile-avatar {
   width: 40px;
   height: 40px;
-  border-radius: 50%;
-  background: var(--muted);
+  overflow: hidden;
+  border-radius: 8px;
+  background: #241a52;
+}
+
+.profile-avatar.has-cosmetic-frame {
+  width: 40px;
+  height: 40px;
+  margin: 10px;
+  overflow: visible;
+  border-radius: 0;
+  background: transparent;
 }
 
 .profile-text {

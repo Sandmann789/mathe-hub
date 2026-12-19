@@ -7,6 +7,7 @@
   padding: var(--space-2) var(--space-4);
   background: linear-gradient(180deg, var(--header-top), var(--header-bottom));
   box-shadow: 0 calc(var(--depth) * 1.5) 0 var(--header-base), 0 14px 20px rgba(20, 10, 60, 0.4);
+  overflow: visible;
 }
 
 .top-bar-logo {
