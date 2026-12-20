@@ -103,3 +103,116 @@
 .casino-hotspot:disabled {
   cursor: default;
 }
+
+.casino-lobby-maestro {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.casino-lobby-maestro-figure {
+  position: absolute;
+  bottom: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  line-height: 0;
+}
+
+.casino-lobby-maestro-figure:focus-visible,
+.casino-lobby-maestro-bubble:focus-visible {
+  outline: none;
+}
+
+.casino-lobby-maestro-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  user-select: none;
+  filter: drop-shadow(0 16px 18px rgba(18, 4, 12, 0.48));
+}
+
+.casino-lobby-maestro-bubble {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  margin: 0;
+  padding: 0.48rem 0.78rem 0.56rem;
+  border: 1px solid rgba(255, 214, 140, 0.72);
+  border-radius: 18px 18px 18px 7px;
+  background:
+    linear-gradient(180deg, rgba(255, 250, 240, 0.98), rgba(244, 224, 188, 0.96));
+  box-shadow:
+    0 0 0 3px rgba(92, 18, 48, 0.28),
+    0 12px 22px rgba(16, 2, 10, 0.38);
+  color: #2a160e;
+  text-align: left;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.casino-lobby-maestro-bubble::before {
+  content: "";
+  position: absolute;
+  left: -7px;
+  top: 1.15rem;
+  width: 13px;
+  height: 13px;
+  background: rgba(244, 224, 188, 0.98);
+  border-left: 1px solid rgba(255, 214, 140, 0.72);
+  border-bottom: 1px solid rgba(255, 214, 140, 0.72);
+  transform: rotate(45deg);
+}
+
+.casino-lobby-maestro-bubble.is-fresh {
+  animation: casino-maestro-pop 240ms ease;
+}
+
+.casino-lobby-maestro-name {
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #8a3d12;
+}
+
+.casino-lobby-maestro-speech {
+  font-size: 0.86rem;
+  line-height: 1.28;
+  font-weight: 650;
+}
+
+@keyframes casino-maestro-pop {
+  from {
+    transform: translateY(5px) scale(0.98);
+    opacity: 0.2;
+  }
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@media (max-width: 820px) {
+  .casino-lobby-maestro-speech {
+    font-size: 0.76rem;
+  }
+
+  .casino-lobby-maestro-bubble {
+    padding: 0.38rem 0.58rem 0.44rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .casino-lobby-maestro-bubble.is-fresh {
+    animation: none;
+  }
+}
