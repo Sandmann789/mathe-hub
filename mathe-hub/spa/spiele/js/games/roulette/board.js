@@ -388,6 +388,7 @@ export function createRouletteBoard(options = {}) {
       } else if (amount > 0 && buildStackNode) {
         const item = createNode("div", "rou-bet-marker");
         const type = key.split(":")[0];
+        item.dataset.betKey = key;
         item.append(
           buildStackNode(amount, { betKey: key, betType: type, width: 64, height: 40 }),
           createNode("span", "rou-bet-marker-label", TYPE_LABELS[type] ?? type),
@@ -406,16 +407,38 @@ export function createRouletteBoard(options = {}) {
     return el?.querySelector?.(".rou-spot-chips") ?? el ?? null;
   }
 
-  function setWinningNumber(n) {
+  function setWinningNumber(n, { celebrate = false, winningKeys = [] } = {}) {
     winningNumber = n;
+    const wonKeys = new Set(winningKeys);
+    const pleinWon = wonKeys.has(`plein:${n}`);
+    root.classList.toggle("is-win-show", Boolean(celebrate));
     for (const [num, cell] of numberCells) {
-      cell.classList.toggle("is-winner", num === n);
+      // Beim Gewinn nur die Zahl umranden, auf die wirklich gesetzt wurde.
+      cell.classList.toggle("is-winner", celebrate ? pleinWon && num === n : num === n);
+    }
+    for (const [key, el] of spotNodes) {
+      const htmlSpot = el.namespaceURI !== "http://www.w3.org/2000/svg";
+      const gold = celebrate && htmlSpot && wonKeys.has(key);
+      el.classList.toggle("is-win-gold", gold);
+      const pile = el.querySelector?.(".rou-chip-pile");
+      pile?.classList.toggle("is-win-pile", celebrate && wonKeys.has(key));
+    }
+    for (const marker of markers.querySelectorAll(".rou-bet-marker")) {
+      marker.classList.toggle("is-win-gold", celebrate && wonKeys.has(marker.dataset.betKey));
     }
   }
 
   function clearWinningNumber() {
     winningNumber = null;
+    root.classList.remove("is-win-show");
     for (const cell of numberCells.values()) cell.classList.remove("is-winner");
+    for (const el of spotNodes.values()) {
+      el.classList.remove("is-win-gold");
+      el.querySelector?.(".rou-chip-pile")?.classList.remove("is-win-pile");
+    }
+    for (const marker of markers.querySelectorAll(".rou-bet-marker")) {
+      marker.classList.remove("is-win-gold");
+    }
   }
 
   function setDisabled(value) {

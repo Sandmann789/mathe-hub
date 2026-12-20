@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "contentHash": "unity-wheel-5",
+  "contentHash": "unity-wheel-6",
   "note": "Importierte Kunst via scripts/import-roulette-art.mjs – nicht mit generate:roulette-placeholders überschreiben.",
   "textures": {
     "felt": "textures/felt.webp",
@@ -63,6 +63,9 @@
     "bannerWin": "ui/banner_win.webp",
     "sparkle": "ui/sparkle.webp",
     "coin": "ui/coin.webp",
+    "winDiscRed": "ui/win-disc-red.webp",
+    "winDiscBlack": "ui/win-disc-black.webp",
+    "winDiscGreen": "ui/win-disc-green.webp",
     "btnUndo": "ui/btn-undo.webp",
     "btnClear": "ui/btn-clear.webp",
     "btnRebet": "ui/btn-rebet.webp",

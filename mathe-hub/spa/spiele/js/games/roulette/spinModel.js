@@ -10,6 +10,7 @@ import {
   BALL_POCKET,
   BALL_TRACK,
   DEFAULT_SPEED_DEG,
+  WHEEL_ORDER,
   pocketLocalAngle,
   pocketLocalRadius,
 } from "./unityWheel.js";
@@ -50,6 +51,12 @@ function hermite(p0, v0, p1, v1, u, duration) {
   );
 }
 
+/** Letzte Fächer: zuerst noch zügig, die letzten Zahlen deutlich langsamer. */
+function finaleEase(t) {
+  const u = clamp(t, 0, 1);
+  return 0.42 * u + 0.58 * (1 - (1 - u) ** 2.35);
+}
+
 /** Kleiner deterministischer Zufall, damit gleiche Ziele verschiedene Wege nehmen. */
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -67,6 +74,12 @@ function hashSeed(options) {
   return (Math.imul(seed | 0, 2654435761) ^ ((options.result | 0) * 97)) >>> 0;
 }
 
+function clickStartLocal(result, pockets) {
+  const index = WHEEL_ORDER.indexOf(result);
+  const startIndex = (index - pockets + WHEEL_ORDER.length) % WHEEL_ORDER.length;
+  return pocketLocalAngle(WHEEL_ORDER[startIndex] ?? result);
+}
+
 function snapshot(state) {
   return {
     t: state.t,
@@ -81,7 +94,11 @@ function snapshot(state) {
     wheelOmega: state.wheelOmega,
     phase: state.phase,
     settled: state.settled,
-    falling: state.phase === "drop" || state.phase === "bounce",
+    falling:
+      state.phase === "drop" ||
+      state.phase === "impact" ||
+      state.phase === "click" ||
+      state.phase === "bounce",
     result: state.result,
   };
 }
@@ -105,6 +122,8 @@ function simulate(options, correction) {
     ? 1
     : preset.bounceMin + Math.floor(rand() * (preset.bounceMax - preset.bounceMin + 1));
   const launchArc = 0.18 + rand() * 0.08;
+  const clickPockets = reduced ? 2 : preset.clickPockets ?? 5;
+  const clickFromTarget = clickStartLocal(result, clickPockets);
 
   const previous = options.previousResult;
   const settledStart = options.startSettled !== false;
@@ -122,19 +141,26 @@ function simulate(options, correction) {
   const launchSpin = launchTargetOmega * launchS * launchArc;
   const wheelPeak = (reduced ? 160 : preset.wheelPeakDeg) * DEG;
   const wheelCruise = (reduced ? 90 : preset.wheelCruiseDeg) * DEG;
+  const wheelFinale = (reduced ? 70 : preset.wheelFinaleDeg ?? 44) * DEG;
   const wheelHoldS = reduced ? 0.35 : preset.wheelHoldS;
   const wheelIdle = DEFAULT_SPEED_DEG * DEG;
-  const wheelEaseS = reduced ? 0.4 : 0.9;
   const launchToAngle = startBallAngle + launchSpin;
   const startOmega = settledStart ? DEFAULT_SPEED_DEG * DEG : 0;
-  const dropS = reduced ? 0.22 : 0.52;
-  const reverseS = reduced ? 0.3 : 1.15;
-  const windS = reduced ? 0.24 : 0.78;
-  const settleWindow = reduced ? 0.32 : 0.48;
-  const postS = dropS + reverseS + windS + settleWindow;
+  const dropS = reduced ? 0.22 : preset.dropS ?? 0.46;
+  const impactS = reduced ? 0.18 : preset.impactS ?? 0.52;
+  const rattleS = reduced ? 0.28 : preset.rattleS ?? 1.28;
+  const clickS = reduced ? 0.36 : preset.clickS ?? 2.15;
+  const settleWindow = reduced ? 0.32 : 0.4;
+  const postS = dropS + impactS + rattleS + clickS + settleWindow;
   const releaseBy = duration - postS;
   const correctUntil = Math.max(launchS + 0.35, releaseBy - 0.18);
+  const impactAt = releaseBy + dropS;
+  const rattleAt = impactAt + impactS;
+  const clickStartAt = duration - settleWindow - clickS;
   const settleStart = duration - settleWindow;
+  const brakeStart = reduced ? launchS + wheelHoldS : rattleAt;
+  const impactGrip = reduced ? 5.2 : preset.impactGrip ?? 4.4;
+  const rattleGrip = reduced ? 2.8 : preset.rattleGrip ?? 2.1;
   const rimR = 0.99;
   const lipR = 0.62;
 
@@ -169,7 +195,7 @@ function simulate(options, correction) {
     if (t <= launchS + 1e-9) {
       state.phase = "launch";
       const u = clamp(t / launchS, 0, 1);
-      state.wheelOmega = lerp(wheelIdle, wheelPeak, smooth(Math.min(1, t / 0.14)));
+      state.wheelOmega = lerp(wheelIdle, wheelPeak, smooth(Math.min(1, t / 0.12)));
       state.wheelAngle += state.wheelOmega * STEP;
       state.ballAngle = hermite(
         startBallAngle,
@@ -195,29 +221,29 @@ function simulate(options, correction) {
       continue;
     }
 
-    // Das innere Rad startet schnell, bleibt länger zügig und wird erst spät langsamer.
-    const held = t - launchS;
-    if (held < wheelHoldS) {
-      state.wheelOmega = lerp(wheelPeak, wheelPeak * 0.96, held / wheelHoldS);
-    } else if (t < duration - wheelEaseS) {
-      const brakeU = (held - wheelHoldS) / Math.max(0.2, duration - wheelEaseS - launchS - wheelHoldS);
-      // Die Bremse setzt spät ein, damit das Rad nicht früh einbricht.
-      state.wheelOmega = lerp(wheelPeak * 0.96, wheelCruise, brakeU * brakeU);
+    // Der Rotor bleibt schnell, bis die Kugel auf den Zahlenkranz trifft.
+    if (t < brakeStart) {
+      const holdU = (t - launchS) / Math.max(0.2, brakeStart - launchS);
+      state.wheelOmega = lerp(wheelPeak, wheelPeak * 0.97, holdU);
+    } else if (t < clickStartAt) {
+      const brakeU = smooth((t - brakeStart) / Math.max(0.2, clickStartAt - brakeStart));
+      state.wheelOmega = lerp(wheelPeak * 0.97, wheelCruise, brakeU);
+    } else if (t < settleStart) {
+      const finaleU = smooth((t - clickStartAt) / Math.max(0.2, clickS));
+      state.wheelOmega = lerp(wheelCruise, wheelFinale, finaleU);
     } else {
-      const easeU = smooth((t - (duration - wheelEaseS)) / wheelEaseS);
-      state.wheelOmega = lerp(wheelCruise, wheelIdle, easeU);
+      const easeU = smooth((t - settleStart) / Math.max(0.2, settleWindow));
+      state.wheelOmega = lerp(wheelFinale, wheelIdle, easeU);
     }
     state.wheelAngle += state.wheelOmega * STEP;
 
     if (!state.released) {
       state.phase = "orbit";
       const speed = Math.abs(orbitOmega);
-      // Luftwiderstand mit v² plus Rollreibung. Die Bremsung bleibt stetig.
       const decel = preset.rollFriction + preset.airDrag * speed * speed;
       orbitOmega += decel * STEP;
       if (orbitOmega > -0.35) orbitOmega = -0.35;
       const before = orbitTravel;
-      // Die Fachkorrektur endet, bevor die Kugel die Außenbahn verlässt.
       orbitTravel = correction * smooth((t - launchS) / Math.max(0.2, correctUntil - launchS));
       state.ballOmega = orbitOmega;
       state.ballAngle += orbitOmega * STEP + (orbitTravel - before);
@@ -237,65 +263,129 @@ function simulate(options, correction) {
       continue;
     }
 
-    if (t < settleStart) {
+    if (t < clickStartAt) {
       const since = t - state.releaseAt;
       if (since <= dropS) {
-        // Noch gegenläufig: die Kugel läuft von der Außenbahn an den Rand von Asset 2.
+        // Noch gegenläufig und schnell: die Kugel fällt auf den Rotor zu.
         state.phase = "drop";
         const speed = Math.abs(state.ballOmega);
         const decel = preset.rollFriction + preset.airDrag * speed * speed;
         state.ballOmega += decel * STEP;
-        if (state.ballOmega > -0.8) state.ballOmega = -0.8;
+        if (state.ballOmega > -1.15) state.ballOmega = -1.15;
         state.ballAngle += state.ballOmega * STEP;
-        state.radius = lerp(trackR, rimR, smooth(since / dropS));
-        state.height = 0;
-      } else if (since <= dropS + reverseS) {
-        // Am Rand von Asset 2 dreht die Kugel weich in die Radrichtung.
-        state.phase = "drop";
-        if (state.reverseFrom == null) state.reverseFrom = state.ballOmega;
-        const u = smooth((since - dropS) / reverseS);
-        state.ballOmega = lerp(state.reverseFrom, state.wheelOmega, u);
+        const u = smooth(since / dropS);
+        state.radius = lerp(trackR, rimR, u);
+        state.height = 0.018 * Math.sin(Math.PI * u);
+      } else if (since <= dropS + impactS) {
+        // Aufprall: hohe Relativgeschwindigkeit, starke Gleitreibung, Rotor reißt mit.
+        state.phase = "impact";
+        if (!state.impacted) {
+          state.impacted = true;
+          state.air = true;
+          state.vertVel = reduced ? 0.08 : 0.4;
+          state.lastFret = Math.round((state.ballAngle - state.wheelAngle) / (TAU / 37));
+        }
+        const rel = state.ballOmega - state.wheelOmega;
+        state.ballOmega -= rel * (1 - Math.exp(-impactGrip * STEP));
+        if (state.ballOmega > state.wheelOmega) state.ballOmega = state.wheelOmega;
         state.ballAngle += state.ballOmega * STEP;
-        state.radius = lerp(rimR, rimR - 0.035, u);
-        state.height = 0.012 * Math.sin(Math.PI * u);
-      } else {
-        // Danach läuft die Kugel nur noch mit dem Rad und wandert nach innen.
-        state.phase = "bounce";
-        state.ballOmega = state.wheelOmega;
-        state.ballAngle += state.ballOmega * STEP;
-        const windU = smooth((since - dropS - reverseS) / windS);
-        state.radius = lerp(rimR - 0.035, lipR, windU);
-        if (state.bounceIndex < bounceCount) {
-          if (!state.air && state.height <= 0.001) {
-            state.air = true;
-            const decay = Math.pow(0.62, state.bounceIndex);
-            state.vertVel = (reduced ? 0.06 : 0.28) * decay;
-            state.bounceIndex += 1;
+        const u = clamp((since - dropS) / impactS, 0, 1);
+        state.radius = lerp(rimR, rimR - 0.045, smooth(u));
+        if (state.air) {
+          state.vertVel -= 3.4 * STEP;
+          state.height += state.vertVel * STEP;
+          if (state.height <= 0) {
+            state.height = 0;
+            state.air = false;
+            state.vertVel = 0;
           }
-          if (state.air) {
-            state.vertVel -= 2.4 * STEP;
-            state.height += state.vertVel * STEP;
-            if (state.height <= 0) {
-              state.height = 0;
-              state.air = false;
-              state.vertVel = 0;
-            }
+        }
+      } else {
+        // Stege und Fachwände nehmen weitere Energie, bis die Kugel mit dem Rotor läuft.
+        state.phase = "bounce";
+        const u = clamp((since - dropS - impactS) / rattleS, 0, 1);
+        // Die Kugel bleibt hinter dem Rotor, der Schlupf wird mit jedem Steg kleiner.
+        if (state.rattleFrom == null) state.rattleFrom = state.ballOmega;
+        const slip = lerp(reduced ? 1.4 : 2.4, reduced ? 0.7 : 0.9, smooth(u));
+        const desired = state.wheelOmega - slip;
+        const blend = smooth(Math.min(1, (since - dropS - impactS) / 0.16));
+        state.ballOmega = lerp(state.rattleFrom, desired, blend);
+        state.ballAngle += state.ballOmega * STEP;
+        state.radius = lerp(rimR - 0.045, rimR - 0.08, smooth(u));
+        const local = state.ballAngle - state.wheelAngle;
+        const fret = Math.round(local / (TAU / 37));
+        if (fret !== state.lastFret && state.height <= 0.008) {
+          state.lastFret = fret;
+          state.air = true;
+          const slip = Math.min(1, Math.abs(state.ballOmega - state.wheelOmega) / 8);
+          state.vertVel = (reduced ? 0.05 : 0.26) * (0.62 + slip * 0.45);
+          state.bounceIndex += 1;
+        } else if (fret !== state.lastFret) {
+          state.lastFret = fret;
+        }
+        if (state.air) {
+          state.vertVel -= 3.0 * STEP;
+          state.height += state.vertVel * STEP;
+          if (state.height <= 0) {
+            state.height = 0;
+            state.air = false;
+            state.vertVel = 0;
           }
         } else {
           state.height = Math.max(0, state.height - STEP * 0.35);
         }
+        state.height = Math.min(state.height, reduced ? 0.03 : 0.048);
       }
       state.scale = BALL_TRACK.worldScale * 1.3 * (1 + state.height * 1.15);
       frames.push(snapshot(state));
       continue;
     }
 
-    // Letzte Phase: die Kugel bleibt am Rad und gleitet ins Fach.
+    if (t < settleStart) {
+      if (state.clickFrom == null) {
+        state.clickFrom = shortestTurn(0, state.ballAngle - state.wheelAngle);
+        state.clickTravel = shortestTurn(state.clickFrom, pocketAngle);
+        state.clickRadius = state.radius;
+        state.lastClickPocket = Math.round(state.clickFrom / (TAU / 37));
+      }
+      state.phase = "click";
+      const u = finaleEase((t - clickStartAt) / Math.max(0.2, clickS));
+      const prevLocal = state.ballAngle - state.wheelAngle;
+      const local = state.clickFrom + state.clickTravel * u;
+      state.ballAngle = state.wheelAngle + local;
+      const dt = Math.max(STEP, t - prevT);
+      state.ballOmega = state.wheelOmega + shortestTurn(prevLocal, local) / dt;
+      state.radius = lerp(state.clickRadius, lipR, smooth(u));
+      const pocketTick = Math.round(local / (TAU / 37));
+      if (pocketTick !== state.lastClickPocket) {
+        state.lastClickPocket = pocketTick;
+        state.air = true;
+        const remain = 1 - u;
+        state.vertVel = (reduced ? 0.05 : 0.36) * (0.72 + remain * 0.38);
+        state.bounceIndex += 1;
+      }
+      if (state.air) {
+        state.vertVel -= 2.6 * STEP;
+        state.height += state.vertVel * STEP;
+        if (state.height <= 0) {
+          state.height = 0;
+          state.air = false;
+          state.vertVel = 0;
+        }
+      } else {
+        state.height = Math.max(0, state.height - STEP * 0.4);
+      }
+      state.scale = BALL_TRACK.worldScale * 1.3 * (1 + state.height * 1.15);
+      frames.push(snapshot(state));
+      continue;
+    }
+
     const u = smooth((t - settleStart) / settleWindow);
     const target = state.wheelAngle + pocketAngle;
     if (state.settleFrom == null) {
       state.arriveAngle = state.ballAngle;
       state.arriveWheel = state.wheelAngle;
+      state.arriveLocal = shortestTurn(0, state.ballAngle - state.wheelAngle);
       state.settleFrom = shortestTurn(state.ballAngle, target);
       state.settleRadius = state.radius;
     }
@@ -325,8 +415,12 @@ function simulate(options, correction) {
     bounceCount,
     pocketAngle,
     settleStart,
+    clickStartAt,
+    clickFromTarget,
     arriveAngle: state.arriveAngle,
     arriveWheel: state.arriveWheel,
+    arriveLocal: state.arriveLocal ?? state.ballAngle - state.wheelAngle,
+    clickLocal: state.clickFrom,
   };
 }
 
@@ -336,11 +430,13 @@ function simulate(options, correction) {
  */
 export function buildSpinTrace(options) {
   const preview = simulate(options, 0);
-  // Positiv heißt: die Kugel muss in Drehrichtung weiter, damit sie das Fach trifft.
-  const correction = shortestTurn(
-    preview.arriveAngle,
-    preview.arriveWheel + preview.pocketAngle,
-  );
+  const result = options.result;
+  const pockets = options.reducedMotion ? 2 : resolveSpinPreset(options.preset).clickPockets ?? 5;
+  const desiredLocal =
+    typeof options.pocketCenter === "function" && options.pocketCenter !== pocketLocalAngle
+      ? preview.pocketAngle + shortestTurn(preview.pocketAngle, clickStartLocal(result, pockets))
+      : clickStartLocal(result, pockets);
+  const correction = shortestTurn(preview.clickLocal ?? preview.arriveLocal, desiredLocal);
   const built = simulate(options, correction);
   return {
     duration: built.duration,

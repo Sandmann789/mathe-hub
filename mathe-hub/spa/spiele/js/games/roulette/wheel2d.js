@@ -14,12 +14,10 @@ import {
   UNITY_PPU,
   pocketLocalAngle,
   trackRadius,
+  WHEEL_ORDER,
 } from "./unityWheel.js";
 
-export const DEFAULT_WHEEL_ORDER = [
-  0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16,
-  33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26,
-];
+export const DEFAULT_WHEEL_ORDER = WHEEL_ORDER;
 
 export const WHEEL_GEOMETRY = {
   woodOuter: 1,
@@ -442,9 +440,9 @@ export function createWheel2d(container, options = {}) {
     needsDraw = true;
   }
 
-  function setHighlight(n) {
+  function setHighlight(n, holdMs = 1500) {
     highlight = n;
-    highlightUntil = n == null ? 0 : performance.now() + 1500;
+    highlightUntil = n == null ? 0 : performance.now() + Math.max(0, holdMs);
     if (n != null) {
       result = n;
       settled = true;

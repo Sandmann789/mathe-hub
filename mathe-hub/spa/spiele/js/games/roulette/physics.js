@@ -203,11 +203,11 @@ export function createSpinPhysics(options) {
       ballVisible: true,
       spinning: !pose.settled,
     });
-    if (!dropEmitted && (pose.phase === "drop" || pose.phase === "falling" || pose.falling)) {
+    if (!dropEmitted && (pose.phase === "drop" || pose.phase === "impact" || pose.phase === "falling" || pose.falling)) {
       dropEmitted = true;
       emit("ballDropStart");
     }
-    if (!captureEmitted && (pose.phase === "bounce" || pose.settled)) {
+    if (!captureEmitted && (pose.phase === "bounce" || pose.phase === "click" || pose.settled)) {
       captureEmitted = true;
       emit("ballCapture", { result });
     }

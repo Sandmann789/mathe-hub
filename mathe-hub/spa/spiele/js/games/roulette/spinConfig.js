@@ -10,11 +10,11 @@ export const SPIN_PRESETS = {
     /** Abwurf bis zur Außenbahn, Sekunden. */
     launchS: 0.66,
     /** Starttempo der Kugel auf der Bahn, Umdrehungen pro Sekunde. */
-    startRevPerSec: 2.62,
+    startRevPerSec: 2.72,
     /** Luftwiderstand, bremst mit dem Quadrat der Geschwindigkeit. */
-    airDrag: 0.0062,
+    airDrag: 0.0048,
     /** Rollreibung, bremst gleichmäßig. */
-    rollFriction: 0.26,
+    rollFriction: 0.18,
     /** Bahnradius in Rad-Einheiten. */
     trackRadius: 1.24,
     /** Radius, ab dem die Kugel die Schräge hinunterläuft. */
@@ -24,13 +24,29 @@ export const SPIN_PRESETS = {
     /** Mindest-Zentripetalwert omega² * r, darunter löst sich die Kugel. */
     releaseHold: 52,
     /** Radtempo direkt nach dem Anlauf, Grad pro Sekunde. */
-    wheelPeakDeg: 380,
-    /** Das Rad hält dieses hohe Tempo, Sekunden nach dem Anlauf. */
-    wheelHoldS: 4.2,
-    /** Radtempo gegen Ende der Bahnphase, bevor es in den Leerlauf geht. */
-    wheelCruiseDeg: 210,
+    wheelPeakDeg: 430,
+    /** Das Rad hält dieses hohe Tempo, bis die Kugel die Außenbahn verlässt. */
+    wheelHoldS: 3.1,
+    /** Radtempo zu Beginn des sichtbaren Ausrollens. */
+    wheelCruiseDeg: 62,
+    /** Radtempo, während die letzten Fächer vorbeiziehen. */
+    wheelFinaleDeg: 44,
     /** Gesamtdauer ohne Zeitlupe. */
-    durationS: 9.8,
+    durationS: 8.6,
+    /** Sichtbare letzte Fächer, an denen die Kugel vorbeihüpft. */
+    clickPockets: 5,
+    /** Dauer dieses langsamen Ausrollens, Sekunden. */
+    clickS: 2.15,
+    /** Fall von der Außenbahn auf den Rotor. */
+    dropS: 0.46,
+    /** Erster Kontakt mit dem gegenläufigen Zahlenkranz. */
+    impactS: 0.52,
+    /** Stegtreffer, bis die Relativgeschwindigkeit fast weg ist. */
+    rattleS: 1.28,
+    /** Gleitreibung beim Aufprall, 1/s. */
+    impactGrip: 3.15,
+    /** Weitere Anpassung an das Rotortempo nach den Stegtreffern. */
+    rattleGrip: 2.4,
     /** Anzahl der sichtbaren Aufpralle, wird pro Lauf leicht variiert. */
     bounceMin: 2,
     bounceMax: 5,

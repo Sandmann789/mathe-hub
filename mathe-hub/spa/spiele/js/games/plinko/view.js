@@ -103,24 +103,6 @@ function coinDelta(payout, bet) {
   return `${delta >= 0 ? "+" : "−"}${formatAmount(Math.abs(delta))}`;
 }
 
-function beep(freq, duration = 0.06, type = "triangle", gain = 0.04) {
-  try {
-    const ctx = beep.ctx || (beep.ctx = new AudioContext());
-    const osc = ctx.createOscillator();
-    const amp = ctx.createGain();
-    osc.type = type;
-    osc.frequency.value = freq;
-    amp.gain.value = gain;
-    osc.connect(amp);
-    amp.connect(ctx.destination);
-    osc.start();
-    amp.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
-    osc.stop(ctx.currentTime + duration);
-  } catch {
-    /* Ton ist optional */
-  }
-}
-
 export function createPlinkoView() {
   const game = CASINO_GAMES.find((entry) => entry.id === GAME_ID);
   setCasinoColors(game?.colors ?? { top: "#6d2ad4", bottom: "#2c0f6e" });
@@ -265,7 +247,6 @@ export function createPlinkoView() {
   let width = 560;
   let alive = true;
   let shifterDragging = false;
-  let lastTick = 0;
   let nextId = 1;
   let raf = 0;
   let lastFrame = performance.now();
@@ -303,7 +284,6 @@ export function createPlinkoView() {
     settings.bet = Math.max(1, Math.min(500, Math.floor(next) || 1));
     persist();
     refreshControls();
-    beep(520, 0.05, "square", 0.03);
   }
 
   function refreshControls() {
@@ -396,8 +376,6 @@ export function createPlinkoView() {
     if (ball.settled) return;
     ball.settled = true;
     queueSettle(ball.wagerId);
-    if (ball.payout > 0 && ball.payout <= ball.bet) beep(340, 0.08, "triangle", 0.04);
-    else if (ball.payout > ball.bet) beep(760, 0.12, "sine", 0.05);
     bucketFlash.set(ball.bucket, performance.now());
     lastFormula.textContent = `${formatAmount(ball.bet)} × ${fmtMult(ball.mult)} = ${formatAmount(ball.payout)} zurück (${coinDelta(ball.payout, ball.bet)})`;
     lastFormula.classList.toggle("is-plus", ball.payout >= ball.bet);
@@ -444,7 +422,6 @@ export function createPlinkoView() {
       ball.pts[ball.pts.length - 1] = { x: ball.bucket - frozenRows / 2, y: bucketY(frozenRows) + 0.35 };
       balls.push(ball);
       pendingWagers.add(spun.wagerId);
-      beep(480, 0.05, "square", 0.03);
       status.textContent = "";
       return true;
     } catch (error) {
@@ -587,7 +564,7 @@ export function createPlinkoView() {
 
     const br = Math.max(7, BALL_R * s * 1.18);
     for (const ball of balls) {
-      drawTrail(ctx, ball.trail, X, Y, br);
+      drawTrail(ctx, ball.particles, X, Y, s);
       const p = ballPos(ball);
       drawBall(ctx, X(p.x), Y(p.y), br);
     }
@@ -605,19 +582,15 @@ export function createPlinkoView() {
     for (const ball of balls) {
       const dur = ball.seg === 0 ? DROP_TIME : SEG_TIME;
       ball.t += dt / dur;
-      ball.trail ??= [];
-      ball.trail.push(ballPos(ball));
-      if (ball.trail.length > 22) ball.trail.shift();
+      const pos = ballPos(ball);
+      emitTrail(ball, ball.lastPos ?? pos, pos, dt);
+      ball.lastPos = pos;
       while (ball.t >= 1 && ball.seg < ball.pts.length - 1) {
         ball.t -= 1;
         const peg = ball.pegs[ball.seg];
         ball.seg += 1;
         if (peg) {
           pegFlash.set(`${peg[0]}:${peg[1]}`, now);
-          if (now - lastTick > 45) {
-            lastTick = now;
-            beep(620, 0.03, "triangle", 0.025);
-          }
         }
         if (ball.seg >= ball.pts.length - 1) {
           land(ball);
@@ -677,7 +650,6 @@ export function createPlinkoView() {
       settings.risk = plinkoRisk(button.dataset.risk);
       persist();
       refreshControls();
-      beep(500, 0.05, "square", 0.03);
     });
   }
   bindShifter();
@@ -714,7 +686,6 @@ export function createPlinkoView() {
     persist();
     refreshControls();
     if (feedback) {
-      beep(420 + rows * 18, 0.045, "square", 0.03);
       hapticTick();
     }
   }
@@ -836,23 +807,72 @@ function miniBtn(label) {
   return button;
 }
 
-function drawTrail(ctx, trail, X, Y, br) {
-  if (!trail || trail.length < 2) return;
+function emitTrail(ball, from, to, dt) {
+  ball.particles ??= [];
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const dist = Math.hypot(dx, dy);
+  const dirX = dist > 1e-6 ? dx / dist : 0;
+  const dirY = dist > 1e-6 ? dy / dist : 1;
+  const emitCount = Math.min(7, 3 + Math.floor(dist * 22));
+  for (let i = 0; i < emitCount; i += 1) {
+    const t = emitCount === 1 ? 1 : i / (emitCount - 1);
+    const spark = Math.random() < 0.32;
+    const life = spark ? 0.2 + Math.random() * 0.26 : 0.3 + Math.random() * 0.36;
+    ball.particles.push({
+      x: from.x + dx * t + (Math.random() - 0.5) * 0.05,
+      y: from.y + dy * t + (Math.random() - 0.5) * 0.05,
+      vx: -dirX * (0.06 + Math.random() * 0.16) + (Math.random() - 0.5) * 0.42,
+      vy: -dirY * (0.03 + Math.random() * 0.1) + (Math.random() - 0.5) * 0.28 + 0.1,
+      life,
+      maxLife: life,
+      size: spark ? 0.016 + Math.random() * 0.018 : 0.024 + Math.random() * 0.034,
+      spark,
+    });
+  }
+  for (const particle of ball.particles) {
+    particle.life -= dt;
+    particle.x += particle.vx * dt;
+    particle.y += particle.vy * dt;
+    particle.vx *= 0.9;
+    particle.vy *= 0.9;
+  }
+  ball.particles = ball.particles.filter((particle) => particle.life > 0);
+  if (ball.particles.length > 120) {
+    ball.particles.splice(0, ball.particles.length - 120);
+  }
+}
+
+function drawTrail(ctx, particles, X, Y, s) {
+  if (!particles || particles.length === 0) return;
   ctx.save();
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  for (let i = 1; i < trail.length; i += 1) {
-    const a = i / trail.length;
-    const p0 = trail[i - 1];
-    const p1 = trail[i];
-    ctx.strokeStyle = `rgba(255, 92, 206, ${0.16 + a * 0.55})`;
-    ctx.lineWidth = br * (0.45 + a * 1.05);
-    ctx.shadowColor = "#ff4ec4";
-    ctx.shadowBlur = 10 * a;
+  ctx.globalCompositeOperation = "lighter";
+  for (const particle of particles) {
+    const fade = Math.max(0, particle.life / particle.maxLife);
+    const x = X(particle.x);
+    const y = Y(particle.y);
+    const radius = Math.max(0.7, particle.size * s * (0.35 + fade * 0.75));
     ctx.beginPath();
-    ctx.moveTo(X(p0.x), Y(p0.y));
-    ctx.lineTo(X(p1.x), Y(p1.y));
-    ctx.stroke();
+    ctx.arc(x, y, radius * 2.1, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(255, 70, 190, ${0.16 * fade})`;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x, y, radius * 0.72, 0, Math.PI * 2);
+    ctx.fillStyle = particle.spark
+      ? `rgba(255, 248, 255, ${0.9 * fade})`
+      : `rgba(255, 150, 226, ${0.78 * fade})`;
+    ctx.fill();
+    if (particle.spark && fade > 0.35) {
+      const arm = radius * (1.6 + fade);
+      ctx.strokeStyle = `rgba(255, 240, 255, ${0.55 * fade})`;
+      ctx.lineWidth = Math.max(0.6, radius * 0.28);
+      ctx.beginPath();
+      ctx.moveTo(x - arm, y);
+      ctx.lineTo(x + arm, y);
+      ctx.moveTo(x, y - arm);
+      ctx.lineTo(x, y + arm);
+      ctx.stroke();
+    }
   }
   ctx.restore();
 }

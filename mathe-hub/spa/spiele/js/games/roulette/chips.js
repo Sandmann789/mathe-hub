@@ -227,6 +227,7 @@ export function createChipController(options = {}) {
   const clearBtn = actionButton("Alles löschen", "btn-clear.webp");
   const rebetBtn = actionButton("Wie zuvor", "btn-rebet.webp");
   const doubleBtn = actionButton("Verdoppeln", "btn-double.webp");
+  rebetBtn.classList.add("rou-action-rebet");
   doubleBtn.classList.add("rou-action-double");
   for (const btn of [undoBtn, clearBtn, rebetBtn, doubleBtn]) btn.type = "button";
   undoBtn.addEventListener("click", () => undo());
@@ -281,6 +282,7 @@ export function createChipController(options = {}) {
     const pile = createNode("div", "rou-chip-pile is-physical");
     pile.setAttribute("aria-hidden", "true");
     pile.dataset.amount = String(amount);
+    pile.dataset.betKey = betKey;
 
     const parts = decompose(amount, chipValues).slice(0, 18);
     const { stacks, loose, chipSize } = distributeChipPile(parts, betKey, {
@@ -367,6 +369,9 @@ export function createChipController(options = {}) {
     selectValue,
     getSelectedValue,
     getSelectedChipButton,
+    getRebetButton() {
+      return rebetBtn;
+    },
     getTextureForValue,
     getChipTone,
     buildStackNode,

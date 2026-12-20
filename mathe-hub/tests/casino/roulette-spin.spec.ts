@@ -114,6 +114,66 @@ describe("Roulette-Kugelspin", () => {
     expect(spinDebugEnabled()).toBe(false);
   });
 
+  it("dreht auf der Außenbahn nur etwa halb so viele Runden", () => {
+    const trace = spin(17, 7);
+    const dt = 1 / 60;
+    let travel = 0;
+    let prev = trace.poseAt(0);
+    let leftTrack = false;
+    for (let t = dt; t <= trace.duration; t += dt) {
+      const pose = trace.poseAt(t);
+      if (pose.phase === "orbit") travel += Math.abs(shortest(prev.ballAngle, pose.ballAngle));
+      if (pose.phase === "drop") leftTrack = true;
+      prev = pose;
+    }
+    const revs = travel / (Math.PI * 2);
+    expect(leftTrack).toBe(true);
+    expect(revs).toBeGreaterThan(5.5);
+    expect(revs).toBeLessThan(8.4);
+    const beforeDrop = trace.poseAt(trace.duration - 4.9);
+    expect(Math.abs(beforeDrop.ballOmega)).toBeGreaterThan(10);
+  });
+
+  it("bremst die Kugel beim Aufprall auf den gegenläufigen Rotor und reißt sie mit", () => {
+    const trace = spin(17, 7);
+    const before = trace.poseAt(trace.duration - 4.35);
+    const impact = trace.poseAt(trace.duration - 4.15);
+    const caught = trace.poseAt(trace.duration - 3.85);
+    expect(before.ballOmega).toBeLessThan(-8);
+    expect(before.wheelOmega).toBeGreaterThan(6);
+    expect(impact.phase === "impact" || impact.phase === "drop").toBe(true);
+    expect(caught.ballOmega).toBeGreaterThan(0);
+    expect(caught.ballOmega).toBeLessThan(caught.wheelOmega);
+    expect((impact.ballHeight ?? 0) + (caught.ballHeight ?? 0)).toBeGreaterThan(0.01);
+  });
+
+  it("rollt am Ende langsam genug aus, dass die letzten Fächer lesbar sind", () => {
+    const trace = spin(17, 7);
+    const pocket = (Math.PI * 2) / 37;
+    const start = trace.poseAt(1.2);
+    const finale = trace.poseAt(trace.duration - 1.15);
+    expect(Math.abs(start.wheelOmega)).toBeGreaterThan(Math.abs(finale.wheelOmega) * 3);
+    expect(Math.abs(finale.wheelOmega)).toBeLessThan(1.1);
+
+    const dt = 1 / 60;
+    const clickStart = trace.duration - 2.55;
+    const clickEnd = trace.duration - 0.42;
+    let prev = trace.poseAt(clickStart);
+    let readableTravel = 0;
+    let readableTime = 0;
+    for (let t = clickStart + dt; t <= clickEnd; t += dt) {
+      const pose = trace.poseAt(t);
+      const rel = shortest(prev.ballAngle - prev.wheelAngle, pose.ballAngle - pose.wheelAngle) / dt;
+      readableTravel += Math.abs(rel) * dt;
+      readableTime += dt;
+      prev = pose;
+    }
+    const pockets = readableTravel / pocket;
+    expect(pockets).toBeGreaterThan(4.2);
+    expect(pockets).toBeLessThan(5.8);
+    expect(readableTravel / Math.max(0.2, readableTime) / pocket).toBeLessThan(3.2);
+  });
+
   it("lässt die Zier-Diamanten ohne Einfluss auf die Bahn", () => {
     const source = readFileSync(join(rouletteDir, "spinModel.js"), "utf8");
     expect(source.toLowerCase()).not.toContain("diamond");
