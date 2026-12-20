@@ -24,7 +24,8 @@
     "import:roulette-art": "node scripts/import-roulette-art.mjs",
     "generate:roulette-placeholders": "node scripts/generate-roulette-placeholders.mjs",
     "grant:test-coins": "node scripts/grant-test-coins.mjs",
-    "roulette:perf": "node scripts/roulette-perf-measure.mjs"
+    "roulette:perf": "node scripts/roulette-perf-measure.mjs",
+    "spin:report": "node scripts/spin-report.mjs"
   },
   "keywords": [
     "express",

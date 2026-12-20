@@ -10,6 +10,19 @@
   overflow: visible;
 }
 
+.app-frame.is-casino {
+  --header-top: #5a176e;
+  --header-bottom: #2c0f42;
+  --header-base: #1a0a28;
+}
+
+.app-frame.is-casino .top-bar {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 46%),
+    linear-gradient(90deg, #1d0f33 0%, #3a1458 22%, #601675 50%, #3a1458 78%, #1d0f33 100%);
+  box-shadow: 0 calc(var(--depth) * 1.5) 0 #160a24, 0 14px 20px rgba(12, 4, 20, 0.45);
+}
+
 .top-bar-logo {
   flex-shrink: 0;
   font-size: 1.25rem;

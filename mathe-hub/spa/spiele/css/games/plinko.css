@@ -1,0 +1,533 @@
+/* Plinko – Brett in der Mitte, Steuerung an den Seiten */
+
+.plinko-view {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  min-height: 0;
+  color: var(--text);
+  font-family: var(--font);
+}
+
+.plinko-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  flex-shrink: 0;
+}
+
+.plinko-back {
+  --face: #8b6cff;
+  --base: #4a2db8;
+  min-height: 44px;
+  margin-bottom: var(--depth);
+  padding: 0 16px;
+  border-radius: 16px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.plinko-title {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.plinko-balance {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  min-height: 48px;
+  min-width: 112px;
+  margin-bottom: var(--depth);
+  padding: 6px 14px;
+  border: 2px solid rgba(255, 120, 210, 0.45);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #3a1860, #1a0c34);
+  box-shadow: 0 var(--depth) 0 rgba(0, 0, 0, 0.28), inset 0 2px 0 rgba(255, 255, 255, 0.12);
+}
+
+.plinko-balance-label {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #ffd6f4;
+  font-weight: 800;
+}
+
+.plinko-balance-value {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #ffd24a;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.plinko-status {
+  min-height: 0;
+  font-weight: 800;
+  color: #ffd27a;
+}
+
+.plinko-status:empty {
+  display: none;
+}
+
+.plinko-body {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr) 228px;
+  gap: 14px;
+  flex: 1;
+  min-height: 0;
+  align-items: stretch;
+}
+
+.plinko-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px 14px;
+  border: 2px solid rgba(255, 140, 220, 0.38);
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgba(58, 22, 96, 0.88), rgba(18, 8, 40, 0.92));
+  box-shadow: inset 0 2px 0 rgba(255, 210, 245, 0.16), 0 8px 0 rgba(0, 0, 0, 0.24);
+  scrollbar-width: thin;
+}
+
+.plinko-label,
+.plinko-label-row {
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffd8f4;
+}
+
+.plinko-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.plinko-warn {
+  color: #ff8d8d;
+  font-weight: 800;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.plinko-bet-row,
+.plinko-presets,
+.plinko-risks,
+.plinko-auto {
+  display: grid;
+  gap: 8px;
+}
+
+.plinko-bet-row {
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+}
+
+.plinko-presets {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.plinko-risks,
+.plinko-auto {
+  grid-template-columns: 1fr;
+}
+
+.plinko-risks {
+  gap: 16px;
+}
+
+.plinko-bet-input {
+  min-width: 0;
+  height: 46px;
+  padding: 0 12px;
+  border: 2px solid rgba(255, 140, 220, 0.45);
+  border-radius: 14px;
+  background: #140a30;
+  color: #fff6fb;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 800;
+  box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.28);
+}
+
+.plinko-mini {
+  --face: #6a3cb8;
+  --base: #34186e;
+  min-height: 44px;
+  margin-bottom: var(--depth);
+  padding: 0 8px;
+  border-radius: 14px;
+  font-weight: 800;
+  font-size: 0.95rem;
+  color: #fff;
+}
+
+.plinko-mini.is-active {
+  --face: #ff4ec4;
+  --base: #9a1468;
+  color: #fff;
+}
+
+.plinko-risk {
+  width: 100%;
+  aspect-ratio: 979 / 344;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent center / contain no-repeat;
+  color: transparent;
+  font-size: 0;
+  filter: grayscale(0.78) saturate(0.28) brightness(0.72);
+  opacity: 0.72;
+  transition: transform 80ms, filter 120ms, opacity 120ms;
+}
+
+.plinko-risk.is-low {
+  background-image: url("../../assets/games/plinko/btn-risk-low.png");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+}
+
+.plinko-risk.is-med {
+  background-image: url("../../assets/games/plinko/btn-risk-med.png");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+}
+
+.plinko-risk.is-high {
+  background-image: url("../../assets/games/plinko/btn-risk-high.png");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+}
+
+.plinko-risk.is-active {
+  filter: saturate(1.08) brightness(1.08);
+  opacity: 1;
+}
+
+.plinko-risk.is-low.is-active {
+  filter: saturate(1.08) brightness(1.08) drop-shadow(0 0 10px rgba(90, 216, 255, 0.7));
+}
+
+.plinko-risk.is-med.is-active {
+  filter: saturate(1.08) brightness(1.08) drop-shadow(0 0 10px rgba(255, 210, 74, 0.7));
+}
+
+.plinko-risk.is-high.is-active {
+  filter: saturate(1.08) brightness(1.08) drop-shadow(0 0 10px rgba(255, 93, 154, 0.75));
+}
+
+.plinko-risk:hover:not(:disabled):not(.is-active) {
+  filter: grayscale(0.45) saturate(0.55) brightness(0.86);
+  opacity: 0.88;
+}
+
+.plinko-risk.is-active:hover:not(:disabled) {
+  filter: saturate(1.12) brightness(1.12);
+  opacity: 1;
+}
+
+.plinko-risk:active:not(:disabled) {
+  transform: translateY(3px);
+}
+
+.plinko-rows-value {
+  color: #ff8ae0;
+  font-size: 1.15rem;
+}
+
+.plinko-shifter {
+  --shifter-start: 17%;
+  --shifter-span: 66%;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 6px;
+  height: 280px;
+  padding: 0;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.plinko-shifter:focus-visible {
+  outline: 2px solid #ffd24a;
+  outline-offset: 3px;
+}
+
+.plinko-shifter.is-dragging {
+  cursor: grabbing;
+}
+
+.plinko-shifter.is-locked {
+  opacity: 0.5;
+  cursor: default;
+  pointer-events: none;
+}
+
+.plinko-shifter-ticks {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: calc(280px * 0.66);
+  margin-top: calc(280px * 0.17);
+}
+
+.plinko-shifter-mark {
+  color: #d7b7ef;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.plinko-shifter-mark.is-active {
+  color: #ffd24a;
+  text-shadow: 0 0 8px rgba(255, 210, 74, 0.7);
+  transform: scale(1.12);
+}
+
+.plinko-shifter-gate {
+  position: relative;
+  justify-self: center;
+  width: calc(280px * 418 / 944);
+  height: 100%;
+  background: url("../../assets/games/plinko/shifter-gate.png") center / contain no-repeat;
+  filter: drop-shadow(0 8px 12px rgba(20, 4, 16, 0.35));
+}
+
+.plinko-shifter-slot {
+  position: absolute;
+  top: var(--shifter-start);
+  bottom: calc(100% - var(--shifter-start) - var(--shifter-span));
+  left: 50%;
+  width: 34%;
+  transform: translateX(-50%);
+}
+
+.plinko-shifter-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 34px;
+  height: 38px;
+  margin: -17px 0 0 -17px;
+  background: url("../../assets/games/plinko/shifter-knob.png") center / contain no-repeat;
+  filter: drop-shadow(0 5px 6px rgba(40, 16, 0, 0.45));
+  pointer-events: none;
+}
+
+.plinko-shifter.is-dragging .plinko-shifter-knob {
+  transform: scale(1.06);
+  filter: drop-shadow(0 0 12px rgba(255, 210, 74, 0.7));
+}
+
+.plinko-lock-hint,
+.plinko-formula {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: #f4e6ff;
+  font-weight: 700;
+}
+
+.plinko-formula.is-plus {
+  color: #9dff7a;
+}
+
+.plinko-drop {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 156px;
+  height: 156px;
+  margin: 8px auto 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent url("../../assets/games/plinko/btn-play.png") center / contain no-repeat;
+  box-shadow: none;
+  filter: drop-shadow(0 8px 14px rgba(80, 10, 50, 0.35));
+  transition: transform 80ms, filter 120ms, opacity 120ms;
+}
+
+.plinko-drop:hover:not(:disabled) {
+  filter: drop-shadow(0 8px 16px rgba(255, 62, 184, 0.45)) brightness(1.05);
+}
+
+.plinko-drop:active:not(:disabled) {
+  transform: translateY(4px) scale(0.98);
+}
+
+.plinko-drop-label {
+  position: absolute;
+  left: 50%;
+  bottom: 18%;
+  transform: translateX(-50%);
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(40, 6, 28, 0.82);
+  color: #fff6fb;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.plinko-stop {
+  --face: #ff6b8a;
+  --base: #a31d45;
+  min-height: 42px;
+  margin-bottom: var(--depth);
+  border-radius: 12px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.plinko-drop:disabled,
+.plinko-mini:disabled,
+.plinko-risk:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.plinko-mini:disabled:active {
+  transform: none;
+  box-shadow: 0 var(--depth) 0 var(--base);
+}
+
+.plinko-drop:disabled:active,
+.plinko-risk:disabled:active {
+  transform: none;
+}
+
+.plinko-board {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-self: center;
+  align-self: stretch;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: visible;
+  background: transparent;
+}
+
+.plinko-canvas-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.plinko-canvas {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+  height: auto;
+}
+
+.plinko-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  z-index: 2;
+  transform: translateX(-50%);
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ff9ae6, #ff3eb8);
+  color: #fff;
+  font-weight: 800;
+  box-shadow: 0 4px 0 #9a1468, 0 0 18px rgba(255, 62, 184, 0.45);
+}
+
+.plinko-toast.is-pop {
+  animation: plinko-pop 280ms ease;
+}
+
+@keyframes plinko-pop {
+  from { transform: translateX(-50%) scale(0.7); }
+  to { transform: translateX(-50%) scale(1); }
+}
+
+@media (max-width: 980px) {
+  .plinko-view {
+    height: auto;
+    min-height: 100%;
+  }
+
+  .plinko-body {
+    grid-template-columns: minmax(0, 1fr);
+    flex: none;
+    overflow: visible;
+  }
+
+  .plinko-board {
+    order: -1;
+    min-height: 420px;
+  }
+
+  .plinko-panel {
+    overflow: visible;
+    min-height: auto;
+  }
+
+  .plinko-risks {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .plinko-shifter {
+    height: 300px;
+  }
+
+  .plinko-shifter-gate {
+    width: calc(300px * 418 / 944);
+  }
+
+  .plinko-shifter-ticks {
+    height: calc(300px * 0.66);
+    margin-top: calc(300px * 0.17);
+  }
+
+  .plinko-auto {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plinko-toast.is-pop {
+    animation: none;
+  }
+
+  .plinko-shifter-knob,
+  .plinko-shifter-mark.is-active {
+    transition: none;
+    transform: none;
+  }
+}

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "contentHash": "unity-wheel-1",
+  "contentHash": "unity-wheel-5",
   "note": "Importierte Kunst via scripts/import-roulette-art.mjs – nicht mit generate:roulette-placeholders überschreiben.",
   "textures": {
     "felt": "textures/felt.webp",

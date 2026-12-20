@@ -30,7 +30,7 @@ const applyTransactionSchema = z
     /** Absolutes Zielguthaben (nur coins/gems, z. B. Admin-Set). */
     setTo: z.number().int().min(0).max(1_000_000).optional(),
     reason: z.string().trim().min(3).max(240),
-    source: z.enum(["admin", "system", "spiel", "shop", "roulette"]),
+    source: z.enum(["admin", "system", "spiel", "shop", "roulette", "plinko"]),
     idempotencyKey: z.string().trim().min(8).max(120),
     adminId: z.string().min(1).optional(),
     itemId: z.string().min(1).optional(),
@@ -123,6 +123,8 @@ function mapSource(source: z.infer<typeof applyTransactionSchema>["source"]): Ec
       return EconomySource.shop;
     case "roulette":
       return EconomySource.roulette;
+    case "plinko":
+      return EconomySource.plinko;
     default: {
       const _exhaustive: never = source;
       return _exhaustive;

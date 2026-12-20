@@ -63,6 +63,8 @@ const envSchema = z.object({
   ROULETTE_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(20),
   /** DB-Sperre während einer laufenden Rundenbuchung (ms) */
   ROULETTE_LOCK_TTL_MS: z.coerce.number().int().min(1000).default(30_000),
+  /** Deal- und Settle-Anfragen pro Spieler und Minute (Auto-Drop braucht Luft) */
+  PLINKO_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(180),
 
   /* ---------- Freunde-System ---------- */
   /** Sperrfrist nach abgelehnter Anfrage, bevor derselbe Absender erneut anfragen darf */

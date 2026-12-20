@@ -211,10 +211,15 @@ export function createWheel2d(container, options = {}) {
   let ballLocalAngle = 0;
   let ballRadiusT = 1;
   let ballRadius = trackRadius(1);
-  let ballScale = BALL_TRACK.worldScale;
+  let ballScale = BALL_TRACK.worldScale * 1.3;
+  let ballHeight = 0;
+  let ballOmega = 0;
   let settled = false;
+  let ballVisible = false;
   let result = null;
   let highlight = null;
+  let highlightUntil = 0;
+  let prevBall = null;
   let raf = 0;
   let needsDraw = true;
   let forceDraw = false;
@@ -238,10 +243,10 @@ export function createWheel2d(container, options = {}) {
     loadImage(urls.ball),
   ]).then(([bowl, numbers, turret, ball]) => {
     sprites.bowl = bowl;
-    sprites.numbers = cartoonize(numbers) || numbers;
-    sprites.turret = cartoonize(turret) || turret;
+    sprites.numbers = numbers;
+    sprites.turret = turret;
     sprites.ball = cartoonize(ball) || ball;
-    sprites.bowlTinted = cartoonize(tintedBowl(bowl)) || tintedBowl(bowl);
+    sprites.bowlTinted = bowl;
     needsDraw = true;
   });
 
@@ -264,11 +269,53 @@ export function createWheel2d(container, options = {}) {
     return (width * 0.98) / BOWL_UNITS;
   }
 
+  function ballPixelSize(unitsPx, scale) {
+    const drawn = specDiameter(scale) * unitsPx;
+    // Auf schmalen Rädern bleibt die Kugel groß genug zum Erkennen.
+    return Math.max(drawn, width < 420 ? 16 : 12);
+  }
+
+  function specDiameter(scale) {
+    return (BALL_TRACK.spriteW / UNITY_PPU) * scale;
+  }
+
   function drawBallAt(unitsPx, localX, localY, spec) {
     const img = sprites.ball;
     if (!img) return;
     const x = localX * unitsPx;
-    const y = -localY * unitsPx;
+    const groundY = -localY * unitsPx;
+    const lift = ballHeight * unitsPx * 0.9;
+    const y = groundY - lift;
+    const diameter = ballPixelSize(unitsPx, spec.worldScale);
+    const scale = diameter / Math.max(1, specDiameter(BALL_TRACK.worldScale) * unitsPx) * BALL_TRACK.worldScale;
+
+    // Weicher Schatten, Versatz und Größe folgen der Höhe.
+    ctx.save();
+    ctx.translate(x + lift * 0.35, groundY + lift * 0.55);
+    ctx.scale(1, 0.62);
+    ctx.fillStyle = `rgba(20, 10, 6, ${0.34 - Math.min(0.18, ballHeight * 1.4)})`;
+    ctx.beginPath();
+    ctx.arc(0, 0, diameter * (0.42 + ballHeight * 1.1), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Bewegungsunschärfe als Strich von der letzten zur aktuellen Lage.
+    if (prevBall && !settled) {
+      const speed = Math.hypot(x - prevBall.x, y - prevBall.y);
+      const blur = Math.min(1, Math.abs(ballOmega) / 14) * Math.min(1, speed / 8);
+      if (blur > 0.04) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(236, 232, 220, ${0.18 + blur * 0.28})`;
+        ctx.lineWidth = diameter * 0.55;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(prevBall.x, prevBall.y);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
     ctx.save();
     ctx.translate(x, y);
     drawSprite(
@@ -281,8 +328,42 @@ export function createWheel2d(container, options = {}) {
         pivotY: spec.pivotY,
       },
       unitsPx,
-      spec.worldScale,
+      scale * (1 + ballHeight * 0.8),
     );
+    // Glanzpunkt und leichter Verlauf auf der Kugel.
+    const glow = ctx.createRadialGradient(-diameter * 0.16, -diameter * 0.18, 1, 0, 0, diameter * 0.48);
+    glow.addColorStop(0, "rgba(255,255,255,0.72)");
+    glow.addColorStop(0.35, "rgba(255,255,255,0.12)");
+    glow.addColorStop(1, "rgba(80,70,60,0.16)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, 0, diameter * 0.42, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    prevBall = { x, y };
+  }
+
+  function drawPocketGlow(unitsPx) {
+    if (highlight == null || performance.now() > highlightUntil) return;
+    const handler = POCKET_HANDLERS[highlight];
+    if (!handler) return;
+    const fade = Math.max(0, (highlightUntil - performance.now()) / 1500);
+    const pulse = 0.45 + 0.55 * fade;
+    ctx.save();
+    ctx.translate(handler.x * unitsPx, -handler.y * unitsPx);
+    ctx.fillStyle = `rgba(255, 214, 120, ${0.28 * pulse})`;
+    ctx.beginPath();
+    ctx.arc(0, 0, 0.07 * unitsPx, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    const angle = Math.atan2(handler.y, handler.x);
+    const nx = Math.cos(angle) * 0.74 * unitsPx;
+    const ny = -Math.sin(angle) * 0.74 * unitsPx;
+    ctx.save();
+    ctx.fillStyle = `rgba(255, 232, 170, ${0.22 * pulse})`;
+    ctx.beginPath();
+    ctx.arc(nx, ny, 0.08 * unitsPx, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
 
@@ -312,18 +393,19 @@ export function createWheel2d(container, options = {}) {
     ctx.restore();
 
     drawSprite(ctx, sprites.turret, TURRET, u, TURRET.scale);
+    drawPocketGlow(u);
 
-    if (settled && result != null && POCKET_HANDLERS[result]) {
+    if (ballVisible && settled && result != null && POCKET_HANDLERS[result]) {
       const h = POCKET_HANDLERS[result];
-      drawBallAt(u, h.x, h.y, BALL_POCKET);
-    } else {
+      drawBallAt(u, h.x, h.y, { ...BALL_POCKET, worldScale: BALL_POCKET.worldScale * 1.3 });
+    } else if (ballVisible) {
       // ballAngle ist Weltwinkel; die Zeichnung sitzt schon im gedrehten Rad.
       const local = ballAngle - wheelAngle;
       const radius = Number.isFinite(ballRadius) ? ballRadius : trackRadius(ballRadiusT);
-      const spec = ballScale === BALL_POCKET.worldScale
-        ? BALL_POCKET
-        : { ...BALL_TRACK, worldScale: ballScale };
-      drawBallAt(u, Math.cos(local) * radius, Math.sin(local) * radius, spec);
+      drawBallAt(u, Math.cos(local) * radius, Math.sin(local) * radius, {
+        ...BALL_TRACK,
+        worldScale: ballScale,
+      });
     }
 
     ctx.restore();
@@ -331,7 +413,7 @@ export function createWheel2d(container, options = {}) {
   }
 
   function loop() {
-    if (needsDraw || forceDraw) draw();
+    if (needsDraw || forceDraw || performance.now() < highlightUntil) draw();
     raf = requestAnimationFrame(loop);
   }
 
@@ -343,6 +425,10 @@ export function createWheel2d(container, options = {}) {
     if (Number.isFinite(state.ballRadius)) ballRadius = state.ballRadius;
     else if (Number.isFinite(state.ballRadiusT)) ballRadius = trackRadius(state.ballRadiusT);
     if (Number.isFinite(state.ballScale)) ballScale = state.ballScale;
+    if (Number.isFinite(state.ballHeight)) ballHeight = state.ballHeight;
+    else if (state.settled) ballHeight = 0;
+    if (Number.isFinite(state.ballOmega)) ballOmega = state.ballOmega;
+    if ("ballVisible" in state) ballVisible = Boolean(state.ballVisible);
     if ("settled" in state) settled = Boolean(state.settled);
     else settled = ballRadiusT < 0.5;
     if ("result" in state && state.result != null) result = state.result;
@@ -358,11 +444,14 @@ export function createWheel2d(container, options = {}) {
 
   function setHighlight(n) {
     highlight = n;
+    highlightUntil = n == null ? 0 : performance.now() + 1500;
     if (n != null) {
       result = n;
       settled = true;
+      ballVisible = true;
       ballRadiusT = 0;
       ballRadius = 0;
+      ballHeight = 0;
     }
     needsDraw = true;
   }
@@ -374,6 +463,7 @@ export function createWheel2d(container, options = {}) {
   function poseForResult(n) {
     result = n;
     settled = true;
+    ballVisible = true;
     ballRadiusT = 0;
     ballRadius = 0;
     highlight = n;
@@ -384,6 +474,7 @@ export function createWheel2d(container, options = {}) {
       ballRadiusT: 0,
       ballRadius: 0,
       settled: true,
+      ballVisible: true,
       result: n,
     };
   }
@@ -403,7 +494,7 @@ export function createWheel2d(container, options = {}) {
   draw();
   raf = requestAnimationFrame(loop);
 
-  return {
+  const api = {
     canvas,
     setPose,
     setAnimating,
@@ -417,7 +508,9 @@ export function createWheel2d(container, options = {}) {
       ballLocalAngle,
       ballRadiusT,
       ballRadius,
+      ballHeight,
       settled,
+      ballVisible,
       result,
     }),
     destroy,
@@ -428,4 +521,8 @@ export function createWheel2d(container, options = {}) {
     resize,
     geometry: WHEEL_GEOMETRY,
   };
+  if (location.hostname === "localhost" || location.hostname === "127.0.0.1") {
+    window.__rouWheel = api;
+  }
+  return api;
 }

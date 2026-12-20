@@ -73,6 +73,7 @@ enum AuditAction {
   match_aborted
   match_settled
   roulette_round_settled
+  plinko_wager_settled
 }
 
 /// Zustände einer Beziehung zwischen genau zwei Spielern (eine Zeile pro Paar).
@@ -245,6 +246,7 @@ model User {
   matchPlayers       MatchPlayer[]
   rouletteRounds     RouletteRound[]
   roulettePlayerState RoulettePlayerState?
+  plinkoWagers       PlinkoWager[]
 
   @@index([role])
   @@index([status])
@@ -719,4 +721,25 @@ model RoulettePlayerState {
   updatedAt   DateTime  @updatedAt @map("updated_at")
 
   @@map("roulette_player_states")
+}
+
+/// Offener oder abgeschlossener Plinko-Einsatz. Auszahlung steht in `owed`, nie im Client.
+model PlinkoWager {
+  id                   String    @id @default(cuid())
+  userId               String    @map("user_id")
+  user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  idempotencyKey       String    @unique @map("idempotency_key")
+  stake                Int
+  risk                 String
+  rows                 Int
+  pathJson             String    @map("path_json")
+  bucket               Int
+  multiplierHundredths Int       @map("multiplier_hundredths")
+  owed                 Int
+  settledAt            DateTime? @map("settled_at")
+  createdAt            DateTime  @default(now()) @map("created_at")
+
+  @@index([userId, settledAt])
+  @@index([userId, createdAt])
+  @@map("plinko_wagers")
 }

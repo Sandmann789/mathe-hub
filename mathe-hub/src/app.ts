@@ -102,6 +102,7 @@ import { registerSocialRoutes } from "./routes/freunde/socialRoutes.js";
 import { registerAdminSocialRoutes } from "./routes/admin/adminSocialRoutes.js";
 import { registerMultiplayerRoutes } from "./routes/duelle/multiplayerRoutes.js";
 import { registerRouletteRoutes } from "./routes/casino/rouletteRoutes.js";
+import { registerPlinkoRoutes } from "./routes/casino/plinkoRoutes.js";
 import { registerInternalRoutes } from "./routes/intern/internalRoutes.js";
 import { getSocialCounters } from "./services/freunde/notificationService.js";
 import { isMultiplayerEnabled } from "./services/einstellungen/appSettingsService.js";
@@ -1325,6 +1326,7 @@ export function createApp() {
     "schulnutzung",
     "cookies",
     "roulette-regeln",
+    "plinko-regeln",
   ];
 
   for (const slug of publicLegalSlugs) {
@@ -1908,6 +1910,7 @@ export function createApp() {
   registerSocialRoutes(app);
   registerMultiplayerRoutes(app);
   registerRouletteRoutes(app);
+  registerPlinkoRoutes(app);
   registerAdminSocialRoutes(app);
 
   app.use((_request, response) => {

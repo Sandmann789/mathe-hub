@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "scene": {
+    "width": 1024,
+    "height": 576,
+    "aspect": "16 / 9",
+    "aspectRatio": 1.7777777778,
+    "src": "scene/casino_scene.webp",
+    "srcSmall": "scene/casino_scene_small.webp",
+    "smallWidth": 768
+  },
+  "curtain": {
+    "panel": "curtain/curtain_panel.webp",
+    "valance": "curtain/curtain_valance.webp"
+  },
+  "master": {
+    "base": "master/",
+    "fallbackBase": "/casino/roulette/assets/croupier/"
+  }
+}

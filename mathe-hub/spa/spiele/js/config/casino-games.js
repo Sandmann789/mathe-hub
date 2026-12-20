@@ -14,10 +14,10 @@ export const CASINO_GAMES = [
       isAvailable: true,
     },
     {
-      id: "soon-purple",
-      name: "Neues Spiel",
+      id: "plinko",
+      name: "Plinko",
       image: null,
-      colors: { top: "#7a2fd0", bottom: "#3a1180" },
-      isAvailable: false,
+      colors: { top: "#6d2ad4", bottom: "#2c0f6e" },
+      isAvailable: true,
     },
   ];

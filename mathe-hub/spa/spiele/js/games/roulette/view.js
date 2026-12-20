@@ -352,7 +352,11 @@ export function createRouletteView() {
         pose.result != null || authoritativeResult != null
           ? wheel.pocketCenter(pose.result ?? authoritativeResult)
           : 0,
-      onUpdate: (next) => wheel.setPose(next),
+      onUpdate: (next) =>
+        wheel.setPose({
+          ...next,
+          ballVisible: Boolean(pose.settled || pose.result != null || authoritativeResult != null),
+        }),
     });
     idleMotion.start();
   }
@@ -484,6 +488,7 @@ export function createRouletteView() {
       wheelOrder: config?.wheelOrder,
       sprites: { bowl, numbers, turret, ball },
     });
+    wheel.setPose({ ballVisible: false, settled: false });
     startIdleMotion();
   }
 
@@ -623,7 +628,7 @@ export function createRouletteView() {
     chips.rememberRound(bets);
     setStatus("");
 
-    const durationMs = Math.min(9500, Math.max(7500, (config.animation?.suggestedSpinMs ?? 3500) + 4200));
+    const durationMs = Math.min(11000, Math.max(8500, (config.animation?.suggestedSpinMs ?? 3500) + 5200));
     const closeHold = 800 - (Date.now() - closedAt);
     if (closeHold > 0) await sleep(closeHold);
     croupier.spinning();
@@ -637,6 +642,7 @@ export function createRouletteView() {
           ballAngle: wheel.getBallAngle?.() ?? 0,
           ballLocalAngle: wheel.getBallLocalAngle?.() ?? 0,
         };
+        const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
         choreography = createSpinChoreography({
           result: authoritativeResult,
           pocketCenter: (n) => wheel.pocketCenter(n),
@@ -644,6 +650,12 @@ export function createRouletteView() {
           wheelStartAngle: startPose.wheelAngle,
           ballStartAngle: startPose.ballAngle,
           ballLocalAngle: startPose.ballLocalAngle,
+          startSettled: Boolean(startPose.settled && startPose.ballVisible),
+          previousResult: startPose.ballVisible ? startPose.result : null,
+          startRadius: startPose.ballVisible ? startPose.ballRadius : undefined,
+          reducedMotion: Boolean(reduceMotion),
+          slowMo: !reduceMotion,
+          seed: (Date.now() ^ Math.floor((startPose.wheelAngle || 0) * 1000)) >>> 0,
           onUpdate: (pose) => wheel.setPose({ ...pose, result: authoritativeResult }),
           onDone: resolve,
         });

@@ -59,6 +59,9 @@ export async function createWheel3d(container, options = {}) {
   let wheelAngle = 0;
   let ballAngle = 0;
   let ballRadiusT = 0.9;
+  let ballRadius = 0.54;
+  let ballHeight = 0;
+  let ballPhase = "";
   let raf = 0;
   let disposed = false;
 
@@ -151,14 +154,19 @@ export async function createWheel3d(container, options = {}) {
 
   function applyPose() {
     rotor.rotation.y = wheelAngle;
-    const trackR = 1.15 * (0.35 + ballRadiusT * 0.65);
-    const y = 0.12 + ballRadiusT * 0.25;
+    const trackR = Number.isFinite(ballRadius) ? ballRadius : 1.24 * (0.35 + ballRadiusT * 0.65);
+    const y = 0.12 + ballHeight * 1.4 + ballRadiusT * 0.08;
     const target = ball.userData.external || ball;
     target.position.set(
       Math.sin(ballAngle) * trackR,
       y,
       Math.cos(ballAngle) * trackR,
     );
+    target.scale.setScalar(1.3);
+    // Sanfte Kamerafahrt, sobald die Kugel auf die Fächer trifft.
+    const camY = ballPhase === "bounce" || ballPhase === "drop" ? 3.45 : 3.2;
+    camera.position.y += (camY - camera.position.y) * 0.08;
+    camera.lookAt(0, 0, 0);
   }
 
   function render() {
@@ -172,6 +180,9 @@ export async function createWheel3d(container, options = {}) {
     wheelAngle = state.wheelAngle;
     ballAngle = state.ballAngle;
     ballRadiusT = state.ballRadiusT;
+    if (Number.isFinite(state.ballRadius)) ballRadius = state.ballRadius;
+    ballHeight = Number.isFinite(state.ballHeight) ? state.ballHeight : 0;
+    ballPhase = state.phase || "";
     if ("highlight" in state && state.highlight != null) setHighlight(state.highlight);
   }
 

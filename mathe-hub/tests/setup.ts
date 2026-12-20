@@ -56,6 +56,7 @@ async function resetDatabase() {
   await client.privacyRequest.deleteMany();
   await client.rouletteRound.deleteMany();
   await client.roulettePlayerState.deleteMany();
+  await client.plinkoWager.deleteMany();
   await client.economyTransaction.deleteMany();
   await client.inventory.deleteMany();
   await client.item.deleteMany();

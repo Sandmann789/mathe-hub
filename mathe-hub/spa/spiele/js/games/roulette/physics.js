@@ -6,29 +6,24 @@
  *   ball.Rotate(back * speed * 3 * dt)
  *
  * Die Vorlage setzt die Kugel danach direkt ins Pocket. Hier startet sie
- * ganz außen, dreht mit abnehmender Geschwindigkeit nach innen und fällt
- * anschließend in das Server-Pocket.
+ * weiter außen auf der Schüssel, wird mit dem Rad immer langsamer, trifft
+ * erst am Rand auf das innere Rad, dreht sich dort im Radtempo mit und
+ * rollt danach nach innen in das dunkelgrüne Server-Pocket.
  */
 
 import {
-  BALL_ALIGN_S,
-  BALL_DROP_LEAD,
-  BALL_DROP_S,
   BALL_POCKET,
-  BALL_SETTLE_S,
-  BALL_SPEED_FACTOR,
-  BALL_SPIRAL_S,
   BALL_TRACK,
+  BALL_SPEED_FACTOR,
   DEFAULT_SPEED_DEG,
   FIXED_DT,
-  SPIN_DURATION_S,
-  ballRadiusAt,
   pocketLocalAngle,
   pocketLocalRadius,
-  speedAt,
   trackBallLocal,
-  trackRadius,
 } from "./unityWheel.js";
+import { resolveSpinPreset, SPIN_PRESETS } from "./spinConfig.js";
+import { buildLegacyTrace } from "./spinLegacy.js";
+import { buildSpinTrace } from "./spinModel.js";
 
 const DEG = Math.PI / 180;
 
@@ -36,19 +31,6 @@ function pocketAngleOf(options, result) {
   const fn = options.pocketCenter || options.pocketAngle;
   if (typeof fn === "function") return fn(result);
   return pocketLocalAngle(result);
-}
-
-/** Wie weit `from` noch abnehmen muss, um `to` in Laufrichtung zu erreichen. */
-function forwardAmount(from, to) {
-  const tau = Math.PI * 2;
-  let d = (from - to) % tau;
-  if (d < 0) d += tau;
-  return d;
-}
-
-function smooth(t) {
-  const u = Math.max(0, Math.min(1, t));
-  return u * u * (3 - 2 * u);
 }
 
 function poseOf(state) {
@@ -161,170 +143,85 @@ export function createIdleChoreography(options = {}) {
  *   onDone?: () => void,
  * }} options
  */
+/** Entwicklungs-Tuning nur auf localhost, nie im ausgelieferten Betrieb. */
+export function spinDebugEnabled() {
+  if (typeof location === "undefined") return false;
+  return location.hostname === "localhost" || location.hostname === "127.0.0.1";
+}
+
+function wallDuration(trace, preset, reduced, slowMo) {
+  if (reduced || !slowMo || trace.legacy) return trace.duration;
+  const finale = preset.slowMoS ?? 0;
+  return trace.duration - finale + finale / (preset.slowMoScale || 1);
+}
+
+function simTimeFromWall(wall, trace, preset, reduced, slowMo) {
+  if (reduced || !slowMo || trace.legacy) return Math.min(trace.duration, wall);
+  const finale = preset.slowMoS ?? 0;
+  const scale = preset.slowMoScale || 1;
+  const simStart = trace.duration - finale;
+  if (wall <= simStart) return wall;
+  return Math.min(trace.duration, simStart + (wall - simStart) * scale);
+}
+
 export function createSpinPhysics(options) {
   const result = options.result;
   const pocketAngle = pocketAngleOf(options, result);
-  const track = trackBallLocal();
-  const trackAngle = Math.atan2(track.y, track.x);
-
   const pocketRadius = pocketLocalRadius(result);
-  const startLocal =
-    options.ballLocalAngle ??
-    (options.ballStartAngle != null
-      ? options.ballStartAngle - (options.wheelStartAngle ?? 0) - trackAngle
-      : 0);
-
-  const state = {
-    wheelAngle: options.wheelStartAngle ?? 0,
-    ballLocalAngle: startLocal,
-    ballAngle: (options.wheelStartAngle ?? 0) + startLocal + trackAngle,
-    trackAngle,
-    settled: false,
-    falling: false,
-    ballRadiusT: 1,
-    ballRadius: trackRadius(1),
-    ballScale: BALL_TRACK.worldScale,
-    pocketRadius,
+  const reduced = Boolean(options.reducedMotion);
+  const legacy = options.legacy === true || options.preset === "legacy";
+  const preset = resolveSpinPreset(legacy ? "legacy" : "realistisch");
+  const slowMo = options.slowMo !== false && preset.slowMo !== false && !reduced;
+  const traceOptions = {
+    ...options,
     result,
-    pocketAngle,
-    speed: DEFAULT_SPEED_DEG,
-    spinning: true,
+    pocketCenter: options.pocketCenter || options.pocketAngle || pocketLocalAngle,
+    reducedMotion: reduced,
+    preset: legacy ? "legacy" : "realistisch",
   };
+  const trace = legacy ? buildLegacyTrace(traceOptions) : buildSpinTrace(traceOptions);
+  const playbackS = wallDuration(trace, preset, reduced, slowMo);
 
-  let simTime = 0;
-  let finished = false;
-  let skipped = false;
   let raf = 0;
-  let lastFrame = 0;
-  let accumulator = 0;
+  let startMs = 0;
+  let finished = false;
   let doneNotified = false;
   let dropEmitted = false;
-  let freeLocal = startLocal;
-  let alignCorrection = 0;
-  let dropLocal = 0;
-  let dropRadius = trackRadius(ballRadiusAt(BALL_DROP_S));
-  let fallPrepared = false;
+  let captureEmitted = false;
+  let frames = 0;
+  let fpsStart = 0;
 
   function emit(name, data) {
     options.onEvent?.(name, data);
   }
 
-  function settleBall() {
-    state.settled = true;
-    state.falling = false;
-    state.ballRadiusT = 0;
-    state.ballRadius = pocketRadius;
-    state.ballScale = BALL_POCKET.worldScale;
-    state.ballLocalAngle = pocketAngle - trackAngle;
-    state.ballAngle = state.wheelAngle + pocketAngle;
-  }
-
-  function prepareAlignment() {
-    let t = 0;
-    let local = startLocal;
-    while (t + 1e-9 < BALL_DROP_S) {
-      t += FIXED_DT;
-      local -= speedAt(t) * DEG * FIXED_DT * BALL_SPEED_FACTOR;
-    }
-    const freeAtDrop = local + trackAngle;
-    const desiredAtDrop = pocketAngle + BALL_DROP_LEAD;
-    alignCorrection = forwardAmount(freeAtDrop, desiredAtDrop);
-  }
-
-  function prepareFall() {
-    if (fallPrepared) return;
-    fallPrepared = true;
-    dropLocal = state.ballLocalAngle + trackAngle;
-    dropRadius = trackRadius(ballRadiusAt(BALL_DROP_S));
-  }
-
-  function applyTrackPose() {
-    const local = state.ballLocalAngle + trackAngle;
-    state.ballAngle = state.wheelAngle + local;
-    state.ballRadiusT = ballRadiusAt(simTime);
-    state.ballRadius = trackRadius(state.ballRadiusT);
-    state.ballScale = BALL_TRACK.worldScale;
-  }
-
-  function applyFallPose() {
-    const span = Math.max(0.001, BALL_SETTLE_S - BALL_DROP_S);
-    const p = simTime + FIXED_DT * 0.5 >= BALL_SETTLE_S ? 1 : smooth((simTime - BALL_DROP_S) / span);
-    const local = dropLocal - BALL_DROP_LEAD * p;
-    state.ballLocalAngle = local - trackAngle;
-    state.ballAngle = state.wheelAngle + local;
-    state.ballRadius = dropRadius + (pocketRadius - dropRadius) * p;
-    state.ballRadiusT = ballRadiusAt(simTime);
-    state.ballScale =
-      BALL_TRACK.worldScale + (BALL_POCKET.worldScale - BALL_TRACK.worldScale) * p;
-  }
-
-  function step(dt) {
-    if (skipped) {
-      simTime = SPIN_DURATION_S;
-      state.speed = DEFAULT_SPEED_DEG;
-      settleBall();
-      finished = true;
-      return;
-    }
-
-    simTime += dt;
-    state.speed = speedAt(simTime);
-    const delta = state.speed * DEG * dt;
-    state.wheelAngle += delta;
-
-    freeLocal -= delta * BALL_SPEED_FACTOR;
-    if (simTime < BALL_DROP_S) {
-      const alignU =
-        simTime <= BALL_ALIGN_S
-          ? 0
-          : smooth((simTime - BALL_ALIGN_S) / (BALL_DROP_S - BALL_ALIGN_S));
-      state.ballLocalAngle = freeLocal - alignCorrection * alignU;
-      state.falling = false;
-      applyTrackPose();
-    } else if (simTime < BALL_SETTLE_S) {
-      if (!fallPrepared) {
-        state.ballLocalAngle = freeLocal - alignCorrection;
-        prepareFall();
-      }
-      state.falling = true;
-      applyFallPose();
-      emitOnceCapture();
-    } else {
-      settleBall();
-    }
-
-    if (simTime >= BALL_SPIRAL_S && !dropEmitted) {
+  function publish(simTime) {
+    const pose = trace.poseAt(simTime);
+    options.onUpdate({
+      ...pose,
+      result,
+      ballVisible: true,
+      spinning: !pose.settled,
+    });
+    if (!dropEmitted && (pose.phase === "drop" || pose.phase === "falling" || pose.falling)) {
       dropEmitted = true;
       emit("ballDropStart");
     }
-
-    if (simTime + 1e-9 >= SPIN_DURATION_S) {
-      state.speed = DEFAULT_SPEED_DEG;
-      settleBall();
-      finished = true;
+    if (!captureEmitted && (pose.phase === "bounce" || pose.settled)) {
+      captureEmitted = true;
+      emit("ballCapture", { result });
     }
-  }
-
-  let captureEmitted = false;
-  function emitOnceCapture() {
-    if (captureEmitted) return;
-    captureEmitted = true;
-    emit("ballCapture", { result });
-  }
-
-  prepareAlignment();
-
-  function publish() {
-    options.onUpdate(poseOf(state));
   }
 
   function finish() {
     finished = true;
     cancelAnimationFrame(raf);
     raf = 0;
-    settleBall();
-    state.speed = DEFAULT_SPEED_DEG;
-    publish();
+    publish(trace.duration);
+    if (spinDebugEnabled() && frames > 4 && fpsStart) {
+      const fps = (frames - 1) / Math.max(0.001, (performance.now() - fpsStart) / 1000);
+      window.__rouSpinFps = fps;
+    }
     if (doneNotified) return;
     doneNotified = true;
     emit("settled");
@@ -332,76 +229,61 @@ export function createSpinPhysics(options) {
   }
 
   function frame(now) {
-    if (!lastFrame) lastFrame = now;
-    let frameDt = (now - lastFrame) / 1000;
-    lastFrame = now;
-    frameDt = Math.min(frameDt, 0.05);
-    accumulator += frameDt;
-
-    let steps = 0;
-    while (accumulator >= FIXED_DT && steps < 8) {
-      step(FIXED_DT);
-      accumulator -= FIXED_DT;
-      steps += 1;
-      if (finished) break;
+    if (!startMs) {
+      startMs = now;
+      fpsStart = now;
     }
-
-    publish();
-    if (finished) {
+    frames += 1;
+    const wall = (now - startMs) / 1000;
+    const simTime = simTimeFromWall(wall, trace, preset, reduced, slowMo);
+    publish(simTime);
+    if (wall + 1e-4 >= playbackS || simTime + 1e-4 >= trace.duration) {
       finish();
       return;
     }
     raf = requestAnimationFrame(frame);
   }
 
+  if (spinDebugEnabled()) {
+    window.__rouSpinTune = SPIN_PRESETS;
+  }
+
   return {
     start() {
       finished = false;
-      skipped = false;
       doneNotified = false;
       dropEmitted = false;
       captureEmitted = false;
-      simTime = 0;
-      freeLocal = startLocal;
-      fallPrepared = false;
-      state.wheelAngle = options.wheelStartAngle ?? 0;
-      state.ballLocalAngle = startLocal;
-      state.settled = false;
-      state.falling = false;
-      state.ballRadiusT = 1;
-      state.ballRadius = trackRadius(1);
-      state.ballScale = BALL_TRACK.worldScale;
-      state.spinning = true;
-      applyTrackPose();
-      state.speed = DEFAULT_SPEED_DEG;
-      lastFrame = 0;
-      accumulator = 0;
+      startMs = 0;
+      frames = 0;
+      fpsStart = 0;
       emit("spinStart");
+      publish(0);
       raf = requestAnimationFrame(frame);
     },
     skip() {
       if (doneNotified) return;
-      skipped = true;
-      finished = true;
-      if (!raf) raf = requestAnimationFrame(frame);
+      finish();
     },
     cancel() {
       finished = true;
       cancelAnimationFrame(raf);
       raf = 0;
     },
-    getFinalPose: () =>
-      poseOf({
-        ...state,
-        settled: true,
-        falling: false,
-        ballRadiusT: 0,
-        ballRadius: pocketRadius,
-        ballScale: BALL_POCKET.worldScale,
-        ballLocalAngle: pocketAngle - trackAngle,
-        speed: DEFAULT_SPEED_DEG,
-        spinning: false,
-      }),
+    getFinalPose: () => ({
+      wheelAngle: trace.poseAt(trace.duration).wheelAngle,
+      ballAngle: trace.poseAt(trace.duration).wheelAngle + pocketAngle,
+      ballLocalAngle: pocketAngle,
+      ballRadiusT: 0,
+      ballRadius: pocketRadius,
+      ballScale: BALL_POCKET.worldScale * (legacy ? 1 : 1.3),
+      ballHeight: 0,
+      phase: "settle",
+      settled: true,
+      ballVisible: true,
+      result,
+    }),
+    trace,
   };
 }
 
@@ -423,5 +305,6 @@ export function idlePoseForResult(pocketCenter, wheelTurnsOffset = 0) {
     ballRadiusT: 0,
     phase: "idle",
     settled: true,
+    ballVisible: true,
   };
 }

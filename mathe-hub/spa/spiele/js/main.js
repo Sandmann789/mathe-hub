@@ -36,8 +36,15 @@ fetchSession()
     applySession(session);
     // Casino-Tab nach Feature-Flag neu zeichnen
     const hash = (window.location.hash || "").replace(/^#/, "") || "games";
-    renderNavTabs(hash.startsWith("roulette") || hash.startsWith("lucky") ? "casino" : hash.split("/")[0]);
-    if (session.features?.casino === false && (hash === "casino" || hash === "roulette" || hash === "lucky-board")) {
+    renderNavTabs(
+      hash.startsWith("roulette") || hash.startsWith("lucky") || hash.startsWith("plinko")
+        ? "casino"
+        : hash.split("/")[0],
+    );
+    if (
+      session.features?.casino === false &&
+      (hash === "casino" || hash === "roulette" || hash === "lucky-board" || hash === "plinko")
+    ) {
       window.location.hash = "games";
     }
     startSocialHeartbeat();

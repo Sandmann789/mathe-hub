@@ -155,6 +155,12 @@ export function datenschutzBody(): string {
         `zugehörige Wallet-Buchungen mit Quelle „roulette“ im Buchungsjournal`,
       ]),
       `Diese Daten dienen der Abrechnung, dem Missbrauchsschutz und der Nachvollziehbarkeit. Sie haben keinen Echtgeldbezug.`,
+      h3("Abs. 8a – Plinko-Einsätze"),
+      ul([
+        `pro Kugel: Einsatz, Risiko, Reihenzahl, serverseitiger Bit-Pfad, Fach, Multiplikator in Hundertsteln, geschuldete Auszahlung, Abrechnungszeitpunkt`,
+        `zugehörige Wallet-Buchungen mit Quelle „plinko“ im Buchungsjournal`,
+      ]),
+      `Diese Daten dienen der Abrechnung, dem Missbrauchsschutz und der Nachvollziehbarkeit. Sie haben keinen Echtgeldbezug.`,
       h3("Abs. 9 – Nicht verarbeitete Daten"),
       `Nicht verarbeitet werden insbesondere: E-Mail-Adressen der Spieler, Telefonnummern und Anschriften der Spieler, Klartext-IP-Adressen, Zahlungs- oder Kontodaten sowie Tracking-Profile in localStorage oder sessionStorage zu Werbezwecken.`,
     ])}
@@ -371,6 +377,10 @@ export function virtuelleWaehrungBody(): string {
       `Europäisches Roulette nutzt ausschließlich Coins ohne Geldwert. Regeln und Auszahlungstabellen: <a href="/roulette-regeln">Roulette-Regeln</a>.`,
       `Der mathematische Hausvorteil beträgt etwa <strong>2,7&nbsp;%</strong> (einheitlich über alle Wetten bei korrektem europäischen Rad mit einer Null).`,
     ])}
+    ${section("§ 5 Plinko (Spielgeld)", [
+      `Plinko nutzt ausschließlich Coins ohne Geldwert. Regeln und Fachtabellen: <a href="/plinko-regeln">Plinko-Regeln</a>.`,
+      `Die erwartete Rückzahlung liegt je nach Risiko etwa bei <strong>96–99&nbsp;%</strong> des Einsatzes.`,
+    ])}
   `;
 }
 
@@ -507,7 +517,8 @@ export type LegalSlug =
   | "virtuelle-waehrung"
   | "schulnutzung"
   | "cookies"
-  | "roulette-regeln";
+  | "roulette-regeln"
+  | "plinko-regeln";
 
 export function legalPageMeta(slug: LegalSlug): {
   title: string;
@@ -572,5 +583,35 @@ export function legalPageMeta(slug: LegalSlug): {
         description: "Auszahlungen und Hausvorteil (Spielgeld).",
         body: rouletteRegelnBody(),
       };
+    case "plinko-regeln":
+      return {
+        title: "Plinko-Regeln",
+        heading: "Plinko – Regeln",
+        description: "Reihen, Risiko und Auszahlung (Spielgeld).",
+        body: plinkoRegelnBody(),
+      };
   }
+}
+
+export function plinkoRegelnBody(): string {
+  return `
+    ${section("§ 1 Spielart", [
+      `Plinko ist ein Nagelbrett mit <strong>8 bis 16 Reihen</strong>. Die Kugel fällt von oben und landet in einem von <strong>Reihen + 1</strong> Fächern.`,
+      `Dauerhafter Hinweis: <strong>„Spielgeld – kein Echtgeld, keine Gewinne mit Geldwert.“</strong>`,
+      `Der Pfad wird ausschließlich serverseitig mit kryptographisch sicherem Zufall erzeugt. Jede Reihe würfelt links oder rechts.`,
+    ])}
+    ${section("§ 2 Risiko und Auszahlung", [
+      `Es gibt die Risiken <strong>Niedrig</strong>, <strong>Mittel</strong> und <strong>Hoch</strong>. Die Mitte trifft am häufigsten und zahlt nah am Einsatz, der Rand zahlt mehr.`,
+      `Die Gutschrift ist <strong>Einsatz × Fachzahl, auf den nächsten Coin gerundet</strong>. Ungültige Werte ergeben 0.`,
+      `Beispiel: 12 Reihen, Risiko Mittel, äußerstes Fach <strong>3,07</strong>. 16 Reihen, Risiko Hoch, äußerstes Fach <strong>10,13</strong>. Einsatz 100 ergibt dann 1013 Coins.`,
+    ])}
+    ${section("§ 3 Ablauf", [
+      `Beim Fallenlassen wird der Einsatz sofort abgebucht. Die Auszahlung wird serverseitig gespeichert und nach dem Landen gutgeschrieben.`,
+      `Mehrere Kugeln dürfen gleichzeitig fallen. Höchstens 40 Einsätze bleiben gleichzeitig offen.`,
+      `Manipulation von Fach oder Auszahlung durch den Client ist wirkungslos. Es gilt nur der gespeicherte Betrag.`,
+    ])}
+    ${section("§ 4 Weitere Hinweise", [
+      `Einsatzgrenzen liefert die Spiel-API. Ergänzend gelten die <a href="/virtuelle-waehrung">Hinweise zur virtuellen Währung</a> und die <a href="/jugendschutz">Jugendschutzhinweise</a>.`,
+    ])}
+  `;
 }

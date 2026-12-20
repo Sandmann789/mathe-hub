@@ -132,6 +132,22 @@ export async function exportOwnData(userId: string) {
           createdAt: true,
         },
       },
+      plinkoWagers: {
+        orderBy: { createdAt: "desc" },
+        take: 500,
+        select: {
+          id: true,
+          stake: true,
+          risk: true,
+          rows: true,
+          pathJson: true,
+          bucket: true,
+          multiplierHundredths: true,
+          owed: true,
+          settledAt: true,
+          createdAt: true,
+        },
+      },
       sessions: {
         where: { revokedAt: null },
         select: {
